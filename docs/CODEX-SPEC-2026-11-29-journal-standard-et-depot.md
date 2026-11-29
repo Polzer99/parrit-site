@@ -130,3 +130,22 @@ Toutes les corrections ci-dessous sont obligatoires. Elles se font sur la même 
 12. **Texte de la spec.** Dans cette spec, la phrase sur l'incident du premier passage devient « La règle de transition interdit de masquer un article existant ».
 13. **Lancement direct du lint.** Remplacer la comparaison `path.resolve(process.argv[1]) === new URL(import.meta.url).pathname` par `import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href`. Ajouter un test : lancé depuis un chemin qui contient une espace, le lint s'exécute et échoue sur un cas non conforme.
 14. **Chaîne de publication automatique.** `scripts/publish-journal.mjs` refuse tout candidat sans `format: 2`, quelle que soit sa date. Mettre à jour son banc en conséquence.
+
+## 7. Deuxième relecture (tête 2a296d0)
+
+15. **Correction 14, à faire réellement.** Dans `publishJournal`, juste après la lecture du frontmatter du candidat, refuser avec `fail()` si `String(data.format) !== "2"`, ou si `reviewedBy` ou `reviewedAt` est vide. Ce refus s'applique sans tenir compte de `historiques.json`. Ajouter au banc `tests/publish-journal-gates.test.mjs` :
+    - un candidat neuf sans `format: 2`, refusé ;
+    - un slug historique modifié sans `format: 2`, refusé (copier `historiques.json` dans le bac à sable) ;
+    - un candidat conforme, accepté.
+16. **Correction 13, à prouver.** Le test du chemin avec espace copie aussi `src/system/public-clients.ts` et lie `node_modules`, comme `tests/publish-journal-gates.test.mjs`. Il vérifie le code de sortie 1 et un message de règle dans stderr (pas un `assert.throws` sans motif).
+17. **Correction 6, cas manquant.** Ajouter un cas : article historique avec une seule violation de la règle 5 (longueur), pour lequel `lintJournal` ne renvoie aucune erreur bloquante.
+18. **Alias.** Ajouter un test qui vérifie que chaque alias de `next.config.ts` (`RENOMMAGES_JOURNAL`, `JOURNAL_LEGACY_ROUTES`) dont la cible est un slug retiré figure dans les tables de `src/system/retired-journal.ts`.
+19. **Carte Noire.** Dans `preuves.ts`, aligner `accord.qui` sur la date réelle de l'entrée (« décision éditoriale du 08/11/2026 »).
+20. **Spec Playwright.** Dans `tests/conformity-journal.spec.ts`, ne garder que la requête de statut qui attend 410.
+21. **Règle 1, cas manquants.** Variantes du banc : `reviewedAt` invalide (`2026-13-45`), source en `http://`, source sans date, `question` absente. Ajouter aussi :
+    - un slug historique avec `format: 2` et une description trop courte, qui doit échouer : un historique passé au format 2 subit le lint strict ;
+    - un slug listé seulement en `fr` dans `historiques.json` mais présent en EN, qui doit exiger `format: 2` ;
+    - un test unitaire de `lintArticle` sur un brouillon incomplet, qui attend `[]`.
+22. **Matcher du proxy.** Dans `tests/retired-journal.test.mjs`, vérifier que chaque chemin de `LEGACY_ROUTES` (`/blog`, `/glossaire`, `/actualite`) est couvert par un motif de `config.matcher` de `src/proxy.ts`. Ajouter deux cas :
+    - un slug retiré avec une barre finale, qui répond 410 ;
+    - un slug conservé, qui ne répond pas 410.

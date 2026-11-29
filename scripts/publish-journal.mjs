@@ -90,6 +90,11 @@ if (!fichesGate.ok) fail(fichesGate.motif);
 console.log("✓ fiches internes : aucune marque");
 
 const { data, content } = matter(raw);
+if (String(data.format) !== "2") fail("front-matter : format: 2 obligatoire pour publier");
+if (typeof data.reviewedBy !== "string" || !data.reviewedBy.trim()
+  || typeof data.reviewedAt !== "string" || !data.reviewedAt.trim()) {
+  fail("front-matter : reviewedBy et reviewedAt sont obligatoires pour publier");
+}
 for (const key of ["title", "date", "description", "slug"]) {
   if (!data[key]) fail(`front-matter : « ${key} » manquant`);
 }

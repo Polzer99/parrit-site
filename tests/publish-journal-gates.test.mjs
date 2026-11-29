@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { gateFichesInternes, gateNoms, gateRepetition, gateSlug } from "../scripts/journal-gates.mjs";
 
-function runPublisher(t, body) {
+function runPublisher(t, body, publicationMetadata = ["format: 2", "reviewedBy: Editor", "reviewedAt: '2026-11-29'"]) {
   const root = mkdtempSync(path.join(tmpdir(), "entity-publisher-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const repo = fileURLToPath(new URL("..", import.meta.url));
@@ -20,7 +20,7 @@ function runPublisher(t, body) {
   }
   symlinkSync(realpathSync(path.join(repo, "node_modules")), path.join(root, "node_modules"), "dir");
   writeFileSync(path.join(root, "content/journal/entity-proof.mdx"), [
-    "---", "title: Entity proof", "date: '2026-09-26'", "description: A distinct article", "slug: entity-proof", "---", body,
+    "---", "title: Entity proof", "date: '2026-09-26'", "description: A distinct article", "slug: entity-proof", ...publicationMetadata, "---", body,
   ].join("\n"));
   // Only a dry run in an isolated tree; HOME also isolates prooflint/registry
   // should the ordering regress. No git or external services are available.
@@ -35,12 +35,22 @@ function runPublisher(t, body) {
   });
 }
 
+test("publisher refuses format 2 and human-review metadata before later gates", (t) => {
+  const noFormat = runPublisher(t, "Public paragraph.", ["reviewedBy: Editor", "reviewedAt: '2026-11-29'"]);
+  assert.equal(noFormat.status, 1);
+  assert.match(noFormat.stderr, /format: 2 obligatoire/);
+
+  const noReview = runPublisher(t, "Public paragraph.", ["format: 2"]);
+  assert.equal(noReview.status, 1);
+  assert.match(noReview.stderr, /reviewedBy et reviewedAt/);
+});
+
 test("publisher bloque une faute d'entité avant prooflint et build", (t) => {
   const result = runPublisher(t, "Paul Lamaraud.");
   assert.ifError(result.error);
   assert.equal(result.status, 1);
   const output = result.stdout + result.stderr;
-  assert.match(output, /content\/journal\/entity-proof\.mdx:7: Lamaraud/);
+  assert.match(output, /content\/journal\/entity-proof\.mdx:\d+: Lamaraud/);
   assert.doesNotMatch(output, /prooflint a bloqué|build Next|dry-run : gates vertes/);
 });
 

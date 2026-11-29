@@ -100,7 +100,7 @@ test("client logos fail closed without permission, file, source and a dated name
     assert.ok(publicationLogo(evidence.logo));
     assert.ok(readFileSync(`public${evidence.logo.fichier}`).length > 0);
     assert.ok(evidence.logo.source);
-    assert.deepEqual(evidence.logo.accord, { qui: "décision éditoriale du 27/10/2026", date: evidence.id === "Carte Noire" ? "2026-11-08" : "2026-10-27" });
+    assert.deepEqual(evidence.logo.accord, { qui: evidence.id === "Carte Noire" ? "décision éditoriale du 08/11/2026" : "décision éditoriale du 27/10/2026", date: evidence.id === "Carte Noire" ? "2026-11-08" : "2026-10-27" });
     assert.doesNotMatch(renderToStaticMarkup(createElement(ClientReference, { id: evidence.id }, "Description")), /<img/);
   }
   const logoEvidence = SITE_EVIDENCE.find(e => e.id === "Laparra");

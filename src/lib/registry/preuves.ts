@@ -306,7 +306,7 @@ const CLIENT_LOGOS: Readonly<Record<string, PublicationLogo>> = {
   Forexpert: { autorise: true, fichier: "/clients/forexpert.png", source: "public/clients/forexpert.png", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-10-27" } },
   Joone: { autorise: true, fichier: "/clients/joone.png", source: "public/clients/joone.png", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-10-27" } },
   SNCF: { autorise: true, fichier: "/clients/sncf.svg", source: "public/clients/sncf.svg", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-10-27" } },
-  "Carte Noire": { autorise: true, fichier: "/clients/carte-noire.png", source: "public/clients/carte-noire.png", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-11-08" } },
+  "Carte Noire": { autorise: true, fichier: "/clients/carte-noire.png", source: "public/clients/carte-noire.png", accord: { qui: "décision éditoriale du 08/11/2026", date: "2026-11-08" } },
 };
 
 const publication = (id: string, display_name: string, claim: string, relationship_type: string): PublicationEvidence => ({
