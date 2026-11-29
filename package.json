@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "prebuild": "node scripts/verify-certificates.mjs && node scripts/journal-lint.mjs && node scripts/generate-llms.mjs",
+    "journal:rapport": "node scripts/journal-lint.mjs --report",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

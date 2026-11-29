@@ -21,7 +21,8 @@ function load(path, overrides = {}) {
   return compiledModule.exports;
 }
 const locale = load("../src/system/locale.ts");
-const { proxy } = load("../src/proxy.ts", { "@/system/locale": locale });
+const retiredJournal = load("../src/system/retired-journal.ts");
+const { proxy } = load("../src/proxy.ts", { "@/system/locale": locale, "@/system/retired-journal": retiredJournal });
 const { NextRequest } = createRequire(import.meta.url)("next/server");
 const origin = "http://localhost:3210";
 const article = "/journal/one-card-one-action";

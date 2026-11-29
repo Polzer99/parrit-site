@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { JOURNAL_CLIENT_NAMES } from "./lib/public-clients.mjs";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const FORMAT_2_CUTOFF = "2026-11-29";
 const FORBIDDEN_DASH = /[—–]/u;
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
 const wordCount = (value) => value.trim().split(/\s+/u).filter(Boolean).length;
@@ -66,7 +67,6 @@ function visibleParagraphs(content) {
 }
 
 function listMdxFiles(directory) {
-  if (!path) return [];
   return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     const target = path.join(directory, entry.name);
     if (entry.isDirectory()) return listMdxFiles(target);
@@ -74,16 +74,11 @@ function listMdxFiles(directory) {
   });
 }
 
-function clientNames() {
-  // This mirrors the public-reference registry without executing TypeScript in prebuild.
-  return ["Laparra", "Clevery", "Forexpert", "Joone", "SNCF", "Carte Noire"];
-}
-
 function includesName(text, name) {
   return new RegExp(`(?<![\\p{L}\\p{N}_])${name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")}(?![\\p{L}\\p{N}_])`, "iu").test(text);
 }
 
-export function lintArticle({ raw, filename, locale, forbiddenPhrases, knownClients = clientNames() }) {
+export function lintArticle({ raw, filename, locale, forbiddenPhrases, knownClients = JOURNAL_CLIENT_NAMES }) {
   const errors = [];
   let parsed;
   try { parsed = parseJournalFile(raw, filename); } catch (error) { return [error.message]; }
@@ -101,6 +96,7 @@ export function lintArticle({ raw, filename, locale, forbiddenPhrases, knownClie
   if (sources.length < 3 || sources.length > 8 || sources.some(source => !source.title || !/^https:\/\//u.test(source.url ?? "") || !dateIsValid(source.date))) errors.push("règle 1: sources doit contenir 3 à 8 entrées title, url https et date ISO");
   const image = Array.isArray(data.image) ? nestedObject(data.image) : undefined;
   if (!image?.src || !image.alt) errors.push("règle 8: image doit contenir src et alt non vide");
+  else if (!image.src.startsWith("/")) errors.push("règle 1: image.src doit commencer par /");
   if (locale === "fr" && (typeof data.translationOf !== "string" || !data.translationOf.trim())) errors.push("règle 1: translationOf manquant pour la traduction");
   if (FORBIDDEN_DASH.test(raw)) errors.push("règle 2: tiret cadratin ou demi-cadratin interdit");
   if (locale === "en" && /\s:/u.test(content)) errors.push("règle 3: espace avant deux-points interdite en anglais");
@@ -139,6 +135,8 @@ function formatReport(lines) {
 export function lintJournal(root = process.cwd()) {
   const forbiddenPhrases = JSON.parse(readFileSync(path.join(root, "content/journal/lint-mots-interdits.json"), "utf8"));
   const journalRoot = path.join(root, "content/journal");
+  const historicPath = path.join(journalRoot, "historiques.json");
+  const historic = existsSync(historicPath) ? JSON.parse(readFileSync(historicPath, "utf8")) : { en: [], fr: [] };
   const articles = listMdxFiles(journalRoot).map(file => ({ file, raw: readFileSync(file, "utf8") }));
   const errors = [];
   const legacyReport = [];
@@ -150,13 +148,12 @@ export function lintJournal(root = process.cwd()) {
     try {
       const { data } = parseJournalFile(raw, filename);
       if (data.status !== "draft" && data.draft !== true && typeof data.slug === "string") {
-        if (!isFormat2(data) && typeof data.date === "string" && data.date > FORMAT_2_CUTOFF) {
-          articleErrors.push("règle 1: format: 2 obligatoire pour un article daté après le 2026-11-29");
-        }
+        const historical = Array.isArray(historic[locale]) && historic[locale].includes(data.slug);
+        if (!historical && !isFormat2(data)) articleErrors.push("règle 1: format: 2 obligatoire pour un nouvel article");
         const files = publishedByLocaleAndSlug.get(`${locale}:${data.slug}`) ?? [];
         files.push(file);
         publishedByLocaleAndSlug.set(`${locale}:${data.slug}`, files);
-        if (isFormat2(data) || data.date > FORMAT_2_CUTOFF) errors.push(...articleErrors.map(error => `${filename}: ${error}`));
+        if (!historical || isFormat2(data)) errors.push(...articleErrors.map(error => `${filename}: ${error}`));
         else {
           legacyReport.push({ filename, errors: articleErrors });
           errors.push(...legacyBlockingErrors(articleErrors).map(error => `${filename}: ${error}`));
@@ -170,12 +167,27 @@ export function lintJournal(root = process.cwd()) {
     const [, slug] = localeAndSlug.split(":", 2);
     for (const file of files) errors.push(`${path.relative(root, file)}: règle 1: slug publié dupliqué « ${slug} »`);
   }
-  writeFileSync(path.join(journalRoot, "A-METTRE-AU-FORMAT.md"), formatReport(legacyReport), "utf8");
   return errors;
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === new URL(import.meta.url).pathname) {
+export function writeJournalReport(root = process.cwd()) {
+  const journalRoot = path.join(root, "content/journal");
+  const forbiddenPhrases = JSON.parse(readFileSync(path.join(journalRoot, "lint-mots-interdits.json"), "utf8"));
+  const historic = JSON.parse(readFileSync(path.join(journalRoot, "historiques.json"), "utf8"));
+  const lines = listMdxFiles(journalRoot).flatMap(file => {
+    const locale = path.dirname(file) === path.join(journalRoot, "fr") ? "fr" : "en";
+    const { data } = parseJournalFile(readFileSync(file, "utf8"), file);
+    if (data.status === "draft" || data.draft === true || String(data.format ?? "") === "2" || !historic[locale]?.includes(data.slug)) return [];
+    return [{ filename: path.relative(root, file), errors: lintArticle({ raw: readFileSync(file, "utf8"), filename: path.relative(root, file), locale, forbiddenPhrases }) }];
+  });
+  writeFileSync(path.join(journalRoot, "A-METTRE-AU-FORMAT.md"), formatReport(lines), "utf8");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  if (process.argv.includes("--report")) writeJournalReport();
+  else {
   const errors = lintJournal();
   if (errors.length) { console.error(errors.join("\n")); process.exitCode = 1; }
   else console.log("Journal lint passed.");
+  }
 }

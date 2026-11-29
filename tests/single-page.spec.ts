@@ -1026,7 +1026,7 @@ test.describe("headline without JavaScript", () => {
   }
 });
 
-for (const path of ["/fr", "/fr/journal", "/journal/agent-ia-entreprise"]) {
+for (const path of ["/fr", "/fr/journal", "/journal/one-card-one-action"]) {
   test(`footer exposes all six destinations on ${path}`, async ({ page }) => {
     await page.goto(local(path));
     const prefix = path.startsWith("/fr") ? "/fr" : "";

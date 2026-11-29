@@ -48,6 +48,7 @@ test("translated routes, noindex redirects and retained French aliases preserve 
     }
   }
   const aliases = (await nextConfig.redirects()).filter(rule => rule.source.startsWith("/fr/journal/") && !rule.source.includes(":"));
+  assert.equal(aliases.length, 6, "six renamed French articles remain after retired aliases are removed");
   for (const rule of aliases) {
     const first = await unstable_getResponseFromNextConfig({ url: `${origin}${rule.source}?${query}`, nextConfig });
     assert.equal(first.status, 308);

@@ -136,10 +136,10 @@ test("journal article preserves its date without a technical registry", async ({
 
 });
 
-test("machine-translated glossary entry is noindex", async ({ page }) => {
+test("retired glossary entry returns Gone", async ({ page }) => {
   await page.goto(`${BASE_URL}/journal/rgpd-llm-securite`);
-
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  expect(page.url()).toContain("/journal/rgpd-llm-securite");
+  expect((await page.request.get(`${BASE_URL}/journal/rgpd-llm-securite`)).status()).toBe(410);
 });
 
 for (const locale of ["fr", "en"] as const) for (const width of [1440, 390]) {

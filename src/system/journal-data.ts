@@ -18,6 +18,10 @@ export type JournalEntry = {
   noindex: boolean;
   content: string;
   updatedAt?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  question?: string;
+  translationOf?: string;
   pilier?: string;
   requete?: string;
   author?: string | { name: string; role: string };
@@ -30,6 +34,35 @@ export type JournalEntrySummary = Omit<JournalEntry, "content"> & { readingMinut
 
 type JournalFrontmatter = Omit<JournalEntry, "content"> & { draft: boolean };
 type JournalFile = JournalEntry & { draft: boolean };
+
+type LegacySource = { label: string; url: string; publisher?: string; published_at?: string };
+type StandardSource = { title: string; url: string; date: string };
+
+export function parseLegacySources(value: unknown[], filename: string): LegacySource[] {
+  if (!value.every(item => item && typeof item === "object" && typeof (item as Record<string, unknown>).label === "string" && typeof (item as Record<string, unknown>).url === "string")) {
+    throw new Error(`Journal entry ${filename} has invalid legacy sources.`);
+  }
+  return value.map(item => {
+    const source = item as LegacySource;
+    let parsed: URL;
+    try { parsed = new URL(source.url); } catch { throw new Error(`Journal entry ${filename} has an invalid source URL.`); }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error(`Journal entry ${filename} has an invalid source URL.`);
+    return source;
+  });
+}
+
+export function parseStandardSources(value: unknown[], filename: string): StandardSource[] {
+  if (!value.every(item => item && typeof item === "object" && typeof (item as Record<string, unknown>).title === "string" && typeof (item as Record<string, unknown>).url === "string" && typeof (item as Record<string, unknown>).date === "string")) {
+    throw new Error(`Journal entry ${filename} has invalid sources.`);
+  }
+  return value.map(item => {
+    const source = item as StandardSource;
+    let parsed: URL;
+    try { parsed = new URL(source.url); } catch { throw new Error(`Journal entry ${filename} has an invalid source URL.`); }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || !ISO_DATE.test(source.date)) throw new Error(`Journal entry ${filename} has an invalid source URL.`);
+    return source;
+  });
+}
 
 function requireString(
   data: Record<string, unknown>,
@@ -73,7 +106,7 @@ function parseFrontmatter(filename: string, data: Record<string, unknown>): Jour
     throw new Error(`Journal entry ${filename} must match its frontmatter slug.`);
   }
 
-  for (const field of ["updatedAt", "pilier", "requete"] as const) {
+  for (const field of ["updatedAt", "pilier", "requete", "reviewedBy", "reviewedAt", "question", "translationOf"] as const) {
     if (data[field] !== undefined) frontmatter[field] = requireString(data, field, filename);
   }
   if (frontmatter.updatedAt !== undefined && (
@@ -112,26 +145,12 @@ function parseFrontmatter(filename: string, data: Record<string, unknown>): Jour
       const record = item as Record<string, string>;
       return keys.map(key => record[key].trim());
     });
-      if (field === "sources") {
-        const legacy = value.every(item => item && typeof item === "object" && typeof item.label === "string" && typeof item.url === "string");
-        if (legacy) {
-          for (const item of value) {
-            let parsed: URL;
-            try { parsed = new URL((item as { url: string }).url); } catch { throw new Error(`Journal entry ${filename} has an invalid source URL.`); }
-            if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error(`Journal entry ${filename} has an invalid source URL.`);
-          }
-          frontmatter.sources = value.map(item => item as { label: string; url: string; publisher?: string; published_at?: string });
-          continue;
-        }
-      frontmatter.sources = pairs.map(([title, url, date]) => {
-        let parsed: URL;
-        try { parsed = new URL(url); } catch { throw new Error(`Journal entry ${filename} has an invalid source URL.`); }
-        if (parsed.protocol !== "https:" || parsed.username || parsed.password || !ISO_DATE.test(date)) {
-          throw new Error(`Journal entry ${filename} has an invalid source URL.`);
-        }
-        return { title, url, date };
-      });
-    } else frontmatter.faq = pairs.map(([q, a]) => ({ q, a }));
+    if (field === "sources") {
+      const legacy = value.every(item => item && typeof item === "object" && "label" in item);
+      frontmatter.sources = legacy ? parseLegacySources(value, filename) : parseStandardSources(value, filename);
+      continue;
+    }
+    frontmatter.faq = pairs.map(([q, a]) => ({ q, a }));
   }
 
   return frontmatter;

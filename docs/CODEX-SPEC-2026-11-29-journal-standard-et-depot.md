@@ -87,7 +87,7 @@ Branché sur `prebuild` et sur `npm test`. Il s'applique à tous les articles pu
 7. un nom de client figure dans le texte sans être dans une source (liste lue depuis le registre public des références existant) ;
 8. une image n'a pas d'`alt`.
 
-Règle de transition (AMENDÉE après le premier passage, qui avait mis les 50 articles en brouillon et vidé le journal : c'est interdit) :
+Règle de transition (la règle de transition interdit de masquer un article existant) :
 
 - Aucun article existant ne passe en `draft` ni ne quitte le site, à part les 15 de la section 2.
 - Le lint strict s'applique aux articles qui portent `format: 2` dans leur frontmatter (tous les nouveaux articles et les articles réécrits). Le script refuse aussi tout article daté après le 2026-11-29 qui n'a pas `format: 2`.
@@ -105,3 +105,28 @@ Banc de cas : `tests/journal-lint.test.mjs` avec au moins un article conforme qu
 ## Hors périmètre
 
 Réécriture des articles (lot suivant), refonte visuelle du journal, page d'accueil.
+
+## 6. Corrections après relecture de la PR #405
+
+Toutes les corrections ci-dessous sont obligatoires. Elles se font sur la même branche.
+
+1. **Porte de relecture humaine.** Remplacer le critère de date (`data.date > FORMAT_2_CUTOFF`) par une liste figée des slugs existants au 29/11/2026 (`content/journal/historiques.json`, EN et FR). Tout article dont le slug n'est pas dans cette liste doit porter `format: 2` et passer le lint strict, quelle que soit sa date. `scripts/publish-journal.mjs` applique le lint strict au candidat qu'il publie.
+2. **Clients.** La règle 7 lit la liste depuis `scripts/lib/public-clients.mjs` (noms publics et privés), sans liste en dur. Un cas du banc utilise un nom du registre absent de l'ancienne liste.
+3. **Une seule table des slugs retirés.** `src/proxy.ts` et `next.config.ts` importent `src/system/retired-journal.ts`. Plus aucune copie.
+4. **410 de bout en bout.** `/fr/journal/<slug retiré>` répond 410 directement (exclure les slugs retirés de la règle 308 générique). Les anciens alias dont la cible est retirée (`RENOMMAGES_JOURNAL`, `JOURNAL_LEGACY_ROUTES` : `/blog/*`, `/glossaire/*`, `/actualite/*`, en et fr) répondent 410. Test d'intégration avec `unstable_getResponseFromNextConfig` sur la chaîne réelle (config puis proxy).
+5. **Tests de comptage.** Test qui fige la liste exacte des slugs publiés attendus (25 EN, 25 FR) et vérifie qu'aucun des 15 slugs retirés n'existe comme fichier. Rétablir le compte des alias restants dans `tests/journal-fr-routes.test.mjs`.
+6. **Banc du lint complet.** Un cas qui échoue par sous-règle de la règle 1 : titre de 91 signes, description de 59 et de 161 signes, 2 et 9 sources, 2 et 6 intertitres, `updatedAt` antérieur à `date`, `author` sans `role`, `translationOf` absent en FR, `image.src` qui ne commence pas par `/`. Ajouter aussi :
+   - un cas où un brouillon est ignoré ;
+   - un cas historique avec une seule erreur de règle 5, qui ne bloque pas ;
+   - un cas historique avec une erreur de règle 2 ou 7, qui bloque ;
+   - un cas FR où l'espace avant « : » ne déclenche pas d'erreur.
+
+   Supprimer le `replace` sans effet du test de doublon.
+7. **Specs Playwright.** `tests/conformity-journal.spec.ts:140` vérifie maintenant le 410 de `/journal/rgpd-llm-securite`, au lieu de noindex. `tests/single-page.spec.ts:1029` utilise un article conservé.
+8. **Lien interne.** Le test « aucun lien vers un slug retiré » couvre `content/journal/**`, `src/system/journal-themes.ts`, `public/llms.txt` et `public/llms-full.txt`.
+9. **Rapport.** `A-METTRE-AU-FORMAT.md` n'est plus écrit par `prebuild` ni par `npm test`, qui ne doivent modifier aucun fichier suivi. Il est généré par une commande explicite `npm run journal:rapport`, et le fichier reste versionné.
+10. **Code mort.** Retirer `if (!path) return [];`. Séparer le parseur des sources en deux fonctions, une pour l'ancienne forme et une pour la nouvelle, avec un test pour chacune.
+11. **Données exposées.** Dans `src/lib/registry/preuves.ts`, reformuler les chaînes `accord.qui`, `permission_owner` et `source` qui mentionnent une absence d'accord écrit ou un chemin local, en « décision éditoriale du 27/10/2026 » et en chemin du dépôt (`public/clients/...`). Le comportement ne change pas et les contrôles existants restent verts.
+12. **Texte de la spec.** Dans cette spec, la phrase sur l'incident du premier passage devient « La règle de transition interdit de masquer un article existant ».
+13. **Lancement direct du lint.** Remplacer la comparaison `path.resolve(process.argv[1]) === new URL(import.meta.url).pathname` par `import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href`. Ajouter un test : lancé depuis un chemin qui contient une espace, le lint s'exécute et échoue sur un cas non conforme.
+14. **Chaîne de publication automatique.** `scripts/publish-journal.mjs` refuse tout candidat sans `format: 2`, quelle que soit sa date. Mettre à jour son banc en conséquence.
