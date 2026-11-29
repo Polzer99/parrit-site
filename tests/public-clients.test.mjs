@@ -8,6 +8,8 @@ import { PUBLIC_CLIENT_NAMES, publicClientName } from "../src/system/public-clie
 import { homeClientViolations, privateClientNames, journalClientNames } from "../scripts/lib/public-clients.mjs";
 import { gateNoms } from "../scripts/journal-gates.mjs";
 
+import { staticConstant } from "./helpers/static-constant.mjs";
+
 const source = readFileSync("src/app/(rev01)/page.tsx", "utf8");
 test("home accepts canonical public clients while the Journal rejects all known clients", () => {
   assert.deepEqual(homeClientViolations(source), []);
@@ -70,5 +72,18 @@ test("claims gate allows the public home but rejects each public client in Journ
     const rejected = run();
     assert.equal(rejected.status, 1, rejected.output);
     assert.match(rejected.output, /content\/journal\/client-test\.mdx.*unauthorized client/);
+  }
+});
+
+
+test("31: every logo agreement label matches its ISO date", () => {
+  const logos = staticConstant("src/lib/registry/preuves.ts", "CLIENT_LOGOS");
+  assert.ok(Object.keys(logos).length > 0);
+  for (const [name, logo] of Object.entries(logos)) {
+    assert.ok(logo.accord, `${name}: missing agreement`);
+    const dates = [...logo.accord.qui.matchAll(/\b(\d{2})\/(\d{2})\/(\d{4})\b/gu)];
+    assert.equal(dates.length, 1, `${name}: expected one date in accord.qui`);
+    const [, day, month, year] = dates[0];
+    assert.equal(`${year}-${month}-${day}`, logo.accord.date, `${name}: accord.qui / accord.date mismatch`);
   }
 });

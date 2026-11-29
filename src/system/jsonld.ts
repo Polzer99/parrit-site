@@ -54,7 +54,7 @@ export function journalThemeJsonLd(copy: Pick<GuideCopy, "title" | "description"
   ];
 }
 
-export function blogPostingJsonLd(entry: Pick<JournalEntry, "slug" | "title" | "date" | "description" | "updatedAt" | "author">, locale: Locale = "en") {
+export function blogPostingJsonLd(entry: Pick<JournalEntry, "slug" | "title" | "date" | "description" | "updatedAt" | "author" | "image">, locale: Locale = "en") {
   const canonical = `https://parrit.ai${localizedPath(`/journal/${entry.slug}`, locale)}`;
   return {
     "@context": "https://schema.org",
@@ -63,18 +63,18 @@ export function blogPostingJsonLd(entry: Pick<JournalEntry, "slug" | "title" | "
     headline: entry.title,
     datePublished: entry.date,
     dateModified: entry.updatedAt ?? entry.date,
-    image: `https://parrit.ai/journal/${entry.slug}/og`,
+    image: entry.image?.src ? `https://parrit.ai${entry.image.src}` : `https://parrit.ai/journal/${entry.slug}/og`,
     inLanguage: locale,
     publisher: {
       ...orgRef(),
       logo: { "@type": "ImageObject", url: "https://parrit.ai/icon.png" },
     },
     description: entry.description,
-    author: entry.author ? {
+    author: typeof entry.author === "object" ? {
       "@type": "Person",
-      ...(entry.author === "Paul Larmaraud" ? { "@id": "https://parrit.ai/#founder" } : {}),
-      name: entry.author,
-    } : orgRef(),
+      name: entry.author.name,
+      jobTitle: entry.author.role,
+    } : entry.author ? { "@type": "Person", "@id": "https://parrit.ai/#founder", name: entry.author } : orgRef(),
     mainEntityOfPage: canonical,
   };
 }

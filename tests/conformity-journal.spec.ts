@@ -17,9 +17,9 @@ const untranslatedArticles = sourceArticles.filter(entry => entry.noindex);
 
 test.use({ serviceWorkers: "block" });
 
-test("the route matrix covers all 31 published translations and 9 noindex originals", () => {
-  expect(translatedArticles).toHaveLength(31);
-  expect(untranslatedArticles).toHaveLength(9);
+test("the route matrix covers all 25 published translations and 0 noindex originals", () => {
+  expect(translatedArticles).toHaveLength(25);
+  expect(untranslatedArticles).toHaveLength(0);
 });
 
 for (const source of translatedArticles) test(`French article and reciprocal metadata: ${source.slug}`, async ({ page }) => {
@@ -136,10 +136,8 @@ test("journal article preserves its date without a technical registry", async ({
 
 });
 
-test("machine-translated glossary entry is noindex", async ({ page }) => {
-  await page.goto(`${BASE_URL}/journal/rgpd-llm-securite`);
-
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+test("retired glossary entry returns Gone", async ({ page }) => {
+  expect((await page.request.get(`${BASE_URL}/journal/rgpd-llm-securite`)).status()).toBe(410);
 });
 
 for (const locale of ["fr", "en"] as const) for (const width of [1440, 390]) {

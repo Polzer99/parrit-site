@@ -6,6 +6,9 @@ const PRIVATE_CLIENT_NAMES = [
   "Lavazza", "Naval Group", "Estée Lauder", "Hiolle",
   "Toyotomi", "Metavisio", "Stratera", "Rydge", "Eficia", "TerraCall", "GESLOT",
 ];
+// Shared public/private registry for editorial controls. Keep this data here so
+// callers never duplicate a client-name list.
+export const JOURNAL_CLIENT_NAMES = [...PRIVATE_CLIENT_NAMES, ...PUBLIC_CLIENT_NAMES];
 const allowed = (name) => publicClientName(name) !== undefined;
 const escape = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -26,7 +29,7 @@ export function privateClientNames(text) {
 
 // The Journal never names clients, including those authorized on institutional pages.
 export function journalClientNames(text) {
-  return matchingNames(text, [...PRIVATE_CLIENT_NAMES, ...PUBLIC_CLIENT_NAMES]);
+  return matchingNames(text, JOURNAL_CLIENT_NAMES);
 }
 
 const propertyName = (node) => node.name && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) ? node.name.text : undefined;

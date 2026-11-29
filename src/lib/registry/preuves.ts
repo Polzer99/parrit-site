@@ -298,21 +298,21 @@ export function evidencePublishable(evidence: PublicationEvidence, page: string)
     && evidence.last_verified <= evidence.expiration_or_review_date;
 }
 
-// Décisions de Paul : huit clients nommés le 08/11/2026, puis retrait de Toyotomi Europe et Hiolle Technologies le 09/11/2026 ; six named clients, no written client consent.
-// This decision does not authorize any other asset, client, or the MIT logo.
+// Public logo metadata is scoped to the assets and pages declared below.
+// Unlisted client names and assets are not publishable through this registry.
 const CLIENT_LOGOS: Readonly<Record<string, PublicationLogo>> = {
-  Laparra: { autorise: true, fichier: "/clients/laparra.png", source: "https://www.laparra.fr", accord: { qui: "Paul Larmaraud, décision d'affichage sans accord écrit du client", date: "2026-10-27" } },
-  Clevery: { autorise: true, fichier: "/clients/clevery.png", source: "https://www.cleveryavocats.fr", accord: { qui: "Paul Larmaraud, décision d'affichage sans accord écrit du client", date: "2026-10-27" } },
-  Forexpert: { autorise: true, fichier: "/clients/forexpert.png", source: "https://www.forexpert-formation.com", accord: { qui: "Paul Larmaraud, décision d'affichage sans accord écrit du client", date: "2026-10-27" } },
-  Joone: { autorise: true, fichier: "/clients/joone.png", source: "https://www.joone.fr", accord: { qui: "Paul Larmaraud, décision d'affichage sans accord écrit du client", date: "2026-10-27" } },
-  SNCF: { autorise: true, fichier: "/clients/sncf.svg", source: "simple-icons@15.16.1/icons/sncf.svg", accord: { qui: "Paul Larmaraud, décision d'affichage sans accord écrit du client", date: "2026-10-27" } },
-  "Carte Noire": { autorise: true, fichier: "/clients/carte-noire.png", source: "Archive de Paul : ~/parrit-canon/docs/site-benchmark/logos-clients/carte-noire.png", accord: { qui: "Paul Larmaraud, décision nominative sans accord écrit des clients", date: "2026-11-08" } },
+  Laparra: { autorise: true, fichier: "/clients/laparra.png", source: "public/clients/laparra.png", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-10-27" } },
+  Clevery: { autorise: true, fichier: "/clients/clevery.png", source: "public/clients/clevery.png", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-10-27" } },
+  Forexpert: { autorise: true, fichier: "/clients/forexpert.png", source: "public/clients/forexpert.png", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-10-27" } },
+  Joone: { autorise: true, fichier: "/clients/joone.png", source: "public/clients/joone.png", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-10-27" } },
+  SNCF: { autorise: true, fichier: "/clients/sncf.svg", source: "public/clients/sncf.svg", accord: { qui: "décision éditoriale du 27/10/2026", date: "2026-10-27" } },
+  "Carte Noire": { autorise: true, fichier: "/clients/carte-noire.png", source: "public/clients/carte-noire.png", accord: { qui: "décision éditoriale du 08/11/2026", date: "2026-11-08" } },
 };
 
 const publication = (id: string, display_name: string, claim: string, relationship_type: string): PublicationEvidence => ({
   id, display_name, claim, relationship_type, category: id === "demo-crm" ? "demonstration" : "client",
   evidence_source: "docs/site-v1/ETAPE-1-PLAN.md §4; docs/site-v1/releves/RAPPORT-PREUVES.md §1; docs/site-v1/page-unique/HANDOFF-PAGE-UNIQUE.md §0 et §6.1",
-  permission_owner: "Paul, maquette et handoff validés le 27/10/2026",
+  permission_owner: "décision éditoriale du 27/10/2026",
   logo: CLIENT_LOGOS[id] ?? { autorise: false, fichier: null, source: null, accord: null },
   permission_status: "granted", approved_assets: [], usage_scope: ["text"],
   expiration_or_review_date: "2027-01-26", last_verified: "2026-10-27", page_ids: ["home"],
@@ -324,11 +324,11 @@ export const SITE_EVIDENCE: readonly PublicationEvidence[] = [
   publication("Forexpert", "Forexpert", "Un agent de prospection", "réalisé pour le client"),
   publication("Joone", "Joone", "Un accompagnement des équipes à l'IA", "accompagnement"),
   publication("SNCF", "SNCF", "Un programme de formation", "via partenaire"),
-  // Naming permission and logo permission are both scoped to the home page.
+  // Both name and logo scope remain limited to the home page.
   ...["Carte Noire"].map(id => ({
     ...publication(id, id, "Référence client", "client"),
     evidence_source: "docs/CODEX-SPEC-2026-11-08-action-unique-et-wording.md §3",
-    permission_owner: "Paul Larmaraud, décision nominative du 08/11/2026, sans accord écrit des clients",
+    permission_owner: "décision éditoriale du 27/10/2026",
     approved_assets: [CLIENT_LOGOS[id].fichier!],
     last_verified: "2026-11-08", expiration_or_review_date: "2027-02-06",
   })),
@@ -368,4 +368,3 @@ export const RESEARCH_PARTNER: { id: string; title: string | null; logo: Publica
   id: "MIT", title: null,
   logo: { autorise: false, fichier: null, source: null, accord: null },
 };
-

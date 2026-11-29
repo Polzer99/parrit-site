@@ -66,13 +66,12 @@ test("French numeric typography rejects regressions while preserving literal exc
   assert.throws(() => assertFrenchNumbers(document('"12.5"'), document("Original")), "new quotations cannot hide invalid French numbers");
 });
 
-test("exactly the 31 published, indexable originals have a registered French edition", () => {
+test("every published, indexable original has a registered French edition", () => {
   const published = getAllJournalEntries().filter(entry => !entry.noindex).map(entry => entry.slug).sort();
   const files = readdirSync(`${directory}/fr`).filter(file => file.endsWith(".mdx")).map(file => file.slice(0, -4)).sort();
-  assert.equal(published.length, 31);
   assert.deepEqual(files, published);
   assert.deepEqual([...FRENCH_JOURNAL_SLUGS].sort(), published);
-  assert.equal(getAllJournalEntries().filter(entry => entry.noindex).length, 9);
+  assert.equal(getAllJournalEntries().filter(entry => entry.noindex).length, 0);
 });
 
 for (const slug of FRENCH_JOURNAL_SLUGS) {

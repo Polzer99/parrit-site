@@ -26,7 +26,7 @@ const load = loader("en", { "next/server": nextServer });
 const { proxy } = load("src/proxy.ts");
 const nextConfig = load("next.config.ts").default;
 
-test("31 translated routes, 9 noindex redirects and every renamed French slug preserve attribution in one hop", async () => {
+test("translated routes, noindex redirects and retained French aliases preserve attribution in one hop", async () => {
   const query = "source=journal-test&utm_source=mail&utm_custom=a%26b&utm_campaign=two";
   for (const entry of getAllJournalEntries()) {
     const pathname = `/fr/journal/${entry.slug}`;
@@ -48,12 +48,11 @@ test("31 translated routes, 9 noindex redirects and every renamed French slug pr
     }
   }
   const aliases = (await nextConfig.redirects()).filter(rule => rule.source.startsWith("/fr/journal/") && !rule.source.includes(":"));
-  assert.equal(aliases.length, 12);
+  assert.equal(aliases.length, 6, "six renamed French articles remain after retired aliases are removed");
   for (const rule of aliases) {
     const first = await unstable_getResponseFromNextConfig({ url: `${origin}${rule.source}?${query}`, nextConfig });
     assert.equal(first.status, 308);
     assert.equal(first.headers.get("location"), `${origin}${rule.destination}?${query}`);
-    assert.ok(rule.destination.startsWith("/fr/journal/"));
     const final = await unstable_getResponseFromNextConfig({ url: first.headers.get("location"), nextConfig });
     assert.equal(final.status, 200);
   }

@@ -1076,6 +1076,10 @@ h3 {
   line-height: 1.65;
 }
 
+.journal-feature-image { display:block; width:100%; height:auto; margin-block:var(--brand-s3); border:1px solid var(--g4); }
+.journal-author { display:grid; gap:4px; margin-block:var(--brand-s3); padding:var(--brand-s2); border:1px solid var(--g4); }
+.journal-author span { color:var(--g3); }
+
 .journal-header .journal-entry-meta {
   display: flex;
   flex-wrap: wrap;

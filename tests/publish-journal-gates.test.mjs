@@ -1,46 +1,81 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { gateFichesInternes, gateNoms, gateRepetition, gateSlug } from "../scripts/journal-gates.mjs";
 
-function runPublisher(t, body) {
-  const root = mkdtempSync(path.join(tmpdir(), "entity-publisher-"));
+import { valid } from "./helpers/journal-article.mjs";
+
+function runPublisher(t, body, publicationMetadata = ["format: 2", "reviewedBy: Editor", "reviewedAt: '2026-11-29'"], { raw, slug = "entity-proof", stubLaterGates = false } = {}) {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "entity-publisher-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const repo = fileURLToPath(new URL("..", import.meta.url));
   for (const directory of ["scripts", "scripts/lib", "tests", "src", "src/system", "content/journal", "public", "docs", "home"]) {
     mkdirSync(path.join(root, directory), { recursive: true });
   }
-  for (const file of ["src/system/public-clients.ts", "scripts/lib/public-clients.mjs", "scripts/publish-journal.mjs", "scripts/journal-gates.mjs", "scripts/entity-spelling.mjs", "tests/entity-spelling.test.mjs"]) {
+  for (const file of ["src/system/public-clients.ts", "scripts/lib/public-clients.mjs", "scripts/publish-journal.mjs", "scripts/journal-gates.mjs", "scripts/journal-lint.mjs", "scripts/entity-spelling.mjs", "tests/entity-spelling.test.mjs", "content/journal/lint-mots-interdits.json", "content/journal/historiques.json"]) {
     copyFileSync(path.join(repo, file), path.join(root, file));
   }
   symlinkSync(realpathSync(path.join(repo, "node_modules")), path.join(root, "node_modules"), "dir");
-  writeFileSync(path.join(root, "content/journal/entity-proof.mdx"), [
-    "---", "title: Entity proof", "date: '2026-09-26'", "description: A distinct article", "slug: entity-proof", "---", body,
+  writeFileSync(path.join(root, `content/journal/${slug}.mdx`), raw ?? [
+    "---", "title: Entity proof", "date: '2026-09-26'", "description: A distinct article", "slug: entity-proof", ...publicationMetadata, "---", body,
   ].join("\n"));
   // Only a dry run in an isolated tree; HOME also isolates prooflint/registry
   // should the ordering regress. No git or external services are available.
   const env = { ...process.env, HOME: path.join(root, "home"), PATH: "" };
+  if (stubLaterGates) {
+    // Only external gates are substituted. The actual publisher, spelling gate,
+    // and journal lint run unmodified. No git executable is on PATH.
+    env.PATH = path.join(root, "bin");
+    mkdirSync(env.PATH);
+    const trace = path.join(root, "gate-calls.jsonl");
+    const commands = {
+      python3: [[path.join(root, "home/parrit-os/tools/prooflint.py"), path.join(root, `content/journal/${slug}.mdx`)]],
+      npm: [["run", "build"], ["run", "qa:brand:rev01"]],
+    };
+    for (const [command, allowedArgs] of Object.entries(commands)) {
+      const executable = path.join(env.PATH, command);
+      writeFileSync(executable, `#!${process.execPath}
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+if (!${JSON.stringify(allowedArgs)}.some(allowed => JSON.stringify(allowed) === JSON.stringify(args))) process.exit(97);
+fs.appendFileSync(${JSON.stringify(trace)}, JSON.stringify([${JSON.stringify(command)}, ...args]) + "\\n");
+`);
+      chmodSync(executable, 0o755);
+    }
+  }
   // The publisher launches its own node --test process, not a nested test.
   delete env.NODE_TEST_CONTEXT;
-  return spawnSync(process.execPath, ["scripts/publish-journal.mjs", "entity-proof", "--dry-run"], {
+  const result = spawnSync(process.execPath, ["scripts/publish-journal.mjs", slug, "--dry-run"], {
     cwd: root,
     env,
     encoding: "utf8",
     timeout: 10_000,
   });
+  assert.ifError(result.error);
+  return { ...result, root };
 }
+
+test("publisher refuses format 2 and human-review metadata before later gates", (t) => {
+  const noFormat = runPublisher(t, "Public paragraph.", ["reviewedBy: Editor", "reviewedAt: '2026-11-29'"]);
+  assert.equal(noFormat.status, 1);
+  assert.match(noFormat.stderr, /format: 2 obligatoire/);
+
+  const noReview = runPublisher(t, "Public paragraph.", ["format: 2"]);
+  assert.equal(noReview.status, 1);
+  assert.match(noReview.stderr, /reviewedBy et reviewedAt/);
+});
 
 test("publisher bloque une faute d'entité avant prooflint et build", (t) => {
   const result = runPublisher(t, "Paul Lamaraud.");
   assert.ifError(result.error);
   assert.equal(result.status, 1);
   const output = result.stdout + result.stderr;
-  assert.match(output, /content\/journal\/entity-proof\.mdx:7: Lamaraud/);
+  assert.match(output, /content\/journal\/entity-proof\.mdx:\d+: Lamaraud/);
   assert.doesNotMatch(output, /prooflint a bloqué|build Next|dry-run : gates vertes/);
 });
 
@@ -149,4 +184,59 @@ test("gateRepetition accepte des titres et descriptions disjoints", () => {
     ]),
     { ok: true },
   );
+});
+
+function candidate(slug = "measured-rule") {
+  return valid.replace('slug: "measured-rule"', `slug: "${slug}"`);
+}
+
+function assertPublisherRefusal(result, message) {
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.ok(result.stderr.split("\n").includes(`✗ front-matter : ${message}`), result.stderr);
+  assert.doesNotMatch(result.stdout + result.stderr, /règle \d+:|Journal lint passed|standard Journal|dry-run : gates vertes/);
+}
+
+test("24: publisher rejects a reviewed format 2 candidate that fails lint", (t) => {
+  const raw = candidate().replace("A measured rule for reliable systems", "x".repeat(91));
+  const result = runPublisher(t, "", undefined, { raw, slug: "measured-rule", stubLaterGates: true });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /content\/journal\/measured-rule\.mdx: règle 1: title dépasse 90 caractères/);
+  assert.doesNotMatch(result.stdout, /standard Journal|build Next|dry-run : gates vertes/);
+});
+
+for (const field of ["reviewedBy", "reviewedAt"]) {
+  test(`25: publisher rejects ${field} alone missing before lint`, (t) => {
+    const raw = candidate().replace(new RegExp(`^${field}: .*\\n`, "m"), "");
+    const result = runPublisher(t, "", undefined, { raw, slug: "measured-rule" });
+    assertPublisherRefusal(result, "reviewedBy et reviewedAt sont obligatoires pour publier");
+  });
+}
+for (const format of ["3", '"1"']) {
+  test(`25: publisher rejects format ${format} before lint`, (t) => {
+    const raw = candidate().replace("format: 2", `format: ${format}`);
+    const result = runPublisher(t, "", undefined, { raw, slug: "measured-rule" });
+    assertPublisherRefusal(result, "format: 2 obligatoire pour publier");
+  });
+}
+
+test("26: publisher refuses a modified historical slug without format 2", (t) => {
+  const historic = JSON.parse(readFileSync("content/journal/historiques.json", "utf8"));
+  const slug = "one-card-one-action";
+  assert.ok(historic.en.includes(slug));
+  const result = runPublisher(t, "", undefined, { raw: candidate(slug).replace("format: 2\n", ""), slug, stubLaterGates: true });
+  assert.deepEqual(JSON.parse(readFileSync(path.join(result.root, "content/journal/historiques.json"), "utf8")), historic);
+  assertPublisherRefusal(result, "format: 2 obligatoire pour publier");
+});
+
+for (const slug of ["measured-rule", "one-card-one-action"]) test(`26: publisher accepts conforming ${slug} in dry-run`, (t) => {
+  const result = runPublisher(t, "", undefined, { raw: candidate(slug), slug, stubLaterGates: true });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /Journal lint passed\./);
+  assert.match(result.stdout, /dry-run : gates vertes, rien n'a été poussé/);
+  const calls = readFileSync(path.join(result.root, "gate-calls.jsonl"), "utf8").trim().split("\n").map(line => JSON.parse(line));
+  assert.deepEqual(calls, [
+    ["python3", path.join(result.root, "home/parrit-os/tools/prooflint.py"), path.join(result.root, `content/journal/${slug}.mdx`)],
+    ["npm", "run", "build"],
+    ["npm", "run", "qa:brand:rev01"],
+  ]);
 });

@@ -90,6 +90,11 @@ if (!fichesGate.ok) fail(fichesGate.motif);
 console.log("✓ fiches internes : aucune marque");
 
 const { data, content } = matter(raw);
+if (String(data.format) !== "2") fail("front-matter : format: 2 obligatoire pour publier");
+if (typeof data.reviewedBy !== "string" || !data.reviewedBy.trim()
+  || typeof data.reviewedAt !== "string" || !data.reviewedAt.trim()) {
+  fail("front-matter : reviewedBy et reviewedAt sont obligatoires pour publier");
+}
 for (const key of ["title", "date", "description", "slug"]) {
   if (!data[key]) fail(`front-matter : « ${key} » manquant`);
 }
@@ -131,6 +136,12 @@ execFileSync(process.execPath, ["--test", "tests/entity-spelling.test.mjs"], {
   cwd: REPO,
   stdio: "inherit",
 });
+
+// The standard lint is mandatory for every non-draft publication, including
+// human review metadata. Identity validation stays first so its diagnostics are
+// not masked by a malformed candidate frontmatter.
+execFileSync(process.execPath, ["scripts/journal-lint.mjs"], { cwd: REPO, stdio: "inherit" });
+console.log("✓ standard Journal : lint et relecture humaine");
 
 // ── gate 4 · prooflint (anti-IA) ─────────────────────────────────────────────
 try {

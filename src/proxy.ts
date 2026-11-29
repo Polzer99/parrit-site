@@ -11,6 +11,7 @@ import {
   PATHNAME_HEADER,
   TRANSLATED_PATHS,
 } from "@/system/locale";
+import { isRetiredJournalPath } from "@/system/retired-journal";
 
 // Search, AI and link-preview crawlers must see stable URLs without negotiation.
 const BOT = /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|google-inspectiontool|googleother|adsbot|mediapartners-google|chatgpt|claude|perplexity|bytespider|amazonbot|applebot|ia_archiver/i;
@@ -23,6 +24,10 @@ export function proxy(request: NextRequest) {
   const french = pathname !== bare;
   const queryLocale = request.nextUrl.searchParams.get("lang");
   const safeMethod = request.method === "GET" || request.method === "HEAD";
+
+  if (isRetiredJournalPath(pathname)) {
+    return new NextResponse(null, { status: 410, headers: { "Cache-Control": "public, max-age=3600" } });
+  }
 
   if (safeMethod && isLocale(queryLocale) && !isJournalArticlePath(bare)) {
     const url = request.nextUrl.clone();
@@ -66,5 +71,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/fr/:path*", "/journal/:path*", "/legal", "/rendez-vous", "/sketch/:path*"],
+  matcher: ["/", "/fr/:path*", "/journal/:path*", "/blog/:path*", "/glossaire/:path*", "/actualite/:path*", "/legal", "/rendez-vous", "/sketch/:path*"],
 };

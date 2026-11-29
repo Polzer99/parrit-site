@@ -16,10 +16,6 @@ export const FRENCH_JOURNAL_SLUGS: readonly string[] = [
   "ai-act-marking-deadline-systems-you-built",
   "ai-agent-security-in-the-enterprise",
   "ai-cost-french-vs-english-tokens",
-  "ai-prospecting-weak-signals",
-  "automated-crm-for-smes",
-  "automated-invoicing-with-ai",
-  "automated-legal-intelligence-for-lawyers",
   "computer-use-what-it-can-undo",
   "frontier-as-fallback",
   "glm-5-2-sovereignty",
@@ -27,7 +23,6 @@ export const FRENCH_JOURNAL_SLUGS: readonly string[] = [
   "legacy-database-migration-writers-first",
   "malicious-mcp-server-after-install",
   "mcp-stateless-spec-what-changes-for-your-servers",
-  "measuring-sap-adoption-with-ai",
   "multi-provider-redundancy",
   "one-card-one-action",
   "permission-layer-for-coding-agents",
@@ -41,7 +36,6 @@ export const FRENCH_JOURNAL_SLUGS: readonly string[] = [
   "what-is-a-company-operating-system",
   "what-is-parrit-ai",
   "what-you-rent-can-be-taken-back",
-  "whatsapp-business-agent",
   ...generatedSlugs,
 ];
 

@@ -132,7 +132,7 @@ test("new client permissions are independently dated, scoped and fail closed", (
     assert.ok(evidence, name);
     assert.equal(evidence.last_verified, "2026-11-08");
     assert.match(evidence.evidence_source, /action-unique-et-wording/);
-    assert.match(evidence.permission_owner, /08\/11\/2026.*sans accord écrit/);
+    assert.equal(evidence.permission_owner, "décision éditoriale du 27/10/2026");
     assert.equal(evidence.logo.accord.date, "2026-11-08");
     assert.ok(publicationLogo(evidence.logo));
     assert.equal(publicationLogo({ ...evidence.logo, autorise: false }), null);

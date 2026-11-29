@@ -7,6 +7,7 @@ import { loader } from "./helpers/site-v1-render.mjs";
 const require = createRequire(import.meta.url);
 const { NextRequest } = require("next/server");
 const locale = loader("en")("src/system/locale.ts");
+const retiredJournal = loader("en")("src/system/retired-journal.ts");
 function compile(file, imports) {
   const compiled = { exports: {} };
   const code = ts.transpileModule(readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
@@ -15,7 +16,7 @@ function compile(file, imports) {
   }, compiled, compiled.exports);
   return compiled.exports;
 }
-const { proxy, config } = compile("src/proxy.ts", { "next/server": require("next/server"), "@/system/locale": locale });
+const { proxy, config } = compile("src/proxy.ts", { "next/server": require("next/server"), "@/system/locale": locale, "@/system/retired-journal": retiredJournal });
 for (const id of ["conseil-transformation", "ai-sprints", "integration-developpement", "harness-engineering"]) {
   test(`proxy serves and negotiates both languages for ${id}`, async () => {
     const en = `/journal/themes/${id}`; const fr = locale.localizedPath(en, "fr");
@@ -52,7 +53,7 @@ for (const id of ["conseil-transformation", "ai-sprints", "integration-developpe
   });
 }
 test("old routes resolve directly to themes or single-page anchors with permanent status", async () => {
-  const rules = await compile("next.config.ts", { "./src/system/journal-translations.ts": loader("en")("src/system/journal-translations.ts") }).default.redirects();
+  const rules = await compile("next.config.ts", { "./src/system/journal-translations.ts": loader("en")("src/system/journal-translations.ts"), "./src/system/retired-journal.ts": retiredJournal }).default.redirects();
   const themes = { "consulting-transformation": "conseil-transformation", "ai-sprints": "ai-sprints", "engineering-integration": "integration-developpement", "harness-engineering": "harness-engineering" };
   for (const [old, theme] of Object.entries(themes)) for (const prefix of ["", "/fr"]) {
     const rule = rules.find(rule => rule.source === `${prefix}/${old}`);
@@ -74,7 +75,7 @@ import { withCompiledSite } from "./helpers/compiled-site.mjs";
 // 12/11: enumerate the entire configured table against the compiled renderer.
 test("every configured redirect destination resolves without a 404 and every fragment exists", { timeout: 90000 }, async () => {
   const { getAllJournalEntries } = await import("../src/system/journal-data.ts");
-  const rules = await compile("next.config.ts", { "./src/system/journal-translations.ts": loader("en")("src/system/journal-translations.ts") }).default.redirects();
+  const rules = await compile("next.config.ts", { "./src/system/journal-translations.ts": loader("en")("src/system/journal-translations.ts"), "./src/system/retired-journal.ts": retiredJournal }).default.redirects();
   await withCompiledSite(async render => {
     const cache = new Map();
     for (const rule of rules) {

@@ -62,12 +62,6 @@
 - https://parrit.ai/fr/journal/one-card-one-action : Une carte, une action (2026-06-17). Dans un cockpit interne, approuver une carte ne doit pas seulement changer un statut. Le geste doit exécuter l'action promise.
 - https://parrit.ai/fr/journal/the-draft-that-knows-when-to-stay-silent : Le brouillon qui sait quand se taire (2026-06-17). Un système éditorial utile ne force pas une publication quotidienne. Il sait quand la matière disponible ne mérite pas un article.
 - https://parrit.ai/fr/journal/the-right-place-to-write : Le bon endroit où écrire (2026-06-17). Avant d'automatiser la publication, choisissez une cible d'écriture stable. Sinon, le moteur devient un risque pour la maintenance.
-- https://parrit.ai/fr/journal/measuring-sap-adoption-with-ai : Mesurer l'adoption de SAP avec l'IA : en finir avec les formations inutiles (2026-04-12). Les prestataires forment, personne ne s'en sert. Un outil d'évaluation IA mesure la maîtrise réelle de SAP et guide la conduite du changement. [Choisir quoi automatiser]
-- https://parrit.ai/fr/journal/automated-crm-for-smes : CRM automatisé pour les PME et les artisans : ne plus oublier de relance (2026-04-08). Un CRM qui prépare les relances et signale les périodes creuses ; une personne valide chaque message.
-- https://parrit.ai/fr/journal/whatsapp-business-agent : Agent WhatsApp Business : automatiser la relation client en gardant le contact humain (2026-04-02). WhatsApp est le canal préféré de vos clients. Un agent IA peut répondre, qualifier et relancer, tout en conservant votre ton.
-- https://parrit.ai/fr/journal/automated-legal-intelligence-for-lawyers : Veille juridique automatisée pour les avocats : ne plus manquer une évolution du droit (2026-03-25). Comment l’IA surveille la jurisprudence, les cours d’appel et la doctrine pour livrer une note personnalisée chaque lundi matin.
-- https://parrit.ai/fr/journal/automated-invoicing-with-ai : Facturation par IA : moins de saisie, une validation conservée (2026-03-18). Le système prépare et rapproche les factures ; une personne valide avant tout envoi.
-- https://parrit.ai/fr/journal/ai-prospecting-weak-signals : Prospection par IA : repérer vos prochains clients grâce aux signaux faibles (2026-03-10). Podcasts, publications LinkedIn, événements B2B : l’IA repère les décideurs qui ont besoin de vous avant qu’ils ne le sachent eux-mêmes.
 
 ### Mentions légales
 - https://parrit.ai/fr/legal
@@ -136,12 +130,6 @@
 - https://parrit.ai/journal/one-card-one-action : One card, one action (2026-06-17). In an internal cockpit, approving a card must not only change a status. It must execute the promised action.
 - https://parrit.ai/journal/the-draft-that-knows-when-to-stay-silent : The draft that knows when to stay silent (2026-06-17). A useful editorial system does not force a daily post. It knows when the raw material does not deserve an article.
 - https://parrit.ai/journal/the-right-place-to-write : The right place to write (2026-06-17). Before automating publication, choose a stable write target. Otherwise the engine becomes a maintenance risk.
-- https://parrit.ai/journal/measuring-sap-adoption-with-ai : Measuring SAP adoption with AI: putting an end to useless training (2026-04-12). Vendors train, no one uses it. An AI evaluation tool measures real SAP proficiency and drives change management. [Choose what to automate]
-- https://parrit.ai/journal/automated-crm-for-smes : Automated CRM for SMEs and tradespeople: no more forgotten follow-ups (2026-04-08). A CRM that prepares follow-ups and flags slow seasons; a person approves each message.
-- https://parrit.ai/journal/whatsapp-business-agent : WhatsApp Business agent: automating customer relations without losing the human touch (2026-04-02). WhatsApp is your customers’ favorite channel. An AI agent can respond, qualify and follow up : all while keeping your tone.
-- https://parrit.ai/journal/automated-legal-intelligence-for-lawyers : Automated legal intelligence for lawyers: never miss a legal development again (2026-03-25). How AI monitors case law, appeals courts and legal doctrine to deliver a personalized briefing every Monday morning.
-- https://parrit.ai/journal/automated-invoicing-with-ai : Invoicing with AI: less manual entry, approval kept (2026-03-18). Invoices are prepared and reconciled by the system; a person approves before anything is sent.
-- https://parrit.ai/journal/ai-prospecting-weak-signals : AI prospecting: spotting your next customers through weak signals (2026-03-10). Podcasts, LinkedIn posts, B2B events : AI identifies the decision-makers who need you before they know it themselves.
 
 ### Legal notice
 - https://parrit.ai/legal
