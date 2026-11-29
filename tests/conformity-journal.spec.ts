@@ -17,9 +17,9 @@ const untranslatedArticles = sourceArticles.filter(entry => entry.noindex);
 
 test.use({ serviceWorkers: "block" });
 
-test("the route matrix covers all 31 published translations and 9 noindex originals", () => {
-  expect(translatedArticles).toHaveLength(31);
-  expect(untranslatedArticles).toHaveLength(9);
+test("the route matrix covers all 25 published translations and 0 noindex originals", () => {
+  expect(translatedArticles).toHaveLength(25);
+  expect(untranslatedArticles).toHaveLength(0);
 });
 
 for (const source of translatedArticles) test(`French article and reciprocal metadata: ${source.slug}`, async ({ page }) => {

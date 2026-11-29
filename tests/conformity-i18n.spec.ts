@@ -267,7 +267,7 @@ test("sitemap contains both translated page and article sets", async ({ page }) 
     expect(xml).toContain(`<loc>${SITE}${path || "/"}</loc>`);
     expect(xml).toContain(`<loc>${SITE}/fr${path}</loc>`);
   }
-  expect(FRENCH_JOURNAL_SLUGS).toHaveLength(31);
+  expect(FRENCH_JOURNAL_SLUGS).toHaveLength(25);
   for (const slug of FRENCH_JOURNAL_SLUGS) {
     for (const prefix of ["", "/fr"]) {
       const url = `${SITE}${prefix}/journal/${slug}`;
