@@ -298,8 +298,8 @@ export function evidencePublishable(evidence: PublicationEvidence, page: string)
     && evidence.last_verified <= evidence.expiration_or_review_date;
 }
 
-// Décisions de Paul : huit clients nommés le 08/11/2026, puis retrait de Toyotomi Europe et Hiolle Technologies le 09/11/2026 ; six named clients, no written client consent.
-// This decision does not authorize any other asset, client, or the MIT logo.
+// Public logo metadata is scoped to the assets and pages declared below.
+// Unlisted client names and assets are not publishable through this registry.
 const CLIENT_LOGOS: Readonly<Record<string, PublicationLogo>> = {
   Laparra: { autorise: true, fichier: "/clients/laparra.png", source: "https://www.laparra.fr", accord: { qui: "Paul Larmaraud, décision d'affichage sans accord écrit du client", date: "2026-10-27" } },
   Clevery: { autorise: true, fichier: "/clients/clevery.png", source: "https://www.cleveryavocats.fr", accord: { qui: "Paul Larmaraud, décision d'affichage sans accord écrit du client", date: "2026-10-27" } },
@@ -324,7 +324,7 @@ export const SITE_EVIDENCE: readonly PublicationEvidence[] = [
   publication("Forexpert", "Forexpert", "Un agent de prospection", "réalisé pour le client"),
   publication("Joone", "Joone", "Un accompagnement des équipes à l'IA", "accompagnement"),
   publication("SNCF", "SNCF", "Un programme de formation", "via partenaire"),
-  // Naming permission and logo permission are both scoped to the home page.
+  // Both name and logo scope remain limited to the home page.
   ...["Carte Noire"].map(id => ({
     ...publication(id, id, "Référence client", "client"),
     evidence_source: "docs/CODEX-SPEC-2026-11-08-action-unique-et-wording.md §3",
@@ -368,4 +368,3 @@ export const RESEARCH_PARTNER: { id: string; title: string | null; logo: Publica
   id: "MIT", title: null,
   logo: { autorise: false, fichier: null, source: null, accord: null },
 };
-

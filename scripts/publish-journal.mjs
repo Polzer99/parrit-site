@@ -126,6 +126,11 @@ const traps = journalMdxTraps(content);
 if (traps.length) fail(`pièges MDX :\n   • ${traps.join("\n   • ")}`);
 console.log("✓ pièges MDX : aucun");
 
+// The standard lint is mandatory for every non-draft publication, including
+// human review metadata. It runs before the more expensive external gates.
+execFileSync(process.execPath, ["scripts/journal-lint.mjs"], { cwd: REPO, stdio: "inherit" });
+console.log("✓ standard Journal : lint et relecture humaine");
+
 // Gate d'identité : après la copie éventuelle de l'article, avant build/publication.
 execFileSync(process.execPath, ["--test", "tests/entity-spelling.test.mjs"], {
   cwd: REPO,

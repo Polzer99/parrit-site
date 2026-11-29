@@ -41,14 +41,14 @@ export async function generateMetadata({ params }: JournalArticlePageProps, rout
   const alternates = localizedAlternates(`/journal/${entry.slug}`, locale);
   const canonical = `${SITE_URL}${alternates.canonical}`;
   const image = {
-    url: articleImageUrl(`${SITE_URL}/journal/${entry.slug}`),
+    url: entry.image?.src ? `${SITE_URL}${entry.image.src}` : articleImageUrl(`${SITE_URL}/journal/${entry.slug}`),
     width: 1200,
     height: 630,
-    alt: locale === "fr" ? "Article du Journal de Parrit.ai" : "Parrit.ai Journal article",
+    alt: entry.image?.alt ?? (locale === "fr" ? "Article du Journal de Parrit.ai" : "Parrit.ai Journal article"),
   };
   return {
     title: entry.title,
-    authors: [{ name: entry.author ?? AUTEUR.nom, ...(entry.author ? {} : { url: AUTEUR.url }) }],
+    authors: [{ name: typeof entry.author === "object" ? entry.author.name : (entry.author ?? AUTEUR.nom), ...(entry.author ? {} : { url: AUTEUR.url }) }],
     description: entry.description,
     alternates: { canonical, languages: Object.fromEntries(Object.entries(alternates.languages).map(([language, url]) => [language, `${SITE_URL}${url}`])) },
     openGraph: {
@@ -106,6 +106,8 @@ export default async function JournalArticlePage({ params }: JournalArticlePageP
           <p><time dateTime={entry.date}>{formatDate(entry.date)}</time></p>
           {entry.updatedAt && entry.updatedAt !== entry.date ? <p>{locale === "fr" ? "Mis à jour le " : "Updated on "}<time dateTime={entry.updatedAt}>{formatDate(entry.updatedAt)}</time></p> : null}
           <h1 lang={contentLocale}>{entry.title}</h1>
+          {entry.image ? <img className="journal-feature-image" src={entry.image.src} alt={entry.image.alt} /> : null}
+          {typeof entry.author === "object" ? <aside className="journal-author" aria-label={locale === "fr" ? "Auteur" : "Author"}><strong>{entry.author.name}</strong><span>{entry.author.role}</span></aside> : null}
           <HarnessBadge slug={entry.slug} locale={locale} />
           {locale === "fr" && contentLocale === "en" ? <p data-language-note="">Article en anglais.</p> : null}
           {!MachineBody ? <p className="journal-deck" lang={contentLocale}>{entry.description}</p> : null}
@@ -121,7 +123,7 @@ export default async function JournalArticlePage({ params }: JournalArticlePageP
 
         {entry.sources?.length ? <section className="journal-body" lang={contentLocale} aria-labelledby="journal-sources-title">
           <h2 id="journal-sources-title">Sources</h2>
-          <ul>{entry.sources.map(({ label, url, publisher, published_at }, index) => <li key={index}><a href={url}>{label}</a>{publisher ? <> · {publisher}</> : null}{published_at ? <> · <time dateTime={published_at}>{published_at}</time></> : null}</li>)}</ul>
+          <ul>{entry.sources.map((source, index) => <li key={index}><a href={source.url}>{"title" in source ? source.title : source.label}</a>{"date" in source ? <> · <time dateTime={source.date}>{source.date}</time></> : source.publisher ? <> · {source.publisher}{source.published_at ? <> · <time dateTime={source.published_at}>{source.published_at}</time></> : null}</> : null}</li>)}</ul>
         </section> : null}
 
         {MachineFooter ? <MachineFooter locale={locale} contentLocale={contentLocale} slug={entry.slug} /> : <BookingCall locale={locale} source={`journal-${entry.slug}`} />}

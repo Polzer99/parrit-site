@@ -15,7 +15,7 @@ function runPublisher(t, body) {
   for (const directory of ["scripts", "scripts/lib", "tests", "src", "src/system", "content/journal", "public", "docs", "home"]) {
     mkdirSync(path.join(root, directory), { recursive: true });
   }
-  for (const file of ["src/system/public-clients.ts", "scripts/lib/public-clients.mjs", "scripts/publish-journal.mjs", "scripts/journal-gates.mjs", "scripts/entity-spelling.mjs", "tests/entity-spelling.test.mjs"]) {
+  for (const file of ["src/system/public-clients.ts", "scripts/lib/public-clients.mjs", "scripts/publish-journal.mjs", "scripts/journal-gates.mjs", "scripts/journal-lint.mjs", "scripts/entity-spelling.mjs", "tests/entity-spelling.test.mjs", "content/journal/lint-mots-interdits.json"]) {
     copyFileSync(path.join(repo, file), path.join(root, file));
   }
   symlinkSync(realpathSync(path.join(repo, "node_modules")), path.join(root, "node_modules"), "dir");

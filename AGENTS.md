@@ -1,3 +1,7 @@
+## 29/11/2026 — Journal standard et publication
+
+`docs/CODEX-SPEC-2026-11-29-journal-standard-et-depot.md` prime sur tout contrat antérieur du Journal. Un article publié porte un frontmatter complet (`title`, `description`, dates ISO, `slug`, auteur réel, question, 3 à 8 sources HTTPS datées, image avec alt, relecture humaine `reviewedBy`/`reviewedAt`, et `translationOf` pour une traduction), un chapô de 40 à 80 mots avec chiffre, 3 à 5 H2 et 600 à 1 000 mots. Il ne contient ni tiret cadratin/demi-cadratin, ni expression interdite, ni nom de client sans source ; l'anglais ne met pas d'espace avant `:`. `scripts/journal-lint.mjs` s'exécute dans `prebuild` et `npm test`. Un brouillon (`status: draft`) n'est jamais publié, listé ou indexé ; aucune publication automatique ne déroge au lint ni à la relecture humaine.
+
 ## 21/11/2026, nuit : repasse de conversion
 
 Décision de Paul (« photos de Paul, pas besoin en bas », « "Nous écrire" n'est pas du tout appealing », « place les choses pour que le cerveau s'y retrouve », « que ça convertisse mieux ») : `docs/CODEX-SPEC-2026-11-21-repasse-conversion.md` prime sur les contrats antérieurs du bloc de contact et des emplacements du bouton.

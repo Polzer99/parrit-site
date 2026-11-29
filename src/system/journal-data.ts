@@ -20,8 +20,9 @@ export type JournalEntry = {
   updatedAt?: string;
   pilier?: string;
   requete?: string;
-  author?: string;
-  sources?: { label: string; url: string; publisher?: string; published_at?: string }[];
+  author?: string | { name: string; role: string };
+  sources?: ({ title: string; url: string; date: string } | { label: string; url: string; publisher?: string; published_at?: string })[];
+  image?: { src: string; alt: string };
   faq?: { q: string; a: string }[];
 };
 
@@ -57,7 +58,7 @@ function parseFrontmatter(filename: string, data: Record<string, unknown>): Jour
     description: requireString(data, "description", filename),
     slug: requireString(data, "slug", filename),
     noindex: data.noindex === true,
-    draft: data.draft === true,
+    draft: data.draft === true || data.status === "draft",
   };
 
   if (!ISO_DATE.test(frontmatter.date)) {
@@ -72,7 +73,7 @@ function parseFrontmatter(filename: string, data: Record<string, unknown>): Jour
     throw new Error(`Journal entry ${filename} must match its frontmatter slug.`);
   }
 
-  for (const field of ["updatedAt", "pilier", "requete", "author"] as const) {
+  for (const field of ["updatedAt", "pilier", "requete"] as const) {
     if (data[field] !== undefined) frontmatter[field] = requireString(data, field, filename);
   }
   if (frontmatter.updatedAt !== undefined && (
@@ -82,12 +83,28 @@ function parseFrontmatter(filename: string, data: Record<string, unknown>): Jour
     frontmatter.updatedAt < frontmatter.date
   )) throw new Error(`Journal entry ${filename} has an invalid updatedAt.`);
 
+  if (!frontmatter.draft && typeof data.author === "string") frontmatter.author = data.author.trim();
+  else if (!frontmatter.draft && data.author !== undefined) {
+    if (!data.author || typeof data.author !== "object" || Array.isArray(data.author)
+      || typeof (data.author as Record<string, unknown>).name !== "string"
+      || typeof (data.author as Record<string, unknown>).role !== "string") throw new Error(`Journal entry ${filename} has invalid author.`);
+    const author = data.author as Record<string, string>;
+    frontmatter.author = { name: author.name.trim(), role: author.role.trim() };
+  }
+  if (!frontmatter.draft && data.image !== undefined) {
+    if (!data.image || typeof data.image !== "object" || Array.isArray(data.image)
+      || typeof (data.image as Record<string, unknown>).src !== "string"
+      || typeof (data.image as Record<string, unknown>).alt !== "string") throw new Error(`Journal entry ${filename} has invalid image.`);
+    const image = data.image as Record<string, string>;
+    frontmatter.image = { src: image.src.trim(), alt: image.alt.trim() };
+  }
   for (const field of ["sources", "faq"] as const) {
+    if (frontmatter.draft && field === "sources") continue;
     const value = data[field];
     if (value === undefined) continue;
     if (!Array.isArray(value)) throw new Error(`Journal entry ${filename} has invalid ${field}.`);
     const pairs = value.map((item: unknown) => {
-      const keys = field === "sources" ? ["label", "url"] : ["q", "a"];
+      const keys = field === "sources" && item && typeof item === "object" && "label" in item ? ["label", "url"] : field === "sources" ? ["title", "url", "date"] : ["q", "a"];
       if (!item || typeof item !== "object" || keys.some(key =>
         !(key in item) || typeof (item as Record<string, unknown>)[key] !== "string" ||
         !(item as Record<string, string>)[key].trim()
@@ -95,23 +112,24 @@ function parseFrontmatter(filename: string, data: Record<string, unknown>): Jour
       const record = item as Record<string, string>;
       return keys.map(key => record[key].trim());
     });
-    if (field === "sources") {
-      frontmatter.sources = pairs.map(([label, url], index) => {
+      if (field === "sources") {
+        const legacy = value.every(item => item && typeof item === "object" && typeof item.label === "string" && typeof item.url === "string");
+        if (legacy) {
+          for (const item of value) {
+            let parsed: URL;
+            try { parsed = new URL((item as { url: string }).url); } catch { throw new Error(`Journal entry ${filename} has an invalid source URL.`); }
+            if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error(`Journal entry ${filename} has an invalid source URL.`);
+          }
+          frontmatter.sources = value.map(item => item as { label: string; url: string; publisher?: string; published_at?: string });
+          continue;
+        }
+      frontmatter.sources = pairs.map(([title, url, date]) => {
         let parsed: URL;
         try { parsed = new URL(url); } catch { throw new Error(`Journal entry ${filename} has an invalid source URL.`); }
-        if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) {
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password || !ISO_DATE.test(date)) {
           throw new Error(`Journal entry ${filename} has an invalid source URL.`);
         }
-        const item = value[index] as Record<string, unknown>;
-        const details: { publisher?: string; published_at?: string } = {};
-        for (const key of ["publisher", "published_at"] as const) {
-          if (item[key] !== undefined) {
-            if (typeof item[key] !== "string" || !item[key].trim()) throw new Error(`Journal entry ${filename} has invalid source ${key}.`);
-            details[key] = item[key].trim();
-          }
-        }
-        if (details.published_at && (!ISO_DATE.test(details.published_at) || !Number.isFinite(Date.parse(details.published_at)) || new Date(details.published_at).toISOString().slice(0, 10) !== details.published_at)) throw new Error(`Journal entry ${filename} has invalid source date.`);
-        return { label, url, ...details };
+        return { title, url, date };
       });
     } else frontmatter.faq = pairs.map(([q, a]) => ({ q, a }));
   }

@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { FRENCH_JOURNAL_SLUGS, hasFrenchJournalTranslation } from "./src/system/journal-translations.ts";
+const RETIRED_JOURNAL_SLUGS = new Set(["ai-prospecting-weak-signals", "automated-invoicing-with-ai", "automated-legal-intelligence-for-lawyers", "whatsapp-business-agent", "automated-crm-for-smes", "measuring-sap-adoption-with-ai", "agent-ia-entreprise", "agent-ia-vs-rpa", "comment-integrer-agent-ia", "comment-deployer-llm-entreprise", "rgpd-llm-securite", "claude-code-vs-chatgpt", "claude-code-pour-non-dev", "automatiser-veille-juridique", "mcp-anthropic-explication"]);
 
 const frenchArticlePath = (slug: string) => `${hasFrenchJournalTranslation(slug) ? "/fr" : ""}/journal/${slug}`;
 
@@ -47,7 +48,7 @@ const JOURNAL_LEGACY_ROUTES = {
 
 const REDIRECTIONS_JOURNAL = Object.entries(JOURNAL_LEGACY_ROUTES).flatMap(
   ([section, slugs]) =>
-    slugs.flatMap((slug) => [
+    slugs.filter(slug => !RETIRED_JOURNAL_SLUGS.has(RENOMMAGES_JOURNAL[slug] ?? slug)).flatMap((slug) => [
       {
         source: `/fr/${section}/${slug}`,
         destination: frenchArticlePath(RENOMMAGES_JOURNAL[slug] ?? slug),
@@ -139,14 +140,14 @@ const nextConfig: NextConfig = {
       ...THEME_REDIRECTS,
       ...SECTION_REDIRECTS,
       { source: "/fr/conseil-transformation", destination: "/fr/journal/themes/conseil-transformation", statusCode: 308 },
-      ...Object.entries(RENOMMAGES_JOURNAL).map(([old, current]) => ({ source: `/fr/journal/${old}`, destination: frenchArticlePath(current), statusCode: 308 as const })),
+      ...Object.entries(RENOMMAGES_JOURNAL).filter(([, current]) => !RETIRED_JOURNAL_SLUGS.has(current)).map(([old, current]) => ({ source: `/fr/journal/${old}`, destination: frenchArticlePath(current), statusCode: 308 as const })),
       // Exclude complete translated slugs, including when a trailing slash is present.
       { source: `/fr/journal/:slug((?!${FRENCH_JOURNAL_SLUGS.map(slug => `${slug}(?:/|$)`).join("|")})[^/]+)`, destination: "/journal/:slug", statusCode: 308 },
       { source: "/camp-costa-rica/:path*", destination: "/", permanent: true },
       { source: "/paul", destination: "/", permanent: true },
       { source: "/maxime", destination: "/", permanent: true },
       ...REDIRECTIONS_JOURNAL,
-      ...Object.entries(RENOMMAGES_JOURNAL).map(([ancien, nouveau]) => ({
+      ...Object.entries(RENOMMAGES_JOURNAL).filter(([, nouveau]) => !RETIRED_JOURNAL_SLUGS.has(nouveau)).map(([ancien, nouveau]) => ({
         source: `/journal/${ancien}`,
         destination: `/journal/${nouveau}`,
         statusCode: 301 as const,

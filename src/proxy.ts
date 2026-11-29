@@ -11,6 +11,9 @@ import {
   PATHNAME_HEADER,
   TRANSLATED_PATHS,
 } from "@/system/locale";
+const RETIRED_JOURNAL_SLUGS = new Set([
+  "ai-prospecting-weak-signals", "automated-invoicing-with-ai", "automated-legal-intelligence-for-lawyers", "whatsapp-business-agent", "automated-crm-for-smes", "measuring-sap-adoption-with-ai", "agent-ia-entreprise", "agent-ia-vs-rpa", "comment-integrer-agent-ia", "comment-deployer-llm-entreprise", "rgpd-llm-securite", "claude-code-vs-chatgpt", "claude-code-pour-non-dev", "automatiser-veille-juridique", "mcp-anthropic-explication",
+]);
 
 // Search, AI and link-preview crawlers must see stable URLs without negotiation.
 const BOT = /bot|crawler|spider|slurp|bingpreview|facebookexternalhit|google-inspectiontool|googleother|adsbot|mediapartners-google|chatgpt|claude|perplexity|bytespider|amazonbot|applebot|ia_archiver/i;
@@ -23,6 +26,10 @@ export function proxy(request: NextRequest) {
   const french = pathname !== bare;
   const queryLocale = request.nextUrl.searchParams.get("lang");
   const safeMethod = request.method === "GET" || request.method === "HEAD";
+
+  if (isJournalArticlePath(bare) && RETIRED_JOURNAL_SLUGS.has(bare.slice("/journal/".length))) {
+    return new NextResponse(null, { status: 410, headers: { "Cache-Control": "public, max-age=3600" } });
+  }
 
   if (safeMethod && isLocale(queryLocale) && !isJournalArticlePath(bare)) {
     const url = request.nextUrl.clone();
