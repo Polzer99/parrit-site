@@ -1,54 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { existsSync, readFileSync, cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, cpSync, mkdtempSync, mkdirSync, rmSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { lintArticle, lintJournal, writeJournalReport } from "../scripts/journal-lint.mjs";
 
+import { paragraphs, valid } from "./helpers/journal-article.mjs";
+
 const forbiddenPhrases = JSON.parse(readFileSync("content/journal/lint-mots-interdits.json", "utf8"));
-const paragraphs = Array.from({ length: 12 }, (_, index) => `This evidence-backed paragraph has ${index + 1} measured facts and enough plain language to explain a repeatable operating decision without commercial claims, ${"with documented evidence ".repeat(12)}for a responsible reader.`).join("\n\n");
-const valid = `---
-title: "A measured rule for reliable systems"
-description: "A practical answer with enough detail for readers who need a clear, evidence-backed operating rule before changing a production system."
-date: "2026-11-29"
-updatedAt: "2026-11-29"
-slug: "measured-rule"
-author:
-  name: "Ada Lovelace"
-  role: "Research editor"
-question: "How do teams make a production system reliable?"
-sources:
-  - title: "First study"
-    url: "https://example.com/one"
-    date: "2026-01-01"
-  - title: "Second study"
-    url: "https://example.com/two"
-    date: "2026-02-01"
-  - title: "Third study"
-    url: "https://example.com/three"
-    date: "2026-03-01"
-image:
-  src: "/journal/measured-rule.jpg"
-  alt: "A measured system diagram"
-reviewedBy: "Ada Lovelace"
-reviewedAt: "2026-11-29"
-format: 2
----
-
-This answer gives teams 3 checks before a production change: identify the owner, capture a baseline, and replay the same evidence after release. It replaces hopeful deployment with an observable decision that can be reviewed when results differ, and it gives operators a clear way to stop, compare, and correct a change before it harms users.
-
-## Capture a baseline
-
-${paragraphs}
-
-## Name the owner
-
-The named owner reviews the evidence before release.
-
-## Replay the evidence
-
-The same checks are replayed after release.`;
 
 test("journal lint accepts a conforming article", () => {
   assert.deepEqual(lintArticle({ raw: valid, filename: "valid.mdx", locale: "en", forbiddenPhrases }), []);
@@ -153,13 +113,80 @@ test("rule 1 covers every constrained sub-rule", () => {
   assert.ok(lintArticle({ raw: valid, filename: "fr.mdx", locale: "fr", forbiddenPhrases }).some(error => error.includes("translationOf")));
 });
 
-test("the executable lint works from a path containing a space", (t) => {
-  const root = mkdtempSync(path.join(tmpdir(), "journal lint "));
+// §8.23: imports must resolve before testing the executable's entry-point guard.
+test("23: executable lint reports failure and success from a path containing a space", (t) => {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "journal lint ")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync("scripts", path.join(root, "scripts"), { recursive: true });
+  mkdirSync(path.join(root, "src/system"), { recursive: true });
+  cpSync("src/system/public-clients.ts", path.join(root, "src/system/public-clients.ts"));
+  symlinkSync(realpathSync("node_modules"), path.join(root, "node_modules"), "dir");
   mkdirSync(path.join(root, "content/journal"), { recursive: true });
   writeFileSync(path.join(root, "content/journal/lint-mots-interdits.json"), JSON.stringify(forbiddenPhrases));
   writeFileSync(path.join(root, "content/journal/historiques.json"), JSON.stringify({ en: [], fr: [] }));
-  writeFileSync(path.join(root, "content/journal/bad.mdx"), valid.replace("format: 2\n", ""));
-  assert.throws(() => execFileSync(process.execPath, [path.join(root, "scripts/journal-lint.mjs")], { cwd: root, stdio: "pipe" }));
+  const article = path.join(root, "content/journal/candidate.mdx");
+  const run = () => {
+    const result = spawnSync(process.execPath, [path.join(root, "scripts/journal-lint.mjs")], {
+      cwd: root, encoding: "utf8", timeout: 10_000,
+    });
+    assert.ifError(result.error);
+    return result;
+  };
+  writeFileSync(article, valid.replace("format: 2\n", ""));
+  const rejected = run();
+  assert.equal(rejected.status, 1, rejected.stderr);
+  assert.match(rejected.stderr, /content\/journal\/candidate\.mdx: règle 1: format: 2 obligatoire/);
+  assert.doesNotMatch(rejected.stdout, /Journal lint passed\./);
+  writeFileSync(article, valid);
+  const accepted = run();
+  assert.equal(accepted.status, 0, accepted.stderr);
+  assert.match(accepted.stdout, /Journal lint passed\./);
+});
+
+function journalSandbox(t, raw, historic = { en: ["measured-rule"], fr: [] }, filename = "legacy.mdx") {
+  const root = mkdtempSync(path.join(tmpdir(), "journal-history-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(path.dirname(path.join(root, "content/journal", filename)), { recursive: true });
+  writeFileSync(path.join(root, "content/journal/lint-mots-interdits.json"), JSON.stringify(forbiddenPhrases));
+  writeFileSync(path.join(root, "content/journal/historiques.json"), JSON.stringify(historic));
+  writeFileSync(path.join(root, "content/journal", filename), raw);
+  return root;
+}
+
+test("27: historical length-only violation is non-blocking", (t) => {
+  const raw = valid.replace("format: 2\n", "").replace(paragraphs, "Short evidence.");
+  // Prove that the fixture violates exactly one rule before testing the exemption.
+  assert.deepEqual(lintArticle({ raw, filename: "legacy.mdx", locale: "en", forbiddenPhrases }), [
+    "règle 5: corps doit faire 600 à 1 000 mots",
+  ]);
+  assert.deepEqual(lintJournal(journalSandbox(t, raw)), []);
+});
+
+test("27: historical format 2 article still receives strict validation", (t) => {
+  const raw = valid.replace(/description: .*/, 'description: "Too short"');
+  assert.deepEqual(lintJournal(journalSandbox(t, raw)), [
+    "content/journal/legacy.mdx: règle 1: description doit contenir 60 à 160 caractères",
+  ]);
+});
+
+test("27: a French-only historical slug is new in en", (t) => {
+  const root = journalSandbox(t, valid.replace("format: 2\n", ""), { en: [], fr: ["measured-rule"] }, "en/candidate.mdx");
+  assert.deepEqual(lintJournal(root), [
+    "content/journal/en/candidate.mdx: règle 1: format: 2 obligatoire pour un nouvel article",
+  ]);
+});
+
+test("27: lintArticle ignores an incomplete draft", () => {
+  assert.deepEqual(lintArticle({ raw: "---\nstatus: draft\n---\nUnfinished.", filename: "draft.mdx", locale: "en", forbiddenPhrases }), []);
+});
+
+test("27: report excludes a non-historical slug without format 2", (t) => {
+  const root = journalSandbox(t, valid.replace("format: 2\n", ""), { en: [], fr: [] }, "new.mdx");
+  // Keep an eligible control so an empty/no-op report cannot pass.
+  writeFileSync(path.join(root, "content/journal/historiques.json"), JSON.stringify({ en: ["legacy"], fr: [] }));
+  writeFileSync(path.join(root, "content/journal/legacy.mdx"), valid.replace("format: 2\n", "").replace('slug: "measured-rule"', 'slug: "legacy"').replace(paragraphs, "Short evidence."));
+  writeJournalReport(root);
+  const report = readFileSync(path.join(root, "content/journal/A-METTRE-AU-FORMAT.md"), "utf8");
+  assert.match(report, /`content\/journal\/legacy\.mdx` : règle 5:/);
+  assert.doesNotMatch(report, /new\.mdx|measured-rule/);
 });

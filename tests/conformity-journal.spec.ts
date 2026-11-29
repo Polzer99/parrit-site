@@ -137,8 +137,6 @@ test("journal article preserves its date without a technical registry", async ({
 });
 
 test("retired glossary entry returns Gone", async ({ page }) => {
-  await page.goto(`${BASE_URL}/journal/rgpd-llm-securite`);
-  expect(page.url()).toContain("/journal/rgpd-llm-securite");
   expect((await page.request.get(`${BASE_URL}/journal/rgpd-llm-securite`)).status()).toBe(410);
 });
 

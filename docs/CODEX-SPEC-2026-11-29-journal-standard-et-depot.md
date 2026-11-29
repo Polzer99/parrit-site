@@ -149,3 +149,30 @@ Toutes les corrections ci-dessous sont obligatoires. Elles se font sur la même 
 22. **Matcher du proxy.** Dans `tests/retired-journal.test.mjs`, vérifier que chaque chemin de `LEGACY_ROUTES` (`/blog`, `/glossaire`, `/actualite`) est couvert par un motif de `config.matcher` de `src/proxy.ts`. Ajouter deux cas :
     - un slug retiré avec une barre finale, qui répond 410 ;
     - un slug conservé, qui ne répond pas 410.
+
+## 8. Troisième et dernier tour : les tests manquants (tête 06a3e23)
+
+Seuls des tests sont à ajouter. Le code de production ne bouge que si un test révèle un vrai défaut. Chaque point doit être fait ; le compte rendu les reprend un par un, de 23 à 31.
+
+23. **Chemin avec espace, de manière probante** (reprise du point 16). Dans `tests/journal-lint.test.mjs` :
+    - copier `scripts/` et `src/system/public-clients.ts`, et lier `node_modules`, comme dans `runPublisher` ;
+    - lancer avec `spawnSync` ;
+    - cas non conforme : `status === 1`, et stderr contient un message de règle du lint ;
+    - cas conforme : `status === 0`, et stdout contient « Journal lint passed. ».
+
+    Le mutant `"file://" + process.argv[1]` dans la garde, et le mutant `process.exitCode = 0`, doivent faire échouer ce test.
+24. **Le lint bloque bien la publication.** Dans `tests/publish-journal-gates.test.mjs`, un candidat avec `format: 2`, `reviewedBy` et `reviewedAt` valides, mais qui viole le lint (titre de 91 signes par exemple), doit sortir en 1 avec le message du lint. Retirer l'appel au lint dans `publish-journal.mjs` doit faire échouer ce test.
+25. **Contrôles précoces de publication, cas séparés.** Prévoir trois cas distincts : `reviewedBy` seul absent, `reviewedAt` seul absent, et `format: 3` (puis `format: "1"`). Chacun vérifie que le refus vient du publisher (sa ligne de refus du front-matter) et non du lint.
+26. **Slug historique modifié** (reprise du point 15). Copier `historiques.json` dans le bac à sable. Un slug historique modifié sans `format: 2` est refusé ; un candidat conforme est accepté (dry-run vert).
+27. **Cas du lint** (reprise des points 17 et 21). Ajouter :
+    - un historique avec une seule violation de la règle 5, qui ne produit aucune erreur bloquante ;
+    - un historique en `format: 2` avec une description trop courte, qui échoue ;
+    - un article en `en/` dont le slug n'est historique qu'en `fr`, sans `format: 2`, qui exige `format: 2` ;
+    - `lintArticle` sur un brouillon incomplet, qui renvoie `[]` ;
+    - un cas du rapport avec un slug non historique.
+28. **Alias** (reprise du point 18). Un test vérifie que chaque alias de `next.config.ts` (`RENOMMAGES_JOURNAL`, `JOURNAL_LEGACY_ROUTES`) dont la cible est retirée figure dans les tables de `src/system/retired-journal.ts`.
+29. **Matcher du proxy** (reprise du point 22). Un test vérifie que `config.matcher` de `src/proxy.ts` couvre `/journal`, `/fr/journal`, `/blog`, `/glossaire` et `/actualite`. Retirer `/blog/:path*` doit le faire échouer. Ajouter :
+    - un slug retiré avec une barre finale, qui répond 410 ;
+    - un slug conservé, qui ne répond pas 410.
+30. **Spec Playwright** (reprise du point 20). `tests/conformity-journal.spec.ts` ne garde que `expect((await page.request.get(...)).status()).toBe(410)`.
+31. **Cohérence des logos.** Pour tout logo de `preuves.ts`, la date écrite dans `accord.qui` (JJ/MM/AAAA) est égale à `accord.date`.
