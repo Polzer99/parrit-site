@@ -22,13 +22,15 @@ sources:
     date: "2026-03-01"
 image:
   src: "/journal/measured-rule.jpg"
-  alt: "A measured system diagram"
+  alt: "A measured feature image for the article"
 reviewedBy: "Ada Lovelace"
 reviewedAt: "2026-11-29"
 format: 2
 ---
 
 This answer gives teams 3 checks before a production change: identify the owner, capture a baseline, and replay the same evidence after release. It replaces hopeful deployment with an observable decision that can be reviewed when results differ, and it gives operators a clear way to stop, compare, and correct a change before it harms users.
+
+![A schema showing the three evidence checks in sequence](/journal/measured-rule/schema.svg)
 
 ## Capture a baseline
 

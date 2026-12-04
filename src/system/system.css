@@ -709,6 +709,12 @@ button {
 :where(time, [data-measure]) {font-variant-numeric:tabular-nums;}
 :where(h1,h2,h3) {text-wrap:balance;}
 
+.journal-body img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
 /* Système visuel unique, 21/11/2026 (docs/AUDIT-VISUEL-2026-11-21.md, 3.2) : une taille par niveau
    de titre, sur toutes les pages. Deux exceptions nommées : le titre du héros de l'accueil
    (single-page.css, verrouillé par ses tests) et l'intertitre d'article (.journal-body h2). */

@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element -- Journal Markdown resolves validated local public files. */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -118,7 +119,7 @@ export default async function JournalArticlePage({ params }: JournalArticlePageP
         </header>
 
         <div className="journal-body" lang={contentLocale}>
-          {MachineBody ? <MachineBody content={entry.content} /> : <ReactMarkdown>{entry.content}</ReactMarkdown>}
+          {MachineBody ? <MachineBody content={entry.content} /> : <ReactMarkdown components={{ img: ({ alt, src }) => <img src={src} alt={alt ?? ""} loading="lazy" /> }}>{entry.content}</ReactMarkdown>}
         </div>
 
         {entry.sources?.length ? <section className="journal-body" lang={contentLocale} aria-labelledby="journal-sources-title">

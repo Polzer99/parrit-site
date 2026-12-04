@@ -117,6 +117,26 @@ function isFormat2(data) {
   return String(data.format ?? "") === "2";
 }
 
+function format2MediaErrors({ data, content, root, slug }) {
+  const errors = [];
+  const image = Array.isArray(data.image) ? nestedObject(data.image) : undefined;
+  if (!image?.src || !existsSync(path.join(root, "public", image.src.replace(/^\/+/, "")))) {
+    errors.push("règle 10: image.src doit pointer vers un fichier présent dans public/");
+  }
+  const schemaDirectories = new Set([slug, typeof data.translationOf === "string" ? data.translationOf : ""]);
+  const schema = [...content.matchAll(/!\[([^\]]*)\]\(([^\s)]+)(?:\s+[^)]*)?\)/gu)].find(([, alt, src]) => {
+    const normalized = src.startsWith("/") ? src : "";
+    const directory = normalized.match(/^\/journal\/([^/]+)\//u)?.[1];
+    return directory && schemaDirectories.has(directory) && normalized.endsWith(".svg")
+      && alt.trim().length >= 20 && existsSync(path.join(root, "public", normalized.slice(1)));
+  });
+  if (!schema) errors.push("règle 9: au moins un schéma SVG sous /journal/<slug>/ avec un alt descriptif");
+  if (/\]\((?:[^)]*\/rendez-vous|[^)]*cal\.com|[^)]*calendly)/iu.test(content)) {
+    errors.push("règle 11: l'appel au rendez-vous est ajouté par le gabarit, pas dans le corps");
+  }
+  return errors;
+}
+
 function legacyBlockingErrors(errors) {
   return errors.filter(error => error.startsWith("règle 2:") || error.startsWith("règle 7:"));
 }
@@ -153,6 +173,7 @@ export function lintJournal(root = process.cwd()) {
         const files = publishedByLocaleAndSlug.get(`${locale}:${data.slug}`) ?? [];
         files.push(file);
         publishedByLocaleAndSlug.set(`${locale}:${data.slug}`, files);
+        if (isFormat2(data)) articleErrors.push(...format2MediaErrors({ data, content: parseJournalFile(raw, filename).content, root, slug: data.slug }));
         if (!historical || isFormat2(data)) errors.push(...articleErrors.map(error => `${filename}: ${error}`));
         else {
           legacyReport.push({ filename, errors: articleErrors });

@@ -1,3 +1,10 @@
+## 04/12/2026 — Journal : publication humaine et recherche autonome
+
+La machine quotidienne J157 est retirée. Un article est publié seulement via
+`scripts/publish-journal.mjs`, avec `format: 2` et un `reviewedBy` nommé.
+La recherche se lance manuellement par `node scripts/journal-recherche.mjs`.
+Les anciens paragraphes sur `JOURNAL_AUTOPUBLISH` sont remplacés par cette règle.
+
 ## 29/11/2026 — Journal standard et publication
 
 `docs/CODEX-SPEC-2026-11-29-journal-standard-et-depot.md` prime sur tout contrat antérieur du Journal. Un article publié porte un frontmatter complet (`title`, `description`, dates ISO, `slug`, auteur réel, question, 3 à 8 sources HTTPS datées, image avec alt, relecture humaine `reviewedBy`/`reviewedAt`, et `translationOf` pour une traduction), un chapô de 40 à 80 mots avec chiffre, 3 à 5 H2 et 600 à 1 000 mots. Il ne contient ni tiret cadratin/demi-cadratin, ni expression interdite, ni nom de client sans source ; l'anglais ne met pas d'espace avant `:`. `scripts/journal-lint.mjs` s'exécute dans `prebuild` et `npm test`. Un brouillon (`status: draft`) n'est jamais publié, listé ou indexé ; aucune publication automatique ne déroge au lint ni à la relecture humaine.
@@ -415,7 +422,7 @@ npm run qa:network:rev01                        # 5 specs Playwright (deny-all r
 Voir aussi la skill `qa-playwright` (batterie responsive + multi-navigateur).
 
 ## Règles de sortie (non négociables)
-- Exception Journal (décision de Paul du 12/11/2026) : la fusion automatique d'un **article** (contenu seul, toutes portes vertes) est une exception que Paul arme lui-même par `JOURNAL_AUTOPUBLISH=1`, conformément à son ordre du 25/08 sur le Journal (« publié par les portes machines, pas par une validation humaine »). Désarmée par défaut. Toute PR touchant autre chose que `content/journal/**` et `content/plan/**` est refusée. La règle « jamais d'auto-merge » reste vraie pour le code.
+- Journal (remplacé le 04/12/2026) : aucune fusion ni publication automatique. La publication passe par `scripts/publish-journal.mjs` et exige `format: 2` et une relecture humaine nommée.
 - **Jamais d'appel runtime à `*.vercel.app`** dans une livraison (REGLES-DOR §13). Le site EST hébergé sur Vercel — ça vise les ressources chargées au runtime (images/redirects/signatures), pas l'hébergement.
 - Aucun prix ni offre détaillée sur le site public (12/10/2026). Pas de devis détaillé ni de prix personnalisé hors propale privée.
 - Clients (25/10/2026, révision 4) : seuls les noms de `src/system/public-clients.ts` sont publiables (Laparra, Clevery, Forexpert, Joone, SNCF) ; tous les autres restent anonymisés. Clevery Avocats désigne Clevery. Joone : accompagnement IA ; SNCF : formation avec Arkel, jamais client direct. Exception : le Journal ne nomme aucun client, même public. Décision Paul du 27/10/2026 : logos des cinq clients publiables affichés sans accord écrit des clients ; provenance dans `public/clients/SOURCES.md`, MIT sans logo. Aucun template n'exige de nom ou de logo pour se rendre.

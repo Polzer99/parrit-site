@@ -10,12 +10,17 @@ import { gateFichesInternes, gateNoms, gateRepetition, gateSlug } from "../scrip
 
 import { valid } from "./helpers/journal-article.mjs";
 
-function runPublisher(t, body, publicationMetadata = ["format: 2", "reviewedBy: Editor", "reviewedAt: '2026-11-29'"], { raw, slug = "entity-proof", stubLaterGates = false } = {}) {
+function runPublisher(t, body, publicationMetadata = ["format: 2", "reviewedBy: Editor", "reviewedAt: '2026-11-29'"], { raw, slug = "entity-proof", stubLaterGates = false, includeSchemaAsset = true } = {}) {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), "entity-publisher-")));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const repo = fileURLToPath(new URL("..", import.meta.url));
   for (const directory of ["scripts", "scripts/lib", "tests", "src", "src/system", "content/journal", "public", "docs", "home"]) {
     mkdirSync(path.join(root, directory), { recursive: true });
+  }
+  if (includeSchemaAsset) {
+    mkdirSync(path.join(root, "public/journal", slug), { recursive: true });
+    writeFileSync(path.join(root, "public/journal", `${slug}.jpg`), "fixture");
+    writeFileSync(path.join(root, "public/journal", slug, "schema.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
   }
   for (const file of ["src/system/public-clients.ts", "scripts/lib/public-clients.mjs", "scripts/publish-journal.mjs", "scripts/journal-gates.mjs", "scripts/journal-lint.mjs", "scripts/entity-spelling.mjs", "tests/entity-spelling.test.mjs", "content/journal/lint-mots-interdits.json", "content/journal/historiques.json"]) {
     copyFileSync(path.join(repo, file), path.join(root, file));
@@ -187,7 +192,7 @@ test("gateRepetition accepte des titres et descriptions disjoints", () => {
 });
 
 function candidate(slug = "measured-rule") {
-  return valid.replace('slug: "measured-rule"', `slug: "${slug}"`);
+  return valid.replaceAll("measured-rule", slug);
 }
 
 function assertPublisherRefusal(result, message) {
@@ -239,4 +244,10 @@ for (const slug of ["measured-rule", "one-card-one-action"]) test(`26: publisher
     ["npm", "run", "build"],
     ["npm", "run", "qa:brand:rev01"],
   ]);
+});
+
+test("publisher refuses a candidate whose schema file is absent", (t) => {
+  const result = runPublisher(t, "", undefined, { raw: candidate(), slug: "measured-rule", stubLaterGates: true, includeSchemaAsset: false });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /règle 9: au moins un schéma SVG/);
 });

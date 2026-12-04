@@ -22,7 +22,7 @@ const cases = [
   ["5", raw => raw.replace(paragraphs, "short words")],
   ["6", raw => raw.replace("This answer", "This changes everything")],
   ["7", raw => raw.replace("This answer", "Laparra says this answer")],
-  ["8", raw => raw.replace("alt: \"A measured system diagram\"", "alt: \"\"")],
+  ["8", raw => raw.replace("alt: \"A measured feature image for the article\"", "alt: \"\"")],
 ];
 for (const [rule, transform] of cases) test(`journal lint rejects rule ${rule}`, () => {
   const errors = lintArticle({ raw: transform(valid), filename: "invalid.mdx", locale: "en", forbiddenPhrases });
@@ -55,6 +55,9 @@ test("historical articles report non-blocking gaps only on the explicit report c
   const root = mkdtempSync(path.join(tmpdir(), "journal-lint-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   mkdirSync(path.join(root, "content/journal"), { recursive: true });
+  mkdirSync(path.join(root, "public/journal/measured-rule"), { recursive: true });
+  writeFileSync(path.join(root, "public/journal/measured-rule.jpg"), "fixture");
+  writeFileSync(path.join(root, "public/journal/measured-rule/schema.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
   writeFileSync(path.join(root, "content/journal/lint-mots-interdits.json"), JSON.stringify(forbiddenPhrases));
   writeFileSync(path.join(root, "content/journal/historiques.json"), JSON.stringify({ en: ["measured-rule"], fr: [] }));
   writeFileSync(path.join(root, "content/journal/legacy.mdx"), valid.replace("updatedAt: \"2026-11-29\"\n", "").replace("reviewedBy: \"Ada Lovelace\"\n", "").replace("format: 2\n", ""));
@@ -122,6 +125,9 @@ test("23: executable lint reports failure and success from a path containing a s
   cpSync("src/system/public-clients.ts", path.join(root, "src/system/public-clients.ts"));
   symlinkSync(realpathSync("node_modules"), path.join(root, "node_modules"), "dir");
   mkdirSync(path.join(root, "content/journal"), { recursive: true });
+  mkdirSync(path.join(root, "public/journal/measured-rule"), { recursive: true });
+  writeFileSync(path.join(root, "public/journal/measured-rule.jpg"), "fixture");
+  writeFileSync(path.join(root, "public/journal/measured-rule/schema.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
   writeFileSync(path.join(root, "content/journal/lint-mots-interdits.json"), JSON.stringify(forbiddenPhrases));
   writeFileSync(path.join(root, "content/journal/historiques.json"), JSON.stringify({ en: [], fr: [] }));
   const article = path.join(root, "content/journal/candidate.mdx");
@@ -149,6 +155,9 @@ function journalSandbox(t, raw, historic = { en: ["measured-rule"], fr: [] }, fi
   mkdirSync(path.dirname(path.join(root, "content/journal", filename)), { recursive: true });
   writeFileSync(path.join(root, "content/journal/lint-mots-interdits.json"), JSON.stringify(forbiddenPhrases));
   writeFileSync(path.join(root, "content/journal/historiques.json"), JSON.stringify(historic));
+  mkdirSync(path.join(root, "public/journal/measured-rule"), { recursive: true });
+  writeFileSync(path.join(root, "public/journal/measured-rule.jpg"), "fixture");
+  writeFileSync(path.join(root, "public/journal/measured-rule/schema.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
   writeFileSync(path.join(root, "content/journal", filename), raw);
   return root;
 }
@@ -189,4 +198,25 @@ test("27: report excludes a non-historical slug without format 2", (t) => {
   const report = readFileSync(path.join(root, "content/journal/A-METTRE-AU-FORMAT.md"), "utf8");
   assert.match(report, /`content\/journal\/legacy\.mdx` : règle 5:/);
   assert.doesNotMatch(report, /new\.mdx|measured-rule/);
+});
+
+for (const [name, transform, expected] of [
+  ["accepts a present SVG schema", raw => raw, undefined],
+  ["rejects a missing SVG schema", raw => raw, "règle 9:"],
+  ["rejects a PNG schema", raw => raw.replace("schema.svg", "schema.png"), "règle 9:"],
+  ["rejects a short schema alt", raw => raw.replace("A schema showing the three evidence checks in sequence", "short"), "règle 9:"],
+  ["rejects a schema from another slug", raw => raw.replace("/journal/measured-rule/schema.svg", "/journal/another/schema.svg"), "règle 9:"],
+  ["rejects a missing feature image", raw => raw.replace("/journal/measured-rule.jpg", "/journal/missing.jpg"), "règle 10:"],
+  ["rejects a booking link in the body", raw => `${raw}\n\n[Book](/rendez-vous)`, "règle 11:"],
+]) test(`format 2 ${name}`, (t) => {
+  const root = journalSandbox(t, transform(valid), { en: [], fr: [] }, "candidate.mdx");
+  if (name === "rejects a missing SVG schema") rmSync(path.join(root, "public/journal/measured-rule/schema.svg"));
+  const errors = lintJournal(root);
+  if (expected) assert.ok(errors.some(error => error.includes(expected)), errors.join("\n"));
+  else assert.deepEqual(errors, []);
+});
+
+test("format 2 French translation may share its original schema", (t) => {
+  const root = journalSandbox(t, valid.replace('slug: "measured-rule"', 'slug: "translated"\ntranslationOf: "measured-rule"'), { en: [], fr: [] }, "fr/translated.mdx");
+  assert.deepEqual(lintJournal(root), []);
 });
