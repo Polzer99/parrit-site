@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
-import { extractPublicationDate, fetchSource, gateSources, sourceVisibleText } from '../scripts/journal-machine-gates.mjs';
+import { extractPublicationDate, fetchSource, sourceVisibleText } from '../scripts/journal-machine-gates.mjs';
 import { researchSources, researchInPasses, verifiedMaterial, inferredSourceKind, safeResearchError } from '../scripts/journal-machine-research.mjs';
 const deny = () => { throw new Error('Network forbidden'); };
 mock.method(globalThis, 'fetch', deny);
@@ -138,15 +138,7 @@ test('diagnostic interruption : passe et message borné, secrets retirés aussi 
   assert.ok(!JSON.stringify(diagnostics).includes('confidentiel'));
   assert.equal(safeResearchError(new Error('sk-or-v1-abcdef')), '[secret]');
 });
-test('porte finale accepte la date meta sans date visible et refuse une divergence', async () => {
-  const fr = readFileSync(new URL('./fixtures/journal-machine/fr.mdx', import.meta.url), 'utf8');
-  const sourceText = readFileSync(new URL('./fixtures/journal-machine/source.txt', import.meta.url), 'utf8');
-  const fixtures = JSON.parse(readFileSync(new URL('./fixtures/journal-machine/openrouter.json', import.meta.url), 'utf8'));
-  const annotations = researchSources(fixtures.research.choices[0].message, {}, today);
-  const fetching = { ...options, fetchImpl: async url => new Response(`<meta name="date" content="${annotations.find(s => s.url === url).published_at}"><article>${sourceText.replace(/2026-\d{2}-\d{2}/g, '')}</article>`) };
-  assert.equal((await gateSources(fr, annotations, fetching)).ok, true);
-  const bad = { ...options, fetchImpl: async () => new Response(`<meta name="date" content="2026-07-01"><article>${sourceText}</article>`) };
-  assert.equal((await gateSources(fr, annotations, bad)).ok, false);
+test('texte visible exclut les métadonnées et scripts', () => {
   assert.ok(!sourceVisibleText('<head><meta name="x" content="999 %"></head><script>888 %</script><article>12 %</article>').includes('999'));
 });
 

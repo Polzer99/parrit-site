@@ -117,18 +117,25 @@ function isFormat2(data) {
   return String(data.format ?? "") === "2";
 }
 
+function publicFile(root, src) {
+  if (typeof src !== "string" || !src.startsWith("/") || src.includes("..") || src.includes("\\")) return false;
+  const publicRoot = path.resolve(root, "public");
+  const target = path.resolve(publicRoot, src.slice(1));
+  return (target === publicRoot || target.startsWith(`${publicRoot}${path.sep}`)) && existsSync(target);
+}
+
 function format2MediaErrors({ data, content, root, slug }) {
   const errors = [];
   const image = Array.isArray(data.image) ? nestedObject(data.image) : undefined;
-  if (!image?.src || !existsSync(path.join(root, "public", image.src.replace(/^\/+/, "")))) {
+  if (!publicFile(root, image?.src)) {
     errors.push("règle 10: image.src doit pointer vers un fichier présent dans public/");
   }
   const schemaDirectories = new Set([slug, typeof data.translationOf === "string" ? data.translationOf : ""]);
   const schema = [...content.matchAll(/!\[([^\]]*)\]\(([^\s)]+)(?:\s+[^)]*)?\)/gu)].find(([, alt, src]) => {
-    const normalized = src.startsWith("/") ? src : "";
+    const normalized = typeof src === "string" && src.startsWith("/") && !src.includes("..") && !src.includes("\\") ? src : "";
     const directory = normalized.match(/^\/journal\/([^/]+)\//u)?.[1];
     return directory && schemaDirectories.has(directory) && normalized.endsWith(".svg")
-      && alt.trim().length >= 20 && existsSync(path.join(root, "public", normalized.slice(1)));
+      && alt.trim().length >= 20 && publicFile(root, normalized);
   });
   if (!schema) errors.push("règle 9: au moins un schéma SVG sous /journal/<slug>/ avec un alt descriptif");
   if (/\]\((?:[^)]*\/rendez-vous|[^)]*cal\.com|[^)]*calendly)/iu.test(content)) {

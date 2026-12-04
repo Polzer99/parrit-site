@@ -74,3 +74,17 @@ Banc de `publish-journal` : un candidat conforme avec schéma est accepté en dr
 ## Hors périmètre
 
 Rédaction d'articles, schémas eux-mêmes, raccord de la chaîne (lot C), registre des jobs (fait par Claude après fusion), toute publication.
+
+## 4. Correctif 1 après relecture de la PR #406 (obligatoire, même branche)
+
+1. **Tests perdus sur du code gardé.** La PR supprime `tests/journal-machine-gates.test.mjs` et `tests/journal-machine-delais.test.mjs`, alors que `journal-machine-gates.mjs`, `journal-machine-io.mjs` et `journal-machine-research.mjs` restent et servent `journal-recherche.mjs`. Restaurer, dans un fichier `tests/journal-recherche-sources.test.mjs`, **tous** les cas de ces deux fichiers (et des autres fichiers supprimés) qui portent sur une fonction encore présente. Au minimum :
+   - `fetchSource` : refus des URL privées, des redirections privées, de la résolution DNS privée et des domaines refusés ; redirection avec contrôle de destination, agent utilisateur et délai ; cache des sources consommées (aucune seconde lecture réseau) ; limite de taille non masquée par une annulation ;
+   - `publicSourceUrl` ; `numericFacts` (décimales, milliers, pourcentages, unités, années exclues) ; `sourceFresh` (fraîcheur des usages et des études, lois datées sans limite) ;
+   - `withinDeadline` (délai déjà expiré : aucune opération lancée ; rejet tardif observé) ;
+   - `verifiedMaterial` : pas de matériau sans trois pages et quatre faits vérifiés ; une annotation ne justifie pas un nombre absent de la page.
+   Les fixtures nécessaires (`tests/fixtures/journal-machine/…`) restent. Chaque cas restauré doit échouer si l'on retire le contrôle qu'il vise (vérifier au moins `publicSourceUrl` et la limite de taille par une mutation locale non commitée, puis le dire dans le compte rendu).
+2. **Code mort.** Dans `scripts/journal-machine-gates.mjs`, supprimer les fonctions de portes d'article qui ne servent plus ni la recherche, ni le site, ni `publish-journal.mjs`, ni un test restant (a priori `articleGates`, `gateSources`, `gateStructure`, `gateAdaptation`, `gateAntiIA`, `gateParrit`, `gateTopicRepetition`, `visibleArticle`, `articleParts`, `gatePressOverlap`, `SAFE_SLUG`, `ANTI_IA` : vérifier chaque usage par recherche avant de supprimer). Supprimer ensuite les imports devenus inutiles et les fichiers de `content/plan/` qui ne sont plus lus.
+3. **Brief.** Dans la sortie de `journal-recherche.mjs`, `extraits` et `faits_chiffres` ne doivent pas être deux copies du même tableau : `extraits` = les phrases exactes vérifiées dans la page (les `facts` acceptés) ; `faits_chiffres` = les nombres normalisés tirés de ces phrases par `numericFacts`. Test à l'appui.
+4. **Règle 10, chemin.** `image.src` et le `src` d'un schéma doivent commencer par `/`, ne contenir ni `..` ni `\`, et résoudre à l'intérieur de `public/`. Cas du banc : `image.src: "/../package.json"`, refusé.
+
+Vérifications identiques (section 3). Le compte rendu reprend les points 1 à 4 un par un.

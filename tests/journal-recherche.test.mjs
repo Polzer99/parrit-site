@@ -46,6 +46,8 @@ test("a question produces a format-2-compatible research brief and records refus
     assert.match(source.date, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(source.extraits.length > 0);
     assert.ok(source.faits_chiffres.length > 0);
+    assert.notDeepEqual(source.extraits, source.faits_chiffres);
+    assert.ok(source.faits_chiffres.every(fact => /^\d/.test(fact)));
   }
   assert.ok(brief.refus.some(item => item.url === "https://forbes.com/reprise" && item.motif === "domaine_refuse"));
   assert.equal(brief.cout_usd, 0.04);

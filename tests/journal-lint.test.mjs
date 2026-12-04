@@ -207,6 +207,7 @@ for (const [name, transform, expected] of [
   ["rejects a short schema alt", raw => raw.replace("A schema showing the three evidence checks in sequence", "short"), "règle 9:"],
   ["rejects a schema from another slug", raw => raw.replace("/journal/measured-rule/schema.svg", "/journal/another/schema.svg"), "règle 9:"],
   ["rejects a missing feature image", raw => raw.replace("/journal/measured-rule.jpg", "/journal/missing.jpg"), "règle 10:"],
+  ["rejects a feature image outside public", raw => raw.replace("/journal/measured-rule.jpg", "/../package.json"), "règle 10:"],
   ["rejects a booking link in the body", raw => `${raw}\n\n[Book](/rendez-vous)`, "règle 11:"],
 ]) test(`format 2 ${name}`, (t) => {
   const root = journalSandbox(t, transform(valid), { en: [], fr: [] }, "candidate.mdx");

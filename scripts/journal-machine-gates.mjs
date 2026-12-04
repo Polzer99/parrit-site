@@ -1,4 +1,3 @@
-import matter from 'gray-matter';
 import { withinDeadline } from './journal-machine-io.mjs';
 import { readFileSync } from 'node:fs';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
@@ -7,53 +6,18 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 const execFileAsync = promisify(execFile);
-import { journalMarkdownBlocks } from '../src/system/journal-markdown.ts';
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
-import { gateFichesInternes, gateNoms, gateRepetition, gateSlug } from './journal-gates.mjs';
-import { journalMdxTraps } from './publish-journal.mjs';
-import { falseClaims } from './false-claims-check.mjs';
-import { certificationClaims } from './lib/certification-claims.mjs';
-import { ownershipClaims } from './lib/ownership-claims.mjs';
-import { spellingErrors } from './entity-spelling.mjs';
 
 export const PILIERS = ['audit-pme', 'agents-production', 'industrie-metiers', 'logiciel-sur-mesure', 'formation', 'gouvernance'];
 export const OFFRES = ['audit', 'formation', 'logiciel', 'harnais'];
-export const SAFE_SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-export const ANTI_IA = ['de plus', 'en outre', 'par ailleurs', 'il est important de noter', 'dans un monde où', "à l'ère de", 'révolutionnaire', 'innovant', 'puissant', 'incontournable', 'véritable levier', "n'est plus une option", 'en conclusion', 'en résumé'];
 export const PRIMARY_DOMAINS = JSON.parse(readFileSync(new URL('../content/plan/sources-primaires.json', import.meta.url), 'utf8'));
 // An allowlist makes the exclusion of competitors and anonymous generated sites enforceable.
 export const SOURCE_HOSTS = [...Object.values(PRIMARY_DOMAINS).flat().map(domain => new URL(`https://${domain}`).hostname), 'gouv.fr', 'europa.eu', 'insee.fr', 'cnil.fr', 'legifrance.gouv.fr', 'service-public.fr', 'service-public.gouv.fr', 'bpifrance.fr', 'bpifrance-creation.fr', 'cci.fr', 'hautsdefrance.fr', 'anact.fr', 'inria.fr', 'cnrs.fr', 'arxiv.org', 'oecd.org', 'nist.gov', 'iso.org', 'openai.com', 'anthropic.com', 'microsoft.com', 'google.com', 'deepmind.google', 'mistral.ai', 'docs.github.com', 'openrouter.ai', 'banque-france.fr', 'mckinsey.com', 'ey.com', 'bcg.com', 'gartner.com', 'lesechos.fr', 'lemonde.fr', 'usinenouvelle.com', 'lemondeinformatique.fr', 'ft.com'];
 const LOCAL_HOSTS = ['hautsdefrance.fr', 'bpifrance.fr', 'bpifrance-creation.fr', 'cci.fr', 'hautsdefrance.cci.fr'];
-const fail = (gate, motif) => ({ gate, ok: false, motif });
-const normalized = value => String(value).normalize('NFKC').replace(/[’‘]/g, "'").toLocaleLowerCase('fr');
-export const words = text => (text.match(/[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu) || []).length;
-export const prose = text => text.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/<[^>]+>/g, ' ');
-export function visibleArticle(raw) {
-  const { data, content } = matter(raw);
-  return [data.title, data.description, content, ...(data.faq || []).flatMap(item => [item.q, item.a]), ...(data.sources || []).map(item => item.label)].join('\n');
-}
-
-export const PRESS_TITLES = JSON.parse(readFileSync(new URL('../content/plan/chroniques-presse.json', import.meta.url), 'utf8'));
 export const REFUSED_DOMAINS = JSON.parse(readFileSync(new URL('../content/plan/sources-refusees.json', import.meta.url), 'utf8'));
-export function gatePressOverlap(topic) {
-  const tokens = value => new Set(normalized(value).match(/[\p{L}\p{N}]+/gu) || []);
-  for (const candidate of [topic.title, topic.titre, topic.these_pressentie, topic.requete].filter(Boolean)) {
-    const left = tokens(candidate);
-    for (const title of PRESS_TITLES) {
-      const right = tokens(title);
-      if ([...left].filter(token => right.has(token)).length / new Set([...left, ...right]).size >= 0.4)
-        return fail('chronique-presse', 'couvert_par_chronique_presse');
-    }
-  }
-  return { gate: 'chronique-presse', ok: true };
-}
 export const exactText = value => String(value).normalize('NFC').replace(/[’‘ʼ]/g, "'").replace(/\s+/gu, ' ').trim();
-function sourceMentionIndex(text, publisher) {
-  const escaped = normalized(publisher).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const matches = [...normalized(text).matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'gu'))];
-  return matches.at(-1)?.index ?? -1;
-}
+const prose = text => String(text).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/<[^>]+>/g, ' ');
 export function sourceFresh(source, today) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(source.published_at) || !Number.isFinite(Date.parse(source.published_at)) ||
       new Date(source.published_at).toISOString().slice(0, 10) !== source.published_at || source.published_at > today) return false;
@@ -183,97 +147,6 @@ export function extractPublicationDate(input, url, headers = {}, today = new Dat
   return null;
 }
 
-export function articleParts(content) {
-  const start = content.search(/^## /m);
-  return { chapo: start < 0 ? content.trim() : content.slice(0, start).trim(), body: start < 0 ? '' : content.slice(start).trim() };
-}
-
-export function gateTopicRepetition(topic, entries) {
-  const press = gatePressOverlap(topic);
-  if (!press.ok) return press;
-  const old = gateRepetition(topic.requete, '', entries);
-  if (!old.ok) return old;
-  const tokens = value => new Set(normalized(value).match(/[\p{L}\p{N}]+/gu) || []);
-  const left = tokens(topic.requete);
-  for (const entry of entries) {
-    const right = tokens(entry.title);
-    const union = new Set([...left, ...right]);
-    const score = [...left].filter(token => right.has(token)).length / (union.size || 1);
-    if (score >= 0.5 || (entry.requete && normalized(topic.requete).trim() === normalized(entry.requete).trim())) {
-      return { ok: false, motif: `répétition avec « ${entry.slug} » (requête ou Jaccard ≥ 0,5)` };
-    }
-  }
-  return { ok: true };
-}
-
-export function gateAntiIA(text) {
-  const value = normalized(text);
-  const expression = ANTI_IA.find(term => new RegExp(`(?<![\\p{L}])${term}(?![\\p{L}])`, 'u').test(value));
-  if (/[—–]/u.test(text)) return fail('anti-ia', 'tiret cadratin ou demi-cadratin');
-  if (expression) return fail('anti-ia', `expression interdite : ${expression}`);
-  const firstWords = text.split(/\n\s*\n/).map(p => p.trim()).filter(p => p && !/^[#|*-]/.test(p)).map(p => normalized(p).match(/[\p{L}]+/u)?.[0]);
-  if (firstWords.some((word, i) => word && word === firstWords[i + 1] && word === firstWords[i + 2])) return fail('anti-ia', 'trois paragraphes commencent par le même mot');
-  return { gate: 'anti-ia', ok: true };
-}
-
-export function gateParrit(text) {
-  const patterns = [
-    [/€|\b(?:euros?|EUR|USD|dollars?|GBP)\b|[$£]/iu, 'prix ou montant'],
-    [/\b(?:FormIA|Qualiopi|OPCO|MIT)\b/iu, 'organisme ou certification interdit'],
-    [/\b(?:nos clients|chez un client|nous avons déployé|nous avons accompagné|our clients|we (?:have )?(?:deployed|supported)|at a client)\b/iu, 'fait de mission interdit'],
-    [/\bbureaux\b|\bour offices\b|\b\d+\s+(?:bis\s+)?(?:rue|avenue|boulevard|allée|impasse|road|street)\b/iu, 'adresse ou bureaux'],
-  ];
-  for (const [pattern, motif] of patterns) if (pattern.test(text)) return fail('interdits-parrit', motif);
-  const cities = /\b(?:Lyon|Marseille|Bordeaux|Toulouse|Nantes|Rennes|Nice|Strasbourg|Montpellier|Rueil-Malmaison|Roubaix)\b/iu;
-  if (cities.test(text)) return fail('interdits-parrit', 'ville non autorisée');
-  const locations = [...text.matchAll(/(?:\bà|\bdepuis|\bprès de|\bville de|\bbasés? à|\bin|\bbased in)\s+([\p{Lu}][\p{L}-]+)/gu)].map(match => match[1]);
-  if (locations.some(city => !['Tourcoing', 'Lille', 'Paris', 'Hauts-de-France', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].includes(city))) return fail('interdits-parrit', 'localisation non autorisée');
-  return { gate: 'interdits-parrit', ok: true };
-}
-
-export function gateStructure(raw, slug, locale = 'fr', today = new Date().toISOString().slice(0, 10)) {
-  const { data, content } = matter(raw);
-  const error = motif => fail('structure', motif);
-  for (const key of ['title', 'description', 'date', 'updatedAt', 'pilier', 'requete', 'author', 'slug']) {
-    if (typeof data[key] !== 'string' || !data[key].trim()) return error(`frontmatter : ${key}`);
-  }
-  if (!SAFE_SLUG.test(slug) || slug.length > 72 || data.slug !== slug) return error('slug invalide');
-  if (!PILIERS.includes(data.pilier) || data.author !== 'Paul Larmaraud') return error('pilier ou auteur invalide');
-  if (data.title.length < 50 || data.title.length > 90 || /[?？]|\b(?:guide|tout savoir|comment|how to|everything you need|\d+ conseils|\d+ tips)\b/iu.test(data.title) || data.description.length > 155) return error('titre-thèse affirmatif 50 à 90 signes / description ≤155');
-  if (data.draft || data.noindex) return error('publication masquée');
-  for (const key of ['date', 'updatedAt']) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data[key]) || !Number.isFinite(Date.parse(data[key])) || new Date(data[key]).toISOString().slice(0, 10) !== data[key]) return error(`date invalide : ${key}`);
-  }
-  if (data.date > today || data.updatedAt > today) return error('date de publication future');
-  if (data.updatedAt < data.date) return error('updatedAt antérieur à date');
-  if (locale === 'fr' && data.translationOf !== slug) return error('translationOf invalide');
-  if (!Array.isArray(data.faq) || data.faq.length < 2 || data.faq.length > 4 || data.faq.some(item => typeof item.q !== 'string' || !item.q.endsWith('?') || typeof item.a !== 'string' || !item.a.trim())) return error('FAQ structurée : 2 à 4 questions et réponses');
-  if (!Array.isArray(data.sources) || data.sources.length < 3 || data.sources.length > 8 || data.sources.some(s =>
-      ['label', 'url', 'publisher', 'published_at'].some(key => typeof s[key] !== 'string' || !s[key].trim()) ||
-      !/^\d{4}-\d{2}-\d{2}$/.test(s.published_at))) return error('Sources : 3 à 8 références avec titre, éditeur, date et lien');
-  if (new Set(data.sources.map(s => s.url)).size !== data.sources.length) return error('Sources dupliquées');
-  if (/^\s{0,3}\[[^\]]+\]:/m.test(content)) return error('liens de référence Markdown interdits');
-  // Content is data, never executable MDX/HTML, images, embeds or frontmatter extras.
-  if (/<\/?[A-Za-z]|[{}]|^\s*(?:import|export)\s|!\[/m.test(content)) return error('MDX actif ou HTML interdit');
-  const { chapo, body } = articleParts(content);
-  const lead = prose(chapo).replace(/[*_]/g, '');
-  if (lead.length < 300 || lead.length > 450 || !/\d/.test(lead) || !data.sources.some(s => sourceMentionIndex(lead, s.publisher) >= 0) || !/\b20\d{2}\b/.test(lead)) return error('chapô : 300 à 450 signes, chiffre daté et source nommée');
-  if (/^\s*(?:#{1,6}\s*|[*_]{1,2})?(?:à retenir|key takeaways|FAQ|questions fréquentes|frequently asked questions)\b/imu.test(body)) return error('FAQ visible et À retenir interdits');
-  const sections = [...body.matchAll(/^## (.+)$/gm)];
-  const hollow = /^(?:introduction|(?:le )?contexte|les enjeux|conclusion|en résumé|à retenir|sources|faq|questions fréquentes|context|the stakes|summary|key takeaways|frequently asked questions)$/iu;
-  if (sections.length < 3 || sections.length > 4 || sections.some(s => /[?？]/u.test(s[1]) || hollow.test(s[1].trim()))) return error('H2 : 3 ou 4 intertitres affirmatifs, aucun nominal creux');
-  const bodyText = prose(body).replace(/^## /gm, '').replace(/[*_]/g, '');
-  if (bodyText.length < 4500 || bodyText.length > 7000) return error(`corps : ${bodyText.length} signes, attendu 4500 à 7000`);
-  if (/(?<![\p{L}\p{N}])(?:nous|notre|nos|parrit|je|mon|ma|mes|moi|vous|votre|vos|we|our|us|I|my|me|mine|you|your)(?![\p{L}\p{N}])|(?<!\p{L})j['’](?=\p{L})/iu.test(prose(content))) return error('corps : troisième personne, aucun nous/notre/nos/Parrit');
-  const paragraphs = body.split(/\n\s*\n/).map(p => p.replace(/^## .*(?:\n|$)/gm, '').trim()).filter(Boolean);
-  if (paragraphs.some(p => !/\d/.test(prose(p)) && !data.sources.some(s => sourceMentionIndex(prose(p), s.publisher) >= 0))) return error('paragraphe sans fait ni source');
-  if (data.faq.some(item => !exactText(prose(content)).includes(exactText(item.a)))) return error('FAQ : réponse absente du texte');
-  // Sources/signature/booking are rendered once by the shared template, after the body.
-  if (/\]\([^)]*(?:source=journal-|#contact|rendez-vous)/.test(content)) return error('appel réservé à la ligne du gabarit');
-  journalMarkdownBlocks(content); // Optional tables still use the strict shared parser.
-  return { gate: 'structure', ok: true };
-}
-
 export function numericFacts(text, locale = 'fr', source = false) {
   let value = prose(text).replace(/\b\d{4}-\d{2}-\d{2}\b/g, '');
   value = value.replace(/\b(?:article|art\.|version|v)\s*\d+(?:[.-]\d+)*\b/gi, '');
@@ -364,78 +237,4 @@ export async function fetchSource(url, { fetchImpl = fetch, resolve = lookup, lo
     return details ? result : text;
   }
   throw new Error('trop de redirections');
-}
-
-export async function gateSources(raw, annotations, options = {}) {
-  const { data, content } = matter(raw);
-  const reasons = [], texts = [], evidence = new Map();
-  for (const source of data.sources || []) {
-    const citation = annotations.find(annotation => annotation.url === source.url);
-    try {
-      publicSourceUrl(source.url, options.local);
-      if (!citation) throw new Error('source hors recherche');
-      if (source.publisher !== citation.author || source.published_at !== citation.published_at || !sourceFresh(citation, options.today || new Date().toISOString().slice(0, 10))) throw new Error('éditeur/date non conformes à la recherche');
-      const { text, publication } = await fetchSource(source.url, { ...options, details: true });
-      if (publication?.published_at !== citation.published_at) throw new Error('date non vérifiée dans la page source');
-      texts.push(text); evidence.set(source.url, exactText(text));
-    } catch (error) { reasons.push(`${source.url} : ${error.message}`); }
-  }
-  // Annotation snippets are leads, never proof: only fetched pages can support facts/quotes.
-  const supported = new Set(texts.flatMap(text => [...numericFacts(text, 'fr', true), ...numericFacts(text, 'en', true)]));
-  if (/\b\d+(?:[.,]\d+)?(?:[eE][+-]?\d+|[kKmMbB])\b/.test(prose(visibleArticle(raw)))) reasons.push('notation numérique abrégée ou scientifique non autorisée');
-  const missing = numericFacts(visibleArticle(raw), options.locale || 'fr').filter(number => !supported.has(number));
-  if (missing.length) reasons.push(`nombres non sourcés : ${missing.join(', ')}`);
-  const quotedText = [content, data.title, data.description, ...(data.faq || []).flatMap(f => [f.q, f.a])].join('\n\n');
-  for (const paragraph of quotedText.split(/\n\s*\n/)) {
-    for (const quote of paragraph.matchAll(/«([^»]+)»|“([^”]+)”|"([^"\n]+)"|‘([^’]+)’|(?<!\p{L})'([^'\n]+)'(?!\p{L})/gu)) {
-      const value = quote.slice(1).find(Boolean);
-      if (words(value) <= 6) continue;
-      // Attribute this quotation, not an unrelated sentence elsewhere in the paragraph.
-      const prefix = paragraph.slice(0, quote.index).split(/[.!?]\s+/u).at(-1);
-      const suffix = paragraph.slice(quote.index + quote[0].length).split(/[.!?]\s+/u)[0];
-      const adjacent = (data.sources || []).filter(s => suffix.includes(s.url));
-      const before = (data.sources || []).map(s => ({ source: s, index: sourceMentionIndex(prefix, s.publisher) })).filter(s => s.index >= 0).sort((a, b) => b.index - a.index);
-      const after = (data.sources || []).filter(s => sourceMentionIndex(suffix, s.publisher) >= 0);
-      const attributed = adjacent.length ? adjacent : before.length ? [before[0].source] : after;
-      if (!attributed.some(s => evidence.get(s.url)?.includes(exactText(value)))) reasons.push(`citation non vérifiée mot pour mot dans sa source : ${value}`);
-    }
-  }
-  return reasons.length ? fail('sources', reasons.join('; ')) : { gate: 'sources', ok: true };
-}
-
-export function gateAdaptation(fr, en) {
-  try {
-  const a = matter(fr), b = matter(en);
-  for (const key of ['slug', 'date', 'updatedAt', 'pilier', 'requete', 'author']) if (a.data[key] !== b.data[key]) return fail('adaptation', `champ divergent : ${key}`);
-  if (JSON.stringify(numericFacts(visibleArticle(fr))) !== JSON.stringify(numericFacts(visibleArticle(en), 'en'))) return fail('adaptation', 'chiffres FR/EN différents');
-  const urls = raw => [...new Set([...(matter(raw).data.sources || []).map(s => s.url), ...[...matter(raw).content.matchAll(/https?:\/\/[^\s)]+/g)].map(m => m[0])])].sort();
-  if (JSON.stringify(urls(fr)) !== JSON.stringify(urls(en))) return fail('adaptation', 'URL FR/EN différentes');
-  if (a.content.match(/^## /gm)?.length !== b.content.match(/^## /gm)?.length || a.data.faq?.length !== b.data.faq?.length) return fail('adaptation', 'structure FR/EN différente');
-  return { gate: 'adaptation', ok: true };
-  } catch (error) { return fail('adaptation', `frontmatter invalide : ${error.message}`); }
-}
-
-export async function articleGates({ raw, slug, locale = 'fr', entries = [], annotations = [], sourceOptions = {}, internalLinks = [], topic, today }) {
-  try {
-    const parsed = matter(raw);
-    const text = visibleArticle(raw);
-    const checks = [
-      ['fiches', gateFichesInternes(raw)], ['slug', gateSlug(slug)], ['noms-clients', gateNoms(raw)],
-      ['repetition', gateRepetition(parsed.data.title, parsed.data.description, entries)],
-    ].map(([gate, result]) => ({ gate, ...result }));
-    checks.push(gatePressOverlap({ title: parsed.data.title }), gateAntiIA(text), gateParrit(text), gateStructure(raw, slug, locale, today));
-    for (const [gate, errors] of [
-      ['mdx', journalMdxTraps(parsed.content)], ['entite', spellingErrors(raw, `${slug}.mdx`)],
-      ['false-claims', falseClaims(raw).map(x => x.rule)], ['certification', certificationClaims(text)],
-      ['ownership', ownershipClaims(raw, `content/journal/${slug}.mdx`).map(x => x.text)],
-    ]) checks.push(errors.length ? fail(gate, errors.join('; ')) : { gate, ok: true });
-    if (topic && (parsed.data.requete !== topic.requete || parsed.data.pilier !== topic.pilier)) checks.push(fail('sujet', 'requête ou pilier ne correspond pas au sujet choisi'));
-    const links = [...parsed.content.matchAll(/\]\(([^)]+)\)/g)].map(match => match[1]);
-    const chosen = new Set(links.filter(link => internalLinks.includes(link)));
-    if (internalLinks.length && (chosen.size < Math.min(2, internalLinks.length) || chosen.size > 3)) checks.push(fail('liens-internes', '2 à 3 articles proches attendus'));
-    const allowed = new Set([...(parsed.data.sources || []).map(s => s.url), ...internalLinks, locale === 'fr' ? `/fr?source=journal-${slug}#contact` : `/?source=journal-${slug}#contact`]);
-    if (links.some(link => !allowed.has(link))) checks.push(fail('liens', 'lien hors sources, articles fournis ou réservation'));
-    if (checks.every(check => check.ok)) checks.push(await gateSources(raw, annotations, { ...sourceOptions, locale, today }));
-    return checks;
-  } catch (error) { return [fail('parse', error.message)]; }
 }

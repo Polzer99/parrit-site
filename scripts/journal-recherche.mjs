@@ -3,7 +3,7 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { OFFRES, PILIERS } from "./journal-machine-gates.mjs";
+import { OFFRES, PILIERS, numericFacts } from "./journal-machine-gates.mjs";
 import { researchInPasses, safeResearchError, verifiedMaterial } from "./journal-machine-research.mjs";
 
 const DEFAULT_MODEL = "deepseek/deepseek-v4-flash";
@@ -75,7 +75,7 @@ export async function runResearch({ question, pilier, offre, apiKey, fetchImpl =
     ...(pilier ? { pilier } : {}),
     ...(offre ? { offre } : {}),
     date_recherche: client.date(),
-    sources: accepted.map(source => ({ title: source.title, url: source.url, date: source.published_at, publisher: source.author, extraits: source.facts, faits_chiffres: source.facts })),
+    sources: accepted.map(source => ({ title: source.title, url: source.url, date: source.published_at, publisher: source.author, extraits: source.facts, faits_chiffres: [...new Set(source.facts.flatMap(fact => numericFacts(fact, "fr", true)))] })),
     refus: (diagnostics.sources_ecartees ?? []).map(source => ({ url: source.url, motif: source.motif })),
     cout_usd: client.cost(),
   };
