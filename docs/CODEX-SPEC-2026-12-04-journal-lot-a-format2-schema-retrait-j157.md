@@ -88,3 +88,20 @@ Rédaction d'articles, schémas eux-mêmes, raccord de la chaîne (lot C), regis
 4. **Règle 10, chemin.** `image.src` et le `src` d'un schéma doivent commencer par `/`, ne contenir ni `..` ni `\`, et résoudre à l'intérieur de `public/`. Cas du banc : `image.src: "/../package.json"`, refusé.
 
 Vérifications identiques (section 3). Le compte rendu reprend les points 1 à 4 un par un.
+
+## 5. Correctif 2 après relecture senior de la PR #406 (obligatoire, même branche, dernier tour)
+
+La relecture a injecté des mutants dans le code gardé : beaucoup survivent, donc les tests ne protègent pas les contrôles qu'ils nomment. Chaque test ajouté ci-dessous doit échouer si l'on retire le contrôle visé (le vérifier par mutation locale non commitée et le dire dans le compte rendu, contrôle par contrôle).
+
+1. **Règle 11, faux positifs.** `[^)]*cal\.com` refuse `https://www.medical.com/x` et `practical.com`. Ancrer sur l'hôte, par exemple `https?:\/\/(?:[^/)\s]+\.)?(?:cal\.com|calendly\.com)(?:[/)\s?#]|$)`, et garder la détection de `/rendez-vous` (FR et EN, lien relatif ou absolu vers parrit.ai). Banc : `https://cal.com/x` refusé, `https://calendly.com/x` refusé, `https://app.cal.com/x` refusé, `https://www.medical.com/x` accepté, `https://practical.com` accepté.
+2. **Règle 9, banc honnête.** Les cas « schéma PNG » et « schéma sous un autre slug » doivent créer réellement le fichier (`public/journal/<slug>/schema.png`, `public/journal/<autre>/schema.svg`) dans le bac à sable du test, pour que l'échec vienne de l'extension et du dossier, pas de l'absence du fichier.
+3. **Sources : garde-fous contre les lectures internes (SSRF).** Dans `tests/journal-recherche-sources.test.mjs` : URL avec port ; URL avec `user:pass` ; résolution DNS en 192.168.x, 172.20.x, 198.18.x, 224.x, IPv6 ULA (`fd00::1`) ; liste d'adresses vide ; redirection 307 et 308 vers un hôte privé ; six redirections successives refusées ; `fetchImpl` reçoit `redirect: "manual"` ; `local=true` accepte un domaine de la liste locale et refuse un domaine hors liste.
+4. **Plafond de coût et commande.** Tests de `journal-recherche.mjs` : dépassement dès le premier appel ; cumul sous le plafond au premier appel puis dépassement au deuxième ; `usage.cost` négatif, absent ou non numérique refusé ; réponse HTTP 500 refusée ; `--out` écrit le fichier ; `--offre` invalide et drapeau répété donnent le code 2 ; `pilier` et `offre` présents dans le brief ; en-tête `Authorization: Bearer <clé>` exact.
+5. **Seuils du matériau.** `verifiedMaterial` aux bornes : 2 pages et 3 faits refusés, 3 pages et 4 faits acceptés ; un doublon de page qui apporte un fait supplémentaire le conserve ; un fait sans chiffre écarté ; une clé présente dans l'environnement n'apparaît jamais dans un message d'erreur (`safeResearchError`).
+6. **Motifs de refus.** Test paramétré de `sourceFailure` : une erreur par motif (`delai_depasse`, `trop_lourde`, `http_NNN`, `domaine_refuse`, délai `SIGTERM`, `UND_ERR_BODY_TIMEOUT`).
+7. **Fraîcheur et chiffres.** Date de publication future refusée ; étude de 20 mois refusée ; « 2,5 milliards » vaut 2.5e9 ; une version « v3.2.1 » n'est pas un fait chiffré ; un script inline n'entre pas dans le texte visible.
+8. **Code mort et contexte.** Supprimer `sourceDatePresent` (exportée, jamais importée) et tout autre export sans usage. Corriger `AI_CONTEXT.md` (ligne qui décrit encore `JOURNAL_AUTOPUBLISH`) comme `AGENTS.md`. Dans le corps d'un article `format: 2`, refuser une image dont le `src` n'est pas local (`http…`), et faire passer la vérification de chemin de la règle 10 par `publicFile` seulement (une seule fonction).
+
+Hors périmètre de ce tour : renommer `journal-machine-*` en `journal-recherche-*` (suivi séparé).
+
+Vérifications identiques (section 3). Le compte rendu reprend les points 1 à 8 un par un, avec pour chacun le mutant joué et son résultat.

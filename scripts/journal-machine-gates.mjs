@@ -13,7 +13,7 @@ export const PILIERS = ['audit-pme', 'agents-production', 'industrie-metiers', '
 export const OFFRES = ['audit', 'formation', 'logiciel', 'harnais'];
 export const PRIMARY_DOMAINS = JSON.parse(readFileSync(new URL('../content/plan/sources-primaires.json', import.meta.url), 'utf8'));
 // An allowlist makes the exclusion of competitors and anonymous generated sites enforceable.
-export const SOURCE_HOSTS = [...Object.values(PRIMARY_DOMAINS).flat().map(domain => new URL(`https://${domain}`).hostname), 'gouv.fr', 'europa.eu', 'insee.fr', 'cnil.fr', 'legifrance.gouv.fr', 'service-public.fr', 'service-public.gouv.fr', 'bpifrance.fr', 'bpifrance-creation.fr', 'cci.fr', 'hautsdefrance.fr', 'anact.fr', 'inria.fr', 'cnrs.fr', 'arxiv.org', 'oecd.org', 'nist.gov', 'iso.org', 'openai.com', 'anthropic.com', 'microsoft.com', 'google.com', 'deepmind.google', 'mistral.ai', 'docs.github.com', 'openrouter.ai', 'banque-france.fr', 'mckinsey.com', 'ey.com', 'bcg.com', 'gartner.com', 'lesechos.fr', 'lemonde.fr', 'usinenouvelle.com', 'lemondeinformatique.fr', 'ft.com'];
+const SOURCE_HOSTS = [...Object.values(PRIMARY_DOMAINS).flat().map(domain => new URL(`https://${domain}`).hostname), 'gouv.fr', 'europa.eu', 'insee.fr', 'cnil.fr', 'legifrance.gouv.fr', 'service-public.fr', 'service-public.gouv.fr', 'bpifrance.fr', 'bpifrance-creation.fr', 'cci.fr', 'hautsdefrance.fr', 'anact.fr', 'inria.fr', 'cnrs.fr', 'arxiv.org', 'oecd.org', 'nist.gov', 'iso.org', 'openai.com', 'anthropic.com', 'microsoft.com', 'google.com', 'deepmind.google', 'mistral.ai', 'docs.github.com', 'openrouter.ai', 'banque-france.fr', 'mckinsey.com', 'ey.com', 'bcg.com', 'gartner.com', 'lesechos.fr', 'lemonde.fr', 'usinenouvelle.com', 'ft.com'];
 const LOCAL_HOSTS = ['hautsdefrance.fr', 'bpifrance.fr', 'bpifrance-creation.fr', 'cci.fr', 'hautsdefrance.cci.fr'];
 export const REFUSED_DOMAINS = JSON.parse(readFileSync(new URL('../content/plan/sources-refusees.json', import.meta.url), 'utf8'));
 export const exactText = value => String(value).normalize('NFC').replace(/[’‘ʼ]/g, "'").replace(/\s+/gu, ' ').trim();
@@ -25,15 +25,6 @@ export function sourceFresh(source, today) {
   const cutoff = new Date(today);
   cutoff.setUTCMonth(cutoff.getUTCMonth() - (['usage', 'market', 'news'].includes(source.kind) ? 6 : 18));
   return new Date(source.published_at) > cutoff;
-}
-export function sourceDatePresent(text, date) {
-  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
-  if (text.includes(date)) return true;
-  const [year, month, day] = date.split('-').map(Number);
-  const fr = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][month - 1];
-  const en = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'][month - 1];
-  const normalizedDate = exactText(text).toLowerCase();
-  return new RegExp(`\\b0?${day}(?:er|st|nd|rd|th)? (?:${fr}|${en}) ${year}\\b|\\b${en} 0?${day}(?:st|nd|rd|th)?,? ${year}\\b|\\b0?${day}/0?${month}/${year}\\b`).test(normalizedDate);
 }
 const FR_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const EN_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];

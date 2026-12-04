@@ -258,7 +258,7 @@ Aucun commit/push, article historique, ci.yml ou workflow de publication modifi�
 ## Machine à articles quotidienne, 12/11/2026
 
 Spec `docs/CODEX-SPEC-2026-11-12-machine-articles-quotidienne.md`, référence locale d7da52b.
-Workflow quotidien Node 22 désarmé : PR contenu seul; `JOURNAL_AUTOPUBLISH=1` seul arme la fusion.
+Remplacé le 04/12/2026 : la machine quotidienne est retirée. La publication passe uniquement par `scripts/publish-journal.mjs` avec `format: 2` et un `reviewedBy` nommé ; la recherche se lance manuellement par `node scripts/journal-recherche.mjs`.
 Générateur OpenRouter injectable, 36 sujets, recherche annotée, FR puis EN,
 portes déterministes et juge binaire, budget 0,50 USD, une réécriture et deux sujets/run.
 Registre additionnel `content/plan/journal-translations.json` partagé client/serveur/config;

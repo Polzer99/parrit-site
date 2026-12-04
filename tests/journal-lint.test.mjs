@@ -206,15 +206,36 @@ for (const [name, transform, expected] of [
   ["rejects a PNG schema", raw => raw.replace("schema.svg", "schema.png"), "règle 9:"],
   ["rejects a short schema alt", raw => raw.replace("A schema showing the three evidence checks in sequence", "short"), "règle 9:"],
   ["rejects a schema from another slug", raw => raw.replace("/journal/measured-rule/schema.svg", "/journal/another/schema.svg"), "règle 9:"],
-  ["rejects a missing feature image", raw => raw.replace("/journal/measured-rule.jpg", "/journal/missing.jpg"), "règle 10:"],
-  ["rejects a feature image outside public", raw => raw.replace("/journal/measured-rule.jpg", "/../package.json"), "règle 10:"],
-  ["rejects a booking link in the body", raw => `${raw}\n\n[Book](/rendez-vous)`, "règle 11:"],
+	["rejects a missing feature image", raw => raw.replace("/journal/measured-rule.jpg", "/journal/missing.jpg"), "règle 10:"],
+	["rejects a feature image outside public", raw => raw.replace("/journal/measured-rule.jpg", "/../package.json"), "règle 10:"],
+	["rejects an external feature image", raw => raw.replace("/journal/measured-rule.jpg", "https://example.com/header.jpg"), "règle 10:"],
+	["rejects a booking link in the body", raw => `${raw}\n\n[Book](/rendez-vous)`, "règle 11:"],
+	["rejects an external body image", raw => `${raw}\n\n![A remote illustration with enough descriptive text](https://example.com/schema.svg)`, "règle 9:"],
 ]) test(`format 2 ${name}`, (t) => {
-  const root = journalSandbox(t, transform(valid), { en: [], fr: [] }, "candidate.mdx");
-  if (name === "rejects a missing SVG schema") rmSync(path.join(root, "public/journal/measured-rule/schema.svg"));
+	const root = journalSandbox(t, transform(valid), { en: [], fr: [] }, "candidate.mdx");
+	if (name === "rejects a missing SVG schema") rmSync(path.join(root, "public/journal/measured-rule/schema.svg"));
+	if (name === "rejects a PNG schema") writeFileSync(path.join(root, "public/journal/measured-rule/schema.png"), "fixture");
+	if (name === "rejects a schema from another slug") {
+		mkdirSync(path.join(root, "public/journal/another"), { recursive: true });
+		writeFileSync(path.join(root, "public/journal/another/schema.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
+	}
   const errors = lintJournal(root);
   if (expected) assert.ok(errors.some(error => error.includes(expected)), errors.join("\n"));
   else assert.deepEqual(errors, []);
+});
+
+for (const [destination, rejected] of [
+	["https://cal.com/x", true],
+	["https://calendly.com/x", true],
+	["https://app.cal.com/x", true],
+	["https://www.medical.com/x", false],
+	["https://practical.com", false],
+	["/fr/rendez-vous", true],
+	["https://parrit.ai/rendez-vous", true],
+]) test(`format 2 booking destination ${destination}`, (t) => {
+	const root = journalSandbox(t, `${valid}\n\n[Destination](${destination})`, { en: [], fr: [] }, "candidate.mdx");
+	const errors = lintJournal(root);
+	assert.equal(errors.some(error => error.includes("règle 11:")), rejected, errors.join("\n"));
 });
 
 test("format 2 French translation may share its original schema", (t) => {

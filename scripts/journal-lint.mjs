@@ -124,6 +124,14 @@ function publicFile(root, src) {
   return (target === publicRoot || target.startsWith(`${publicRoot}${path.sep}`)) && existsSync(target);
 }
 
+function bookingLinkInBody(content) {
+  return [...content.matchAll(/\]\(([^\s)]+)(?:\s+[^)]*)?\)/gu)].some(([, destination]) => (
+    /^https?:\/\/(?:[^/)\s]+\.)?(?:cal\.com|calendly\.com)(?:[/\s?#]|$)/iu.test(destination)
+    || /^\/(?:fr\/)?rendez-vous(?:[/\s?#]|$)/iu.test(destination)
+    || /^https?:\/\/(?:www\.)?parrit\.ai\/(?:fr\/)?rendez-vous(?:[/\s?#]|$)/iu.test(destination)
+  ));
+}
+
 function format2MediaErrors({ data, content, root, slug }) {
   const errors = [];
   const image = Array.isArray(data.image) ? nestedObject(data.image) : undefined;
@@ -131,14 +139,16 @@ function format2MediaErrors({ data, content, root, slug }) {
     errors.push("règle 10: image.src doit pointer vers un fichier présent dans public/");
   }
   const schemaDirectories = new Set([slug, typeof data.translationOf === "string" ? data.translationOf : ""]);
-  const schema = [...content.matchAll(/!\[([^\]]*)\]\(([^\s)]+)(?:\s+[^)]*)?\)/gu)].find(([, alt, src]) => {
+  const bodyImages = [...content.matchAll(/!\[([^\]]*)\]\(([^\s)]+)(?:\s+[^)]*)?\)/gu)];
+  const externalImage = bodyImages.some(([, , src]) => !src.startsWith("/"));
+  const schema = bodyImages.find(([, alt, src]) => {
     const normalized = typeof src === "string" && src.startsWith("/") && !src.includes("..") && !src.includes("\\") ? src : "";
     const directory = normalized.match(/^\/journal\/([^/]+)\//u)?.[1];
     return directory && schemaDirectories.has(directory) && normalized.endsWith(".svg")
       && alt.trim().length >= 20 && publicFile(root, normalized);
   });
-  if (!schema) errors.push("règle 9: au moins un schéma SVG sous /journal/<slug>/ avec un alt descriptif");
-  if (/\]\((?:[^)]*\/rendez-vous|[^)]*cal\.com|[^)]*calendly)/iu.test(content)) {
+  if (!schema || externalImage) errors.push("règle 9: au moins un schéma SVG sous /journal/<slug>/ avec un alt descriptif");
+  if (bookingLinkInBody(content)) {
     errors.push("règle 11: l'appel au rendez-vous est ajouté par le gabarit, pas dans le corps");
   }
   return errors;

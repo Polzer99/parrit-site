@@ -166,7 +166,9 @@ export async function verifiedMaterial(sources, options = {}, diagnostics) {
           .map(s => s.trim()).filter(s => s.length > 12 && numericFacts(s
             .replace(/\b\d{4}[/-]\d{2}[/-]\d{2}\b|\b\d{1,2}(?:er|st|nd|rd|th)?\s+[\p{L}]+\.?\s+\d{4}\b|\b[a-z]+\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4}\b|\b\d{1,2}[/.]\d{1,2}[/.]\d{4}\b/giu, '')
             .replace(/\b\d{1,2}:\d{2}(?::\d{2})?(?:\s*(?:UTC|GMT|[AP]M)|Z|[+-]\d{2}:?\d{2})?/gi, '')).length > 0);
-        const facts = [...new Map(proposed.filter(f => exactText(text).includes(exactText(f))).map(f => [exactText(f), f])).values()];
+        const facts = [...new Map(proposed
+          .filter(f => numericFacts(f, 'fr', true).length > 0 && exactText(text).includes(exactText(f)))
+          .map(f => [exactText(f), f])).values()];
         if (!facts.length) return { source, motif: 'sans_chiffre' };
         return { accepted: { ...dated, facts, text } };
       } catch (error) {
@@ -175,12 +177,17 @@ export async function verifiedMaterial(sources, options = {}, diagnostics) {
     }));
     results.push(...settled.map((result, index) => result.status === 'fulfilled' ? result.value : { source: batch[index], motif: sourceFailure(result.reason) }));
   }
-  const accepted = [];
+  const acceptedByUrl = new Map();
   for (const result of results) {
     if (!result.accepted) { rejected(diagnostics, result.source, result.motif); continue; }
-    const source = result.accepted; accepted.push(source);
-    diagnostics?.sources_acceptees?.push({ url: source.url, titre: source.title, editeur: source.author, published_at: source.published_at, methode: source.methode, faits_chiffres: source.facts.length });
+    const source = result.accepted;
+    const key = canonicalSourceUrl(source.url);
+    const prior = acceptedByUrl.get(key);
+    if (prior) prior.facts = [...new Map([...prior.facts, ...source.facts].map(fact => [exactText(fact), fact])).values()];
+    else acceptedByUrl.set(key, source);
   }
+  const accepted = [...acceptedByUrl.values()];
+  for (const source of accepted) diagnostics?.sources_acceptees?.push({ url: source.url, titre: source.title, editeur: source.author, published_at: source.published_at, methode: source.methode, faits_chiffres: source.facts.length });
   const facts = new Set(accepted.flatMap(s => s.facts.map(exactText)));
   if (accepted.length < 3 || facts.size < 4) throw new Error('materiau_insuffisant');
   return accepted;
