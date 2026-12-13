@@ -1,3 +1,14 @@
+## Captation email, 13/12/2026
+
+`/api/interet` effectue désormais un seul POST dans `os_events`, avec `SITE_EVENTS_SUPABASE_URL` et
+`SITE_EVENTS_SUPABASE_KEY` exclusivement, sans lecture, relance ni autre écriture.
+Seul HTTP 201 confirme le succès ; configuration absente : 503 ; erreur : 502
+sans détail technique. Payload borné à moins de 6 000 octets UTF-8 ; champ caché
+enregistré comme `suspect`, jamais utilisé pour jeter une demande.
+QuickCapture conserve adresse et identifiant après échec, expose le mailto de
+repli et ne propose plus d'esquisse. Les modules et routes historiques restent
+présents, mais ne reçoivent plus d'écritures de cette capture.
+
 ## Alignement des pages et partenaires, décision de Paul du 21/11/2026, soir
 
 La spec `docs/CODEX-SPEC-2026-11-21-alignement-pages-partenaires.md` prime sur
@@ -1425,7 +1436,7 @@ Les états sombres redéfinissent les gris et `--label-d`, dont le défaut convi
 
 ## Conversion et données
 
-`QuickCapture` poste vers `/api/interet`. Sa variante hero propose `idee` optionnelle (300 caractères) ; `src/lib/server/interets.ts` la range dans `metadata.interets_declares[].idee_prototype`. Les écritures métier passent par le serveur ; aucun secret côté client. `RegisterInterest` a été supprimé au lot GEO/SEO A.
+`QuickCapture` poste vers `/api/interet`. Sa variante hero propose `idee` optionnelle (300 caractères) ; `src/lib/server/interets.ts` l'enregistre dans `payload.idee` de la ligne `os_events`. Les écritures métier passent par le serveur ; aucun secret côté client. `RegisterInterest` a été supprimé au lot GEO/SEO A.
 
 `AgentEsquisse` est un échange déterministe local, sans backend ni LLM, avec un événement analytique au premier envoi. `/commission` porte `ParritCalInline` puis une capture standard. Le Journal n'a pas de capture d'abonnement. Les esquisses privées `/sketch/[id]` restent noindex et dynamiques ; leur UUID est le jeton d'accès.
 

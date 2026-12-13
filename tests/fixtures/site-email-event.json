@@ -1,0 +1,21 @@
+{
+  "source_agent": "parrit-site",
+  "domain": "gtm",
+  "kind": "site_email_laisse",
+  "status": "new",
+  "severity": "info",
+  "workspace_id": "3cd72035-f601-4946-94be-9baae74e3388",
+  "payload": {
+    "v": 1,
+    "submission_id": "11111111-1111-4111-8111-111111111111",
+    "email": "essai@exemple.fr",
+    "interet": "full-os",
+    "page_origine": "/fr",
+    "lang": "fr",
+    "source": "site:quick-capture",
+    "ouvert_appel": false,
+    "attribution": { "utm_source": "essai" },
+    "suspect": false,
+    "declare_le": "2026-01-01T00:00:00.000Z"
+  }
+}

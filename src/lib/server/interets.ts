@@ -1,20 +1,6 @@
 import "server-only";
 
-import { requeteSupabase } from "./supabase";
-import { estAdresseDeTest, slugDepuisEmail, type ResultatPersistance } from "./leads";
-
-/**
- * DÉCLARATION D'INTÉRÊT (« Register your interest », funnel prototype).
- *
- * Même grammaire que la demande de ressource (`leads.ts`) : `prospects` résolu
- * par l'e-mail, `touchpoints` pour l'événement, contexte structuré dans
- * `prospects.metadata` — clé `interets_declares`, `kind = 'interet_declare'`.
- * Valeurs nouvelles dans des colonnes existantes : AUCUNE migration (§47).
- *
- * La promesse portée par ce funnel : à partir de l'intérêt déclaré, Parrit
- * esquisse un mini-prototype d'operating system pour l'entreprise. La carte
- * super app le rappelle à l'opérateur — l'envoi reste humain (§27, §30).
- */
+import { estAdresseDeTest } from "./leads";
 
 const WORKSPACE_PARRIT = "3cd72035-f601-4946-94be-9baae74e3388";
 const WORKSPACE_TEST = "0000c0de-0000-4000-8000-000000000001";
@@ -35,273 +21,100 @@ export type ContexteInteret = {
   interet: Interet;
   entreprise?: string;
   idee?: string;
-  /** La personne accepte explicitement un appel d'examination. */
   ouvertAppel: boolean;
   source: string;
   pageOrigine: string;
   lang: string;
-  attribution: Record<string, string>;
+  attribution: unknown;
+  suspect: boolean;
 };
 
-type LigneProspect = {
-  id: string;
-  slug?: string;
-  email?: string | null;
-  metadata: Record<string, unknown> | null;
-};
-
-type LigneTouchpoint = { id: string };
-
-type InteretEnregistre = {
-  submission_id: string;
-  interet: Interet;
-  entreprise?: string;
-  idee_prototype?: string;
-  ouvert_appel: boolean;
-  source: string;
-  page_origine: string;
-  lang: string;
-  attribution: Record<string, string>;
-  declare_le: string;
-};
-
-function interetsExistants(metadata: Record<string, unknown> | null): InteretEnregistre[] {
-  const brut = metadata?.["interets_declares"];
-  return Array.isArray(brut) ? (brut as InteretEnregistre[]) : [];
+export function persistanceInteretDisponible(): boolean {
+  return Boolean(process.env.SITE_EVENTS_SUPABASE_URL?.trim() && process.env.SITE_EVENTS_SUPABASE_KEY?.trim());
 }
 
-export async function enregistrerInteret(
-  contexte: ContexteInteret,
-): Promise<ResultatPersistance> {
-  const workspaceId = estAdresseDeTest(contexte.email) ? WORKSPACE_TEST : WORKSPACE_PARRIT;
-  const slug = slugDepuisEmail(contexte.email);
-
-  /* Résolution par l'e-mail d'abord — même règle et mêmes raisons que
-     `enregistrerDemandeRessource` (doublons réels constatés en base). */
-  const emailNormalise = contexte.email.trim().toLowerCase();
-  const parEmail = (
-    await requeteSupabase<LigneProspect>({
-      methode: "GET",
-      chemin:
-        `prospects?select=id,slug,email,metadata` +
-        `&workspace_id=eq.${workspaceId}&email=ilike.${encodeURIComponent(contexte.email.trim())}&limit=5`,
-    })
-  ).filter((p) => (p.email ?? "").trim().toLowerCase() === emailNormalise);
-
-  const parSlug = parEmail[0]
-    ? []
-    : await requeteSupabase<LigneProspect>({
-        methode: "GET",
-        chemin:
-          `prospects?select=id,slug,metadata` +
-          `&workspace_id=eq.${workspaceId}&slug=eq.${encodeURIComponent(slug)}&limit=1`,
-      });
-
-  const existant = parEmail[0] ?? parSlug[0];
-  const slugCible = existant?.slug ?? slug;
-
-  if (existant) {
-    const deja = interetsExistants(existant.metadata).find(
-      (d) => d.submission_id === contexte.submissionId,
-    );
-    if (deja) {
-      const tp = await requeteSupabase<LigneTouchpoint>({
-        methode: "GET",
-        chemin:
-          `touchpoints?select=id&prospect_id=eq.${existant.id}` +
-          `&note=ilike.*${encodeURIComponent(contexte.submissionId)}*&limit=1`,
-      });
-      return {
-        prospectId: existant.id,
-        touchpointId: tp[0]?.id ?? "",
-        dejaEnregistre: true,
-        workspaceId,
-      };
-    }
+/** Only the status is retained: database response bodies may contain private data. */
+export class ErreurEnregistrementInteret extends Error {
+  constructor(public readonly status: number) {
+    super("enregistrement impossible");
+    this.name = "ErreurEnregistrementInteret";
   }
+}
 
-  const declaration: InteretEnregistre = {
+function couperTexte(texte: string, longueur: number): string {
+  return texte.slice(0, longueur).toWellFormed();
+}
+
+function prioriteAttribution(cle: string): number {
+  if (cle === "source") return 0;
+  if (cle.startsWith("utm_")) return 1;
+  if (cle === "referrer") return 2;
+  return 3;
+}
+
+function bornerAttribution(brut: unknown): Record<string, string> {
+  if (!brut || typeof brut !== "object" || Array.isArray(brut)) return {};
+  return Object.fromEntries(Object.entries(brut)
+    .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+    .sort(([a], [b]) => prioriteAttribution(a) - prioriteAttribution(b))
+    .slice(0, 12)
+    .map(([cle, valeur]) => [couperTexte(cle, 40), couperTexte(valeur, 200)]));
+}
+
+/** One insert, no read-back or retry: the events key can be insert-only. */
+export async function enregistrerInteret(contexte: ContexteInteret): Promise<void> {
+  const url = process.env.SITE_EVENTS_SUPABASE_URL?.trim();
+  const cle = process.env.SITE_EVENTS_SUPABASE_KEY?.trim();
+  if (!url || !cle) throw new Error("capture indisponible");
+
+  const idee = contexte.idee ? couperTexte(contexte.idee.trim(), 300) : undefined;
+  const entreprise = contexte.entreprise ? couperTexte(contexte.entreprise.trim(), 120) : undefined;
+  const payload = {
+    v: 1,
     submission_id: contexte.submissionId,
+    email: contexte.email,
     interet: contexte.interet,
-    ...(contexte.idee ? { idee_prototype: contexte.idee } : {}),
-    ...(contexte.entreprise?.trim() ? { entreprise: contexte.entreprise.trim() } : {}),
-    ouvert_appel: contexte.ouvertAppel,
-    source: contexte.source,
-    page_origine: contexte.pageOrigine,
+    page_origine: couperTexte(contexte.pageOrigine, 200),
     lang: contexte.lang,
-    attribution: contexte.attribution,
+    source: couperTexte(contexte.source, 80),
+    ouvert_appel: contexte.ouvertAppel,
+    attribution: bornerAttribution(contexte.attribution),
+    suspect: contexte.suspect,
     declare_le: new Date().toISOString(),
+    ...(idee ? { idee } : {}),
+    ...(entreprise ? { entreprise } : {}),
   };
 
-  const metadata = {
-    ...(existant?.metadata ?? {}),
-    interets_declares: [...interetsExistants(existant?.metadata ?? null), declaration],
-  };
-
-  const champsCommuns = {
-    preferred_language: contexte.lang,
-    metadata,
-    updated_at: new Date().toISOString(),
-  };
-
-  const prospects = existant
-    ? await requeteSupabase<LigneProspect>({
-        methode: "PATCH",
-        chemin: `prospects?id=eq.${existant.id}`,
-        corps: {
-          ...champsCommuns,
-          ...(contexte.entreprise?.trim() ? { entreprise: contexte.entreprise.trim() } : {}),
-        },
-      })
-    : await requeteSupabase<LigneProspect>({
-        methode: "POST",
-        chemin: "prospects",
-        corps: [
-          {
-            ...champsCommuns,
-            email: contexte.email.trim(),
-            workspace_id: workspaceId,
-            slug: slugCible,
-            nom: contexte.email.trim(),
-            ...(contexte.entreprise?.trim() ? { entreprise: contexte.entreprise.trim() } : {}),
-            source: contexte.source,
-            channel: "site",
-            campaign: contexte.attribution["utm_campaign"] ?? null,
-          },
-        ],
-      });
-
-  const prospect = prospects[0];
-  if (!prospect?.id) {
-    throw new Error("prospect non retourné par la base : persistance non confirmée");
+  const tropGrand = () => Buffer.byteLength(JSON.stringify(payload), "utf8") >= 6000;
+  for (const cle of Object.keys(payload.attribution).reverse()) {
+    if (!tropGrand()) break;
+    delete payload.attribution[cle];
   }
+  while (tropGrand() && payload.idee) payload.idee = couperTexte(payload.idee, payload.idee.length - 1);
+  if (!payload.idee) delete payload.idee;
+  // Fail closed if a future contract change makes the fixed fields too large.
+  if (tropGrand()) throw new Error("payload trop grand");
 
-  const note = [
-    `Intérêt déclaré · ${contexte.interet}`,
-    contexte.entreprise?.trim() ? `entreprise ${contexte.entreprise.trim()}` : "sans entreprise",
-    contexte.ouvertAppel ? "ouvert à un appel" : "pas d'appel demandé",
-    `source ${contexte.source}`,
-    `page ${contexte.pageOrigine}`,
-    `soumission ${contexte.submissionId}`,
-  ].join(" · ");
-
-  const touchpoints = await requeteSupabase<LigneTouchpoint>({
-    methode: "POST",
-    chemin: "touchpoints",
-    corps: [
-      {
-        workspace_id: workspaceId,
-        prospect_id: prospect.id,
-        kind: "interet_declare",
-        source_channel: `site:interet:${contexte.interet}`,
-        note,
-      },
-    ],
+  const reponse = await fetch(`${url.replace(/\/+$/, "")}/rest/v1/os_events`, {
+    method: "POST",
+    headers: {
+      apikey: cle,
+      ...(cle.startsWith("eyJ") ? { Authorization: `Bearer ${cle}` } : {}),
+      "Content-Type": "application/json",
+      Prefer: "return=minimal",
+    },
+    body: JSON.stringify({
+      source_agent: "parrit-site",
+      domain: "gtm",
+      kind: "site_email_laisse",
+      status: "new",
+      severity: "info",
+      workspace_id: estAdresseDeTest(contexte.email) ? WORKSPACE_TEST : WORKSPACE_PARRIT,
+      payload,
+    }),
+    signal: AbortSignal.timeout(8000),
+    redirect: "error",
+    cache: "no-store",
   });
-
-  const touchpoint = touchpoints[0];
-  if (!touchpoint?.id) {
-    throw new Error("touchpoint non retourné par la base : persistance non confirmée");
-  }
-
-  await poserCarteSuperApp(contexte, prospect.id, workspaceId);
-
-  return {
-    prospectId: prospect.id,
-    touchpointId: touchpoint.id,
-    dejaEnregistre: false,
-    workspaceId,
-  };
-}
-
-/** La carte dans la super app — même canal `telegram_queue`, même règle :
-    elle ne peut pas coûter le lead, les adresses de test ne réveillent personne. */
-async function poserCarteSuperApp(
-  contexte: ContexteInteret,
-  prospectId: string,
-  workspaceId: string,
-): Promise<void> {
-  if (estAdresseDeTest(contexte.email)) return;
-
-  const sketchUrl = `https://parrit.ai/sketch/${contexte.submissionId}`;
-  const fr = contexte.lang === "fr";
-  // Le brouillon français doit renvoyer vers le parcours français, jamais
-  // vers l'anglais (corrigé le 21/09/2026).
-  const commissionUrl = fr ? "https://parrit.ai/fr/commission" : "https://parrit.ai/commission";
-  const objet = fr
-    ? "Un exemple pour votre besoin"
-    : "An example for what you described";
-  const idee = contexte.idee
-    ? (fr
-      ? ` Vous parliez de : "${contexte.idee}".`
-      : ` You mentioned: "${contexte.idee}".`)
-    : "";
-  const brouillon = fr
-    ? `Bonjour,
-
-Vous avez laissé votre adresse sur parrit.ai.${idee} Voici une esquisse qui part d'un cas proche de votre besoin : ${sketchUrl}
-
-Un échange en visio avec Parrit.ai la précise :
-${commissionUrl}
-
-Parrit.ai`
-    : `Hello,
-
-You left your address on parrit.ai.${idee} Here is a sketch starting from a case close to your need: ${sketchUrl}
-
-A video call with Parrit.ai sharpens it:
-${commissionUrl}
-
-Parrit.ai`;
-
-  const texte = [
-    `Intérêt déclaré · ${contexte.interet}`,
-    contexte.email,
-    ...(contexte.idee ? [`Besoin décrit : ${contexte.idee}`] : []),
-    contexte.entreprise?.trim() ? `Entreprise : ${contexte.entreprise.trim()}` : "Entreprise non donnée",
-    contexte.ouvertAppel ? "OUVERT À UN APPEL d'examination" : "Pas d'appel demandé",
-    contexte.attribution["utm_campaign"]
-      ? `Campagne ${contexte.attribution["utm_campaign"]}`
-      : `Source ${contexte.source}`,
-    "",
-    `ESQUISSE DÉJÀ GÉNÉRÉE : https://parrit.ai/sketch/${contexte.submissionId}`,
-    "",
-    "Brouillon mail 1 (à envoyer tel quel ou ajusté) :",
-    `${fr ? "Objet" : "Subject"}: ${objet}`,
-    brouillon,
-  ].join("\n");
-
-  try {
-    await requeteSupabase({
-      methode: "POST",
-      chemin: "telegram_queue",
-      prefer: "resolution=ignore-duplicates",
-      corps: [
-        {
-          workspace_id: workspaceId,
-          prospect_id: prospectId,
-          card_type: "interet_declare",
-          category: "prospection",
-          card_text: texte,
-          status: "pending",
-          priority: 1,
-          dedup_key: `interet:${contexte.submissionId}`,
-          metadata: {
-            submission_id: contexte.submissionId,
-            interet: contexte.interet,
-            entreprise: contexte.entreprise ?? null,
-            idee_prototype: contexte.idee ?? null,
-            ouvert_appel: contexte.ouvertAppel,
-            source: contexte.source,
-            attribution: contexte.attribution,
-          },
-        },
-      ],
-    });
-  } catch (e) {
-    console.error("[interets] carte super app non posée", {
-      submissionId: contexte.submissionId,
-      message: e instanceof Error ? e.message : String(e),
-    });
-  }
+  if (reponse.status !== 201) throw new ErreurEnregistrementInteret(reponse.status);
 }
