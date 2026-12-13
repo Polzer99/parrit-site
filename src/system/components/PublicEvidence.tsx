@@ -14,9 +14,7 @@ export function ResearchPartner() {
 
 const logoDimensions = [
   // Hauteurs optiques : Forexpert est compact ; le dessin SNCF occupe la moitié du SVG carré.
-  ["Laparra", 551, 120, 67], ["Clevery", 367, 120, 67], ["Forexpert", 119, 120, 106],
-  ["Joone", 387, 120, 67], ["SNCF", 24, 24, 106],
-  ["Toyotomi Europe", 537, 120, 67], ["Hiolle Technologies", 402, 120, 67], ["Carte Noire", 254, 120, 67],
+  ["Clevery", 367, 120, 67], ["Forexpert", 119, 120, 106], ["Joone", 387, 120, 67], ["SNCF", 24, 24, 106], ["Carte Noire", 254, 120, 67],
 ] as const;
 export function ClientLogoStrip() {
   const logos = logoDimensions.flatMap(([id, width, height, displayHeight]) => {

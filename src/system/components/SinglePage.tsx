@@ -1,123 +1,42 @@
 import type { Locale } from "@/system/locale";
-import { HomeGoalProvider, GoalHero, GoalBooking } from "./HomeGoals";
-import { HomeMeasures } from "./HomeEvidence";
-import { Fragment, type ReactNode } from "react";
-import { HOME_LAYERS, HOME_SECTION_ORDER, homeSectionHeadings, homeFaqJsonLd, type HomeSection } from "@/system/home-layers";
-import { SectionEntrance } from "./SectionEntrance";
-import { HomeAnchorRedirect } from "./HomeAnchorRedirect";
-import { SINGLE_PAGE_EN } from "@/system/single-page-copy";
-import { QuickCapture } from "./QuickCapture";
-import { AppointmentLink } from "./AppointmentLink";
-import { PUBLIC_CLIENT_NAMES } from "@/system/public-clients";
-import { getSiteEvidence } from "@/lib/registry/preuves";
+import { localizedPath } from "@/system/locale";
+import { avecSource } from "@/lib/registry/cta";
+import { HOME_COPY, homeFaqJsonLd } from "@/system/home-layers";
+import { getJournalEntry } from "@/system/journal";
 import { ClientLogoStrip, ResearchPartner } from "./PublicEvidence";
-import { ServiceGrid } from "./ServiceGrid";
-import { PathWalker } from "./PathWalker";
-import { RevealOnView } from "./RevealOnView";
-import { TechnologyBand } from "./TechnologyBand";
-import { MobileCarousel } from "./MobileCarousel";
-import { SessionPhotos } from "./SessionPhotos";
+import { QuickCapture } from "./QuickCapture";
+import { ParritCalInline } from "./CalInline";
+import { bookingParameters } from "@/system/booking";
 import { BrandConnector } from "./BrandConnector";
-import { CardGlyph, CheckMark } from "./CardGlyph";
+import { CAL_LINK_CONSULTING } from "../../../site.config";
+import type { JournalEntry } from "@/system/journal";
+
+const slugs = ["ai-cost-french-vs-english-tokens", "what-a-pilot-skips-to-look-finished", "what-you-rent-can-be-taken-back"];
+function Island({ labels, alt }: { labels: readonly string[]; alt: string }) { return <figure className="business-island" role="img" aria-label={alt}><svg viewBox="0 0 720 460" aria-hidden="true"><path className="island-water" d="M20 230Q120 80 250 130Q360 20 490 120Q650 80 700 240Q620 400 480 350Q350 450 230 350Q80 400 20 230Z"/><path className="island-land" d="M130 250Q190 130 300 175Q370 105 455 175Q570 150 610 255Q550 350 445 310Q355 385 270 310Q170 345 130 250Z"/><path className="island-road" d="M215 245Q345 170 505 245M280 310Q350 215 445 310M350 215V300"/><circle cx="350" cy="255" r="42" className="island-core"/>{[[215,245],[290,190],[420,190],[505,245],[430,310]].map(([cx,cy], i) => <g key={i}><rect x={cx-18} y={cy-18} width="36" height="36" className="island-building"/><text x={cx} y={cy+48}>{labels[i+1]}</text></g>)}<text x="350" y="325">{labels[0]}</text><text x="70" y="100">{labels[6]}</text><text x="620" y="100">{labels[7]}</text></svg></figure>; }
+function Picture({ name, alt }: { name: string; alt: string }) { return <picture><source type="image/avif" srcSet={`/realisations/${name}-640.avif 640w, /realisations/${name}-1280.avif 1280w`} sizes="(max-width: 760px) calc(100vw - 40px), 640px"/><source type="image/webp" srcSet={`/realisations/${name}-640.webp 640w, /realisations/${name}-1280.webp 1280w`} sizes="(max-width: 760px) calc(100vw - 40px), 640px"/><img src={`/realisations/${name}-1280.webp`} width="1280" height="744" loading="lazy" alt={alt}/></picture>; }
+function SessionPhoto({ name, fullWidth, height, alt }: { name: string; fullWidth: number; height: number; alt: string }) {
+  return <picture>
+    <source type="image/avif" srcSet={`/photos/session/${name}-480.avif 480w, /photos/session/${name}-960.avif 960w, /photos/session/${name}-${fullWidth}.avif ${fullWidth}w`} sizes="(max-width: 860px) calc(100vw - 40px), 50vw"/>
+    <source type="image/webp" srcSet={`/photos/session/${name}-480.webp 480w, /photos/session/${name}-960.webp 960w, /photos/session/${name}-${fullWidth}.webp ${fullWidth}w`} sizes="(max-width: 860px) calc(100vw - 40px), 50vw"/>
+    <img src={`/photos/session/${name}-${fullWidth}.webp`} width={fullWidth} height={height} loading="lazy" alt={alt}/>
+  </picture>;
+}
 export function SinglePage({ locale, contactQuery = "" }: { locale: Locale; contactQuery?: string }) {
- const copy = HOME_LAYERS[locale];
- const headings = homeSectionHeadings(locale);
- const fr = locale === "fr";
- const clients = PUBLIC_CLIENT_NAMES.filter(id => getSiteEvidence(id, "home"));
- const t = (text: string) => fr ? text : SINGLE_PAGE_EN[text];
- // Le grand numéro est le repère de l'étape ; le mot « Étape » reste lu par les lecteurs d'écran.
- const stepNumber = (label: string) => { const cut = label.lastIndexOf(" "); return <span className="n"><span className="sr-only">{label.slice(0, cut + 1)}</span>{label.slice(cut + 1)}</span>; };
- const sections = {
-hero: <GoalHero locale={locale}/>,
-measures: <HomeMeasures locale={locale}/>,
-references: (
-<section id="references"><RevealOnView className="wrap">
-  {clients.length > 0 && <><h2>{headings.references[0]}{" "}{headings.references[1]}</h2>
-  <ClientLogoStrip/>
-  </>}
-</RevealOnView></section>
-
-),
-terrain: (
-<SessionPhotos locale={locale}/>
-
-),
-offers: (
-<section id={fr ? "offres" : "offers"} data-regime="ink"><div className="wrap" id={fr ? undefined : "offres"}>
-  {/* Anciennes ancres de la section retirée le 21/11/2026 : elles restent atteignables. */}
-  {["en-production", "in-production", "services", "ce-qui-change", "what-changes"].map(alias => <span key={alias} id={alias} className="home-anchor-alias" aria-hidden="true"/>)}
-  <h2>{copy.offersTitle}</h2>
-  <p className="offers-audience">{copy.offersAudience}</p>
-  <MobileCarousel className="home-offers" label={copy.offersTitle}>
-    {copy.offers.map(offer => <article className="home-offer" key={offer.id}>
-      <CardGlyph name={offer.id === "transformation" ? "person" : "cube"}/>
-      <span className="offer-eyebrow">{offer.eyebrow}</span>
-      <h3>{offer.title}</h3>
-      <ul>{offer.benefits.map(benefit => <li key={benefit}><CheckMark/><span>{benefit}</span></li>)}</ul>
-    </article>)}
-  </MobileCarousel>
-</div></section>
-
-),
-path: (
-<section className="parcours" id={fr ? "parcours" : "path"}><div className="wrap">
-  <h2>{headings.path[0]}<br/>{headings.path[1]}</h2>
-  <PathWalker/>
-  <MobileCarousel className="steps" label={fr ? "Trois étapes" : "Three steps"}>
-    <div className="step">{stepNumber(t("Étape 1"))}<h3>{t("Apprendre")}</h3><p>{t("Prendre l'IA en main, puis créer un premier assistant avec vos équipes.")}</p></div>
-    <div className="step">{stepNumber(t("Étape 2"))}<h3>{t("Améliorer")}</h3><p>{t("Nous choisissons les priorités avec vous, puis construisons les outils.")}</p></div>
-    <div className="step">{stepNumber(t("Étape 3"))}<h3>{t("Construire")}</h3><p>{t("Relier vos outils, puis bâtir vos propres logiciels.")}</p></div>
-  </MobileCarousel>
-  <p className="aussi">{t("Déjà équipés ? Nous vérifions vos outils et leurs règles, installons l'IA sur vos serveurs et contrôlons l'usage qu'en font vos équipes.")}</p>
-  {/* Repasse de conversion du 21/11/2026 : la page ne laisse plus 5 000 px sans prise de rendez-vous. */}
-  <div className="parcours-action"><AppointmentLink locale={locale} query={contactQuery} placement="parcours"><BrandConnector/></AppointmentLink></div>
-</div></section>
-
-),
-technologies: (
-<TechnologyBand locale={locale}/>
-
-),
-team: (
-<section id={fr ? "partenaires" : "team"}><RevealOnView className="wrap">
-  <h2>{headings.team[0]}{" "}{headings.team[1]}</h2>
-  <p className="muted team-intro">{t("Nous travaillons avec des ingénieurs, des studios, des consultants, des intervenants, des cabinets de conseil et des chercheurs. Pour chaque projet, nous réunissons ceux dont le métier correspond à votre besoin.")}</p>
-  <ServiceGrid label={fr ? "Partenaires" : "Partners"} items={[
-    ["gear", t("Ingénieurs IA"), t("Des ingénieurs spécialisés travaillent sur vos documents, vos assistants ou les liens entre vos logiciels.")],
-    ["bot", t("Automatisation et assistants"), t("Des développeurs et des studios créent vos assistants écrits, vocaux et vidéo.")],
-    ["chart", t("Transformation et projet"), t("Des consultants accompagnent vos équipes dans le changement et suivent le projet avec vous.")],
-    ["mail", t("Marque et marketing"), t("Nos partenaires travaillent sur votre marque, vos contenus et vos ventes.")],
-    ["person", t("Prise en main"), t("Des intervenants accompagnent vos équipes dans la prise en main de l'IA.")],
-    ["rule", t("Conseil et qualité"), t("Des cabinets partenaires relisent les travaux que nous vous remettons.")],
-    ["doc", t("Chercheurs du MIT"), t("Des chercheurs du MIT font partie de notre réseau.")],
-  ]} />
-<ResearchPartner/>
-</RevealOnView></section>
-
-),
-questions: (
-<section id="questions"><div className="wrap">
-  <h2>{copy.questionsTitle}</h2>
-  <div className="home-faq">
-    {copy.faq.map(([question, answer], index) => <details key={question} open={index === 2 || index === 5}><summary>{question}</summary><p>{answer}</p></details>)}
-  </div>
-  <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqJsonLd(locale)).replace(/</g, "\\u003c") }}/>
-</div></section>
-
-),
-contact: (
-<section className="founder" id="contact" tabIndex={-1}><div className="wrap"><div className="grid">
-  <div className="founder-identity">
-    <h2>{headings.contact[0] + " "}{headings.contact[1]}</h2>
-  </div>
-  <div className="founder-details">
-    <p>{t("Vous décrivez une tâche qui prend du temps à vos équipes, ou un outil qui vous manque. Nous vous disons ce qui est réalisable. Le travail se fait ensuite avec les ingénieurs, les intervenants et les consultants dont votre projet a besoin.")}</p>
-  </div>
-</div><div id="reservation" className="reservation" tabIndex={-1}><h3 className="reservation-title">{fr ? "Choisissez un créneau." : "Pick a time."}</h3><GoalBooking locale={locale}/><div className="contact-fallback"><QuickCapture locale={locale} id="single-contact" variant="contact" /></div></div></div></section>
-
-),
- } satisfies Record<HomeSection, ReactNode>;
- return <HomeGoalProvider query={contactQuery}><main className="single-page home-epure" data-brand-mode="accessible"><HomeAnchorRedirect locale={locale}/><SectionEntrance/>
-   {HOME_SECTION_ORDER.map(id => <Fragment key={id}>{sections[id]}</Fragment>)}
- </main></HomeGoalProvider>;
+  const c = HOME_COPY[locale]; const fr = locale === "fr"; const articles = slugs.map(slug => getJournalEntry(slug, locale)).filter((article): article is JournalEntry => article !== undefined);
+  const booking = avecSource(localizedPath(`/${contactQuery ? `?${contactQuery}` : ""}#contact`, locale), "rdv-hero"); const theme = (path: string) => localizedPath(path, locale);
+  const consultingParameters = bookingParameters({ ...Object.fromEntries(new URLSearchParams(contactQuery)), source: "rdv-consulting" });
+  const consultingQuery = new URLSearchParams();
+  for (const [key, value] of Object.entries(consultingParameters)) consultingQuery.set(key, Array.isArray(value) ? value[0] : value);
+  const consultingHref = `https://cal.com/${CAL_LINK_CONSULTING}?${consultingQuery.toString()}`;
+  return <main className="single-page accueil-clair" data-brand-mode="accessible">
+    <section className="hero" id="haut"><div className="wrap clear-hero"><div><h1>{fr ? "Votre expertise est la matière première." : "Your expertise is the raw material."} <b>{fr ? "Nous la mettons au travail." : "We put it to work."}</b></h1><p>{c.hero}</p><a className="btn rev-button exec large" href={booking}>{c.button}<BrandConnector/></a><a className="hero-work-link" href="#realisations">{c.workLink}</a></div><div className="island-frame"><Island labels={c.islandLabels} alt={c.islandAlt}/></div></div></section>
+    <section id="realisations" className="clear-section"><div className="wrap"><div className="split-head"><h2>{c.realizationTitle}</h2><p>{c.realization}</p></div><figure className="software-shot"><Picture name="stock-lot" alt={fr ? "Écran du stock par lot du logiciel des grossistes" : "Batch stock screen in wholesale software"}/><figcaption>{c.caption}</figcaption></figure><div className="references"><p>{c.references}</p><ClientLogoStrip/></div></div></section>
+    <section id={fr ? "terrain" : "in-the-field"} className="clear-section"><div className="wrap"><div className="split-head"><h2>{c.terrainTitle}</h2><p>{c.terrain}</p></div><div className="field-photos"><figure><SessionPhoto name="formation-equipes" fullWidth={1200} height={1600} alt={fr ? "Une équipe réunie autour de tables devant un écran" : "A team gathered around tables in front of a screen"}/><figcaption>{fr ? "Vos équipes prennent la main." : "Your teams get hands-on."}</figcaption></figure><figure><SessionPhoto name="intervention-dirigeants" fullWidth={1199} height={1600} alt={fr ? "Intervention devant des dirigeants, micro à la main" : "Speaking to business leaders with a microphone"}/><figcaption>{fr ? "Devant les dirigeants." : "Speaking to business leaders."}</figcaption></figure></div></div></section>
+    <section id={fr ? "offres" : "offers"} className="clear-section"><span id="services" className="home-anchor-alias"/><span id="en-production" className="home-anchor-alias"/><span id="in-production" className="home-anchor-alias"/><span id="ce-qui-change" className="home-anchor-alias"/><span id="what-changes" className="home-anchor-alias"/><div className="wrap"><h2>{c.servicesTitle}</h2><div className="service-rows">{c.service.slice(0, 3).map(([title, text, link, href], index) => <article className={index === 1 ? "service-row reverse" : "service-row"} key={title}><Picture name={["carte-process", "ma-journee", "stock-lot"][index]} alt={title}/><div><h3>{title}</h3><p>{text}</p>{link && <a href={theme(href)}>{link}</a>}</div></article>)}</div><div className="service-extra">{c.service.slice(3).map(([title,text,link,href]) => <article key={title}><h3>{title}</h3><p>{text}</p>{link && <a href={theme(href)}>{link}</a>}</article>)}</div></div></section>
+    <section id={fr ? "parcours" : "path"} className="method"><div className="wrap"><h2>{c.methodTitle}</h2><ol>{c.method.slice(0,3).map(([title,text]) => <li key={title}><b>{title}</b><span>{text}</span></li>)}<li className="parallel">{c.method.slice(3,5).map(([title,text]) => <div key={title}><b>{title}</b><span>{text}</span></div>)}</li><li><b>{c.method[5][0]}</b><span>{c.method[5][1]}</span></li><li className="method-band">{fr ? "La conduite du changement accompagne chaque étape." : "Change management supports every stage."}</li><li className="method-band outline">{fr ? "La cybersécurité accompagne chaque étape." : "Cybersecurity supports every stage."}</li></ol></div></section>
+    <section id={fr ? "partenaires" : "team"} className="clear-section"><div className="wrap partners"><div><h2>{c.partnersTitle}</h2><p>{c.partners}</p></div><div><ul>{c.partnersList.map(item => <li key={item}>{item}</li>)}</ul><p className="tech-line">{c.technologies}</p><ResearchPartner/></div></div></section>
+    <section id="journal" className="clear-section"><div className="wrap"><div className="split-head"><div><h2>{c.journalTitle}</h2><p>{c.press}</p></div><a href={localizedPath("/journal", locale)}>{c.journalLink}</a></div><div className="journal-picks">{articles.map(article => <a key={article.slug} href={localizedPath(`/journal/${article.slug}`, locale)}>{article.image?.src && <img src={article.image.src} alt={article.image.alt} width="320" height="180" loading="lazy"/>}<time dateTime={article.date}>{new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${article.date}T12:00:00Z`))}</time><b>{article.title}</b><small>{typeof article.author === "object" ? article.author.name : article.author ?? "Parrit.ai"}</small></a>)}</div></div></section>
+    <section id="questions" className="clear-section"><div className="wrap faq-layout"><h2>{c.questionsTitle}</h2><div>{c.faq.map(([q,a], index) => <details key={q} open={index === 0}><summary>{q}</summary><p>{a}</p></details>)}</div></div><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeFaqJsonLd(locale)).replace(/</g, "\\u003c") }}/></section>
+    <section id="contact" className="contact-clear" tabIndex={-1}><div className="wrap"><div><h2>{c.contactTitle}</h2><p>{c.contact}</p><a className="btn rev-button exec" href={avecSource(localizedPath(`/${contactQuery ? `?${contactQuery}` : ""}#reservation`, locale), "rdv-contact")}>{c.firstDoor}<BrandConnector/></a><div id="reservation"><ParritCalInline locale={locale} bookingParams={bookingParameters(Object.fromEntries(new URLSearchParams(`${contactQuery}&source=rdv-contact`)))}/></div><QuickCapture locale={locale} id="single-contact" variant="contact"/></div><aside className="consulting-door"><img src="/brand/founder/parrit-ai-founder-linkedin-buste-3x4-340.webp" width="340" height="453" loading="lazy" alt="Paul Larmaraud"/><div><p>{c.consulting}</p><a href={consultingHref}>{c.consultingLink}</a></div></aside></div></section>
+  </main>;
 }

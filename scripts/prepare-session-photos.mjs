@@ -22,8 +22,7 @@ await mkdir("public/photos/session", { recursive: true });
 const manifest = [];
 for (const { id, source, bytes, data, info } of originals) {
   const files = [];
-  for (const target of [480, 960]) for (const format of ["avif", "webp"]) {
-    const width = Math.min(target, info.width);
+  for (const width of [...new Set([480, 960, info.width].map(target => Math.min(target, info.width)))]) for (const format of ["avif", "webp"]) {
     // Raw pixels contain no EXIF/GPS, XMP, IPTC or ICC. Width-only resize keeps the whole frame.
     const output = await sharp(data, { raw: info }).resize({ width, withoutEnlargement: true })
       .toFormat(format, { quality: format === "avif" ? 65 : 82 }).toBuffer({ resolveWithObject: true });

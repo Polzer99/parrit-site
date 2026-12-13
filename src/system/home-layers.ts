@@ -1,80 +1,18 @@
 import type { Locale } from "./locale";
-import { SINGLE_PAGE_EN } from "./single-page-copy.ts";
 
-// Décision de Paul du 08/11/2026 : texte affiché et FAQPage partagent ces paires.
-export const HOME_LAYERS = {
-  fr: {
-    offersTitle: "Vos équipes prennent l'IA en main. Nous construisons vos outils.",
-    offers: [
-      { id: "transformation", eyebrow: "Transformation IA", title: "Vos équipes apprennent sur leurs propres dossiers.", benefits: ["Des ateliers sur vos outils et vos documents.", "Un accompagnement du comité de direction aux équipes métier.", "Vous définissez qui utilise l'IA et selon quelles règles."] },
-      { id: "software", eyebrow: "Développement de logiciels", title: "Ce qui manque, nous le construisons.", benefits: ["Des outils sur mesure, reliés à vos logiciels.", "Des assistants que vos équipes relisent et valident.", "Installés chez vous si vos données l'exigent."] },
-    ],
-    offersAudience: "Pour les PME, les ETI et les grands groupes.",
-    questionsTitle: "Questions.",
-    faq: [
-      ["Par où commence-t-on ?", "Nous échangeons pendant 15 minutes en visioconférence, puis nous définissons le travail par écrit. Si nous ne pouvons pas vous aider, nous vous expliquons pourquoi."],
-      ["Faut-il des équipes techniques ?", "Non. Vos équipes apprennent sur leurs propres outils. Nous construisons ensuite des assistants qu'elles relisent et valident."],
-      ["Que deviennent nos données ?", "L'IA peut être installée sur vos serveurs, et nous contrôlons l'usage qu'en font vos équipes."],
-      ["Quelles technologies utilisez-vous ?", "Nous choisissons selon votre besoin parmi ChatGPT, Claude, Gemini, Mistral, Copilot et d'autres outils. Nous ne dépendons pas d'un seul fournisseur."],
-      ["Travaillez-vous avec les grands groupes comme avec les PME ?", "Oui. Nous réunissons les intervenants qu'il faut, pour une PME comme pour un grand groupe."],
-      ["Combien cela coûte-t-il ?", "Le prix se fixe après le cadrage, selon le périmètre. Nous ne publions pas de grille."],
-    ],
-    articlesTitle: "Derniers articles",
-    journalLink: "Le Journal",
-  },
-  en: {
-    offersTitle: "Your teams learn to use AI. We build your tools.",
-    offers: [
-      { id: "transformation", eyebrow: "AI transformation", title: "Your teams learn on their own files.", benefits: ["Workshops on your own tools and documents.", "Support from the executive committee to every team.", "You decide who uses AI and under which rules."] },
-      { id: "software", eyebrow: "Software development", title: "What is missing, we build.", benefits: ["Custom tools connected to your software.", "Assistants your teams review and approve.", "Installed on your servers when your data requires it."] },
-    ],
-    offersAudience: "For SMEs, mid-sized companies and large groups.",
-    questionsTitle: "Questions.",
-    faq: [
-      ["Where do we start?", "We talk for 15 minutes by video, then define the work in writing. If we cannot help you, we explain why."],
-      ["Do we need technical teams?", "No. Your teams learn on their own tools. We then build assistants they review and approve."],
-      ["What happens to our data?", "AI can be installed on your servers, and we control how your teams use it."],
-      ["Which technologies do you use?", "We choose from ChatGPT, Claude, Gemini, Mistral, Copilot and other tools, depending on what you need. We do not depend on a single provider."],
-      ["Do you work with large companies as well as SMEs?", "Yes. We bring together the right people, for a small company as for a large group."],
-      ["How much does it cost?", "The price is set after scoping and depends on the scope. We do not publish a price list."],
-    ],
-    articlesTitle: "Latest articles",
-    journalLink: "Journal",
-  },
-} as const;
+type HomeCopy = { hero: string; realizationTitle: string; realization: string; caption: string; references: string; terrainTitle: string; terrain: string; servicesTitle: string; methodTitle: string; partnersTitle: string; partners: string; journalTitle: string; press: string; journalLink: string; questionsTitle: string; contactTitle: string; contact: string; button: string; workLink: string; firstDoor: string; consulting: string; consultingLink: string; islandAlt: string; islandLabels: readonly string[]; service: readonly (readonly [string, string, string, string])[]; method: readonly (readonly [string, string])[]; partnersList: readonly string[]; technologies: string; faq: readonly (readonly [string, string])[] };
 
-export function homeFaqJsonLd(locale: Locale) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    inLanguage: locale,
-    mainEntity: HOME_LAYERS[locale].faq.map(([name, text]) => ({
-      "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text },
-    })),
-  };
-}
+export const HOME_COPY = {
+  fr: { hero: "Nous construisons des agents IA et des logiciels sur mesure à partir de votre savoir-faire.", realizationTitle: "Un logiciel pour les marchés de gros.", realization: "Ce logiciel de gestion, en service chez un client, suit la journée, les stocks par lot et les équipes sur le terrain.", caption: "Le stock par lot, consultable à tout moment. Données fictives.", references: "Ils travaillent avec nous.", terrainTitle: "Sur le terrain, avec vos équipes.", terrain: "Nous travaillons dans vos locaux, sur vos outils et vos documents.", servicesTitle: "Ce que nous pouvons construire avec vous.", methodTitle: "Du premier échange à la mise en service.", partnersTitle: "Les personnes réunies pour votre projet.", partners: "Nous réunissons les personnes dont votre projet a besoin. Chacune intervient sur une partie précise du travail.", journalTitle: "Ce qui a fonctionné. Ce qui a échoué.", press: "Des chroniques sont parues dans Le Monde Informatique.", journalLink: "Lire le Journal", questionsTitle: "Questions.", contactTitle: "Parlons de votre entreprise.", contact: "Réservez un premier échange de 15 minutes en visioconférence avec l'équipe. Nous regarderons le sujet que vous souhaitez traiter.", button: "Prendre rendez-vous", workLink: "Voir ce que nous construisons", firstDoor: "Parrit.ai · premier échange", consulting: "Entrepreneur, consultant en IA ou agence : une séance de 60 minutes avec Paul.", consultingLink: "Paul Larmaraud · consulting IA", islandAlt: "Une entreprise vue d'en haut : les achats, le stock, les ventes, le suivi et l'argent reliés autour d'un socle commun", islandLabels: ["Le socle", "Les achats", "Le stock", "Les ventes", "Le suivi", "L'argent", "Fournisseurs", "Clients"], service: [["Audit", "Nous observons le métier et remettons une cartographie du travail réel.", "Choisir quoi automatiser", "/journal/themes/conseil-transformation"], ["Agents IA", "Les assistants préparent une réponse ou une action. Vos équipes valident avant l'envoi.", "Contrôler vos assistants IA", "/journal/themes/harness-engineering"], ["Accompagnement", "Vos équipes travaillent sur leurs outils et leurs dossiers pendant les ateliers.", "", ""], ["Logiciel sur mesure", "Nous construisons le logiciel qui correspond à vos règles et à votre façon de travailler.", "Tester votre futur outil", "/journal/themes/ai-sprints"], ["Données", "Nous relions les données utiles pour que vos équipes les retrouvent au bon moment.", "Relier vos logiciels", "/journal/themes/integration-developpement"], ["Cybersécurité", "Nous gérons les accès et contrôlons l’usage de l’IA.", "", ""]], method: [["Rencontre", "Nous échangeons sur votre activité et votre besoin."], ["Audit", "Nous regardons le travail tel qu'il se fait aujourd'hui."], ["Socle commun", "Nous relions les données, les règles et les logiciels."], ["Agents IA", "Nous construisons des assistants pour les tâches définies."], ["Logiciel de l'entreprise", "Nous construisons le logiciel propre à votre entreprise."], ["Mise en service", "Nous testons l'outil avec vous avant sa mise en service."]], partnersList: ["Des ingénieurs IA construisent les outils et les assistants.", "Des studios d'automatisation relient les outils entre eux.", "Des consultants examinent les changements dans l'entreprise.", "Des intervenants accompagnent vos équipes dans la prise en main.", "Des cabinets relisent les travaux lorsque le projet le demande.", "Des chercheurs du MIT font partie de notre réseau."], technologies: "Nous choisissons ChatGPT, Claude, Gemini, Mistral, Copilot ou des serveurs OVH selon le besoin, sans dépendre d'un fournisseur.", faq: [["À qui appartiennent les logiciels ?", "La propriété est définie par écrit avant le début des travaux."], ["Comment protégez-vous nos données ?", "Selon vos contraintes, l'IA peut être installée sur vos serveurs. Nous définissons aussi les accès et les contrôles nécessaires."], ["Travaillez-vous avec nos outils actuels ?", "Oui. Les outils que nous construisons peuvent se relier aux logiciels déjà en place dans votre entreprise."], ["Comment démarre une mission ?", "Le premier échange dure 15 minutes en visioconférence. Nous définissons ensuite le travail par écrit."], ["Qui assure la maintenance ?", "La maintenance des logiciels et des agents est définie par écrit avant le début des travaux."], ["Nos équipes gardent-elles la main ?", "Oui. Les assistants préparent le travail. Vos équipes relisent et valident ce qui engage l'entreprise."]]},
+  en: { hero: "We build AI agents and bespoke software from your expertise.", realizationTitle: "Software for wholesale markets.", realization: "This management system, live with a client, follows the working day, batch stock and field teams.", caption: "Batch stock, available at any time. Fictional data.", references: "They work with us.", terrainTitle: "In the field, with your teams.", terrain: "We work alongside your teams on your premises, using your tools and documents.", servicesTitle: "What we can build with you.", methodTitle: "From the first conversation to go-live.", partnersTitle: "The people brought together for your project.", partners: "We bring together the people your project needs. Each contributes to a specific part of the work.", journalTitle: "What worked. What failed.", press: "Articles published in Le Monde Informatique, a French IT publication.", journalLink: "Read the Journal", questionsTitle: "Questions.", contactTitle: "Let us discuss your business.", contact: "Book a 15-minute video meeting with the team. We will look at the issue you want to address.", button: "Book a meeting", workLink: "See what we build", firstDoor: "Parrit.ai · first conversation", consulting: "Entrepreneur, AI consultant or agency: a 60-minute session with Paul.", consultingLink: "Paul Larmaraud · AI consulting", islandAlt: "A business seen from above: purchasing, stock, sales, follow-up and money connected around a shared foundation", islandLabels: ["Shared foundation", "Purchasing", "Stock", "Sales", "Follow-up", "Money", "Suppliers", "Clients"], service: [["Audit", "We observe how the business works and deliver a map of the actual work.", "Choose what to automate", "/journal/themes/conseil-transformation"], ["AI agents", "Assistants prepare a response or action. Your teams validate it before it is sent.", "Oversee your AI assistants", "/journal/themes/harness-engineering"], ["Support", "Your teams work with their own tools and files during the workshops.", "", ""], ["Bespoke software", "We build software around your rules and the way you work.", "Test your future tool", "/journal/themes/ai-sprints"], ["Data", "We connect the relevant data so your teams can find them when they need them.", "Connect your software", "/journal/themes/integration-developpement"], ["Cybersecurity", "We manage access and control how AI is used.", "", ""]], method: [["Meet", "We discuss your business and what you need."], ["Audit", "We look at the work as it is done today."], ["Shared foundation", "We connect data, rules and software."], ["AI agents", "We build assistants for the tasks we have defined."], ["Your company software", "We build software that belongs to your business."], ["Go-live", "We test the tool with you before it goes live."]], partnersList: ["AI engineers build the tools and assistants.", "Automation studios connect your tools together.", "Consultants examine changes across the business.", "Specialists help your teams get started.", "Firms review the work when the project requires it.", "MIT researchers are part of our network."], technologies: "We choose ChatGPT, Claude, Gemini, Mistral, Copilot or OVH servers according to the need, without relying on one provider.", faq: [["Who owns the software?", "Ownership is set out in writing before work begins."], ["How do you protect our data?", "Depending on your requirements, AI can be installed on your servers. We also define the required access and controls."], ["Can you work with our current tools?", "Yes. The tools we build can connect with the software already in use in your business."], ["How does a project begin?", "The first video meeting lasts 15 minutes. We then define the work in writing."], ["Who maintains the software and agents?", "Maintenance for the software and agents is set out in writing before work begins."], ["Do our teams remain in control?", "Yes. Assistants prepare the work. Your teams review and validate what commits the business."]]},
+} as const satisfies Record<Locale, HomeCopy>;
 
-// One order for the rendered home and its machine-readable description.
-export const HOME_SECTION_ORDER = [
-  "hero", "references", "offers", "team", "path", "terrain",
-  "technologies", "measures", "questions", "contact",
-] as const;
-export type HomeSection = typeof HOME_SECTION_ORDER[number];
+export function homeFaqJsonLd(locale: Locale) { return { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: locale, mainEntity: HOME_COPY[locale].faq.map(([name, text]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text } })) }; }
 
-// Existing heading fragments, including their emphasis, shared without new copy.
+export const HOME_SECTION_ORDER = ["hero", "references", "terrain", "offers", "path", "team", "journal", "questions", "contact"] as const;
+export const HOME_LAYERS = HOME_COPY;
+/** Compatibilité des composants historiques encore disponibles hors accueil. */
 export function homeSectionHeadings(locale: Locale) {
-  const t = (text: string) => locale === "fr" ? text : SINGLE_PAGE_EN[text];
-  const copy = HOME_LAYERS[locale];
-  return {
-    hero: [t("Votre expertise est la matière première."), t("Nous la mettons au travail.")],
-    references: [t("Ils travaillent"), t("avec nous.")],
-    terrain: [locale === "fr" ? "Sur le terrain, avec vos équipes." : "In the field, with your teams."],
-    offers: [copy.offersTitle],
-    measures: [locale === "fr" ? "Nous publions ce que nos missions nous apprennent." : "We publish what our projects teach us."],
-    path: [t("Trois étapes,"), t("vous commencez où vous voulez.")],
-    technologies: [t("Nous choisissons les outils"), t("selon votre besoin.")],
-    team: [t("Vous travaillez avec les spécialistes"), t("dont votre projet a besoin.")],
-    questions: [copy.questionsTitle],
-    contact: [t("Commencez par"), t("une tâche précise.")],
-  } as const satisfies Record<HomeSection, readonly string[]>;
+  const c = HOME_COPY[locale];
+  return { hero: locale === "fr" ? ["Votre expertise est la matière première.", "Nous la mettons au travail."] : ["Your expertise is the raw material.", "We put it to work."], references: [c.references], terrain: [c.terrainTitle], offers: [c.servicesTitle], path: [c.methodTitle], technologies: [c.technologies, ""], team: [c.partnersTitle], measures: [c.journalTitle], questions: [c.questionsTitle], contact: [c.contactTitle], journal: [c.journalTitle] } as const;
 }

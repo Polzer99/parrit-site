@@ -36,7 +36,7 @@ export function RevHeader({ locale }: { locale: Locale }) {
     return () => { document.removeEventListener("keydown", escape); document.removeEventListener("pointerdown", outside); };
   }, [pathname]);
   const fr = locale === "fr";
-  const nav = fr ? [["offres", "Offres"], ["partenaires", "Partenaires"], ["parcours", "Le parcours"], ["questions", "Questions"]] : [["offers", "Offers"], ["team", "Partners"], ["path", "The path"], ["questions", "Questions"]];
+  const nav = fr ? [["realisations", "Réalisations"], ["offres", "Prestations"], ["parcours", "Méthode"], ["questions", "Questions"]] : [["realisations", "Our work"], ["offers", "Services"], ["path", "Method"], ["questions", "Questions"]];
   const journal = localizedPath("/journal", locale);
   const links = nav.flatMap(([anchor, label]) => [
     <a key={anchor} href={localizedPath(`/#${anchor}`, locale)}>{label}</a>,

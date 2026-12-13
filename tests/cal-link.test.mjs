@@ -4,17 +4,16 @@ import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { CAL_LINK_COMMISSION, CAL_LINK_COMMISSION_EN, siteConfig } from "../site.config.ts";
+import { CAL_LINK_COMMISSION, CAL_LINK_COMMISSION_EN, CAL_LINK_CONSULTING, siteConfig } from "../site.config.ts";
 import { loader } from "./helpers/site-v1-render.mjs";
 
-test("commission uses the canonical audit event configured for Google Meet", () => {
-  assert.equal(CAL_LINK_COMMISSION, "paul-larmaraud/audit");
-  assert.equal(siteConfig.CAL_LINK_COMMISSION, "paul-larmaraud/audit");
-});
-
-test("English commission uses the canonical AI strategy meeting event", () => {
-  assert.equal(CAL_LINK_COMMISSION_EN, "paul-larmaraud/ai-strategy-meeting");
-  assert.equal(siteConfig.CAL_LINK_COMMISSION_EN, "paul-larmaraud/ai-strategy-meeting");
+test("the two booking doors use their canonical events", () => {
+  assert.equal(CAL_LINK_COMMISSION, "paul-larmaraud/premier-echange");
+  assert.equal(CAL_LINK_COMMISSION_EN, "paul-larmaraud/premier-echange");
+  assert.equal(CAL_LINK_CONSULTING, "paul-larmaraud/consulting-ia");
+  assert.equal(siteConfig.CAL_LINK_COMMISSION, CAL_LINK_COMMISSION);
+  assert.equal(siteConfig.CAL_LINK_COMMISSION_EN, CAL_LINK_COMMISSION_EN);
+  assert.equal(siteConfig.CAL_LINK_CONSULTING, CAL_LINK_CONSULTING);
 });
 
 function renderedBookingProps(props) {
@@ -54,7 +53,7 @@ test("active source files do not expose the legacy booking link", async () => {
   files.push(new URL("../site.config.ts", import.meta.url));
   for (const file of files) {
     assert.ok(
-      !(await readFile(file, "utf8")).includes("paul-larmaraud/30min"),
+      !/paul-larmaraud\/(?:30min|audit|ai-strategy-meeting)/.test(await readFile(file, "utf8")),
       `Legacy booking link in ${file}`,
     );
   }

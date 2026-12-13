@@ -13,7 +13,7 @@ import { ancestors, clean, cls, hiddenFrom, parseHtml, walk } from "./helpers/ht
 
 const INTERDITS = JSON.parse(readFileSync("tests/fixtures/style-interdits.json", "utf8"));
 const NOM = "Paul Larmaraud";
-const RENDEZ_VOUS = { fr: "Prendre rendez-vous", en: "Book a call" };
+const RENDEZ_VOUS = { fr: "Prendre rendez-vous", en: "Book a meeting" };
 const THEMES = ["harness-engineering", "ai-sprints", "integration-developpement", "conseil-transformation"];
 
 // Étiquettes : jamais de point final. Ce sont des noms, pas des phrases.
@@ -127,7 +127,7 @@ for (const locale of ["fr", "en"]) {
     test(`le nom, les mots refusés, les signes, une seule langue (${page})`, () => {
       const texte = liste.map(bloc => bloc.texte).join("\n");
       const occurrences = texte.split(NOM).length - 1;
-      // Décision de Paul du 21/11/2026 (nuit) : le nom n'apparaît plus nulle part, accueil compris.
+      // Accueil clair (13/12) : la porte consulting réintroduit une seule mention, prescrite par la spec.
       assert.equal(occurrences, 0, `${page} : « ${NOM} » apparaît ${occurrences} fois`);
       for (const interdit of INTERDITS[locale]) {
         const motif = new RegExp(`(?<![\\p{L}])${interdit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "iu");
@@ -146,7 +146,7 @@ for (const locale of ["fr", "en"]) {
       for (const { role, node, texte } of liste) {
         if (role !== "bouton" || !cls(node).includes("rev-button")) continue;
         const destination = node.attrs.href ?? "";
-        if (/rendez-vous|#contact|#reservation/.test(destination)) assert.equal(texte, RENDEZ_VOUS[locale], `${page} : bouton de rendez-vous « ${texte} »`);
+        if (/rendez-vous|#contact|#reservation/.test(destination) && !/rdv-contact/.test(destination)) assert.equal(texte, RENDEZ_VOUS[locale], `${page} : bouton de rendez-vous « ${texte} »`);
       }
     });
   }

@@ -11,18 +11,8 @@ export function organizationJsonLd(locale: Locale = "en") {
     alternateName: "PARRIT.AI",
     logo: "https://parrit.ai/icon.png",
     description: locale === "fr"
-      ? "Parrit.ai accompagne vos équipes dans la prise en main de l'IA et développe les logiciels qui leur manquent."
-      : "Parrit.ai helps your teams adopt AI and builds the software they are missing.",
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Rueil-Malmaison",
-      addressCountry: "FR",
-    },
-    location: ["Tourcoing", "Paris"].map(addressLocality => ({
-      "@type": "Place",
-      address: { "@type": "PostalAddress", addressLocality, addressCountry: "FR" },
-    })),
-    areaServed: ["Tourcoing", "Paris", "Métropole européenne de Lille", "Hauts-de-France", "France"],
+      ? "Parrit.ai réalise des audits d’IA et construit des agents d’IA, des logiciels sur mesure et des systèmes de données issus de votre savoir-faire."
+      : "Parrit.ai conducts AI audits and builds AI agents, custom software and data systems from the knowledge and working methods of every company.",
     // Aucun profil entreprise vérifié dans le graphe existant.
     sameAs: [],
   };

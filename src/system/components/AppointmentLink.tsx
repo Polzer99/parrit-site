@@ -27,5 +27,5 @@ export function AppointmentLink({ locale, placement, query = "", children, prima
     contact.focus({ preventScroll: true });
   };
   // Grande taille au héros (audit 3.6), taille normale au parcours ; la barre reste un bouton secondaire.
-  return <a className={`btn rev-button ${primary ? (placement === "parcours" ? "exec" : "exec large") : "ghost"}`} href={href} onClick={navigate}>{locale === "fr" ? "Prendre rendez-vous" : "Book a call"}{children}</a>;
+  return <a className={`btn rev-button ${primary ? (placement === "parcours" ? "exec" : "exec large") : "ghost"}`} href={href} onClick={navigate}>{locale === "fr" ? "Prendre rendez-vous" : "Book a meeting"}{children}</a>;
 }
