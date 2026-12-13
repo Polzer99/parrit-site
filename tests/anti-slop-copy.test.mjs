@@ -32,11 +32,10 @@ test("examination notes use the shared locale contract, without price or duratio
     assert.doesNotMatch(source, /15 (?:min|MIN) ·/);
   }
 });
-test("automatic sketch mail uses the same sober framing as the site", () => {
+test("email capture no longer creates sketch mail drafts", () => {
   const source = read("src/lib/server/interets.ts");
   assert.doesNotMatch(source, /illustrati(f|ve)|pas une analyse|not an analysis/i);
-  assert.match(source, /const brouillon = fr/);
-  assert.equal([...source.matchAll(/\$\{sketchUrl\}/g)].length, 2);
+  assert.doesNotMatch(source, /const brouillon|\$\{sketchUrl\}|telegram_queue/);
 });
 
 test("Journal articles and descriptions publish only the house identity", () => {

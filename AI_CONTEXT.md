@@ -1,3 +1,19 @@
+## Captation email, 13/12/2026
+
+`docs/CODEX-SPEC-captation-email.md` : `/api/interet` effectue désormais un seul
+POST dans `os_events`, avec `SITE_EVENTS_SUPABASE_URL` et
+`SITE_EVENTS_SUPABASE_KEY` exclusivement, sans lecture, relance ni autre écriture.
+Seul HTTP 201 confirme le succès ; configuration absente : 503 ; erreur : 502
+sans détail technique. Payload borné à moins de 6 000 octets UTF-8 ; champ caché
+enregistré comme `suspect`, jamais utilisé pour jeter une demande.
+QuickCapture conserve adresse et identifiant après échec, expose le mailto de
+repli et ne propose plus d'esquisse. Les modules et routes historiques restent
+présents, mais ne reçoivent plus d'écritures de cette capture.
+21 tests Node ajoutés et huit parcours Playwright FR/EN. Suite complète :
+1 000/1 000 ; build Webpack, lint et TypeScript réussis. Preuve navigateur
+bloquée par l'environnement local ; voir `docs/captation-email/rapport.md`.
+Aucun secret consulté, appel de base réel, commit, push ou déploiement.
+
 ## Alignement des pages et partenaires, décision de Paul du 21/11/2026, soir
 
 La spec `docs/CODEX-SPEC-2026-11-21-alignement-pages-partenaires.md` prime sur

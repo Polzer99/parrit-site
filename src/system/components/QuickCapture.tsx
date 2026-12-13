@@ -22,7 +22,6 @@ const DICT = {
     direct: "Write to us instead:",
     registered: "Registered",
     done: "Your request is registered. Parrit.ai reviews it and replies by e-mail.",
-    watch: "See the sketch",
     bookExam: "Talk about a project",
     aria: "Send",
   },
@@ -38,7 +37,6 @@ const DICT = {
     direct: "Écrivez-nous directement :",
     registered: "Bien reçu.",
     done: "Votre demande est enregistrée. Parrit.ai l'étudie et vous répond par e-mail.",
-    watch: "Voir l'esquisse",
     bookExam: "Parler d'un projet",
     aria: "Envoyer",
   },
@@ -77,8 +75,6 @@ export function QuickCapture({
   const [submissionId] = useState(() => crypto.randomUUID());
   const [started, setStarted] = useState(false);
   const [state, setState] = useState<"idle" | "invalid" | "sending" | "done" | "error">("idle");
-  const [detail, setDetail] = useState("");
-  const [sketchUrl, setSketchUrl] = useState("");
   const emailRef = useRef<HTMLInputElement>(null);
 
   // Une nouvelle esquisse change `initialIdee` : le récapitulatif doit suivre.
@@ -115,6 +111,8 @@ export function QuickCapture({
       if (emailField instanceof HTMLInputElement) emailField.focus();
       return;
     }
+    const confirmationField = event.currentTarget.elements.namedItem("confirmation_ref");
+    const confirmationRef = confirmationField instanceof HTMLInputElement ? confirmationField.value : "";
     start();
     setState("sending");
     try {
@@ -123,6 +121,7 @@ export function QuickCapture({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
+          confirmationRef,
           ...(hero ? { idee: idee.slice(0, 300) } : {}),
           interet: interet ?? "full-os",
           source: "site:quick-capture",
@@ -132,20 +131,17 @@ export function QuickCapture({
           attribution: attribution(),
         }),
       });
-      const body = (await response.json()) as { ok?: boolean; error?: string; sketchUrl?: string };
+      const body = (await response.json()) as { ok?: boolean; error?: string };
       if (response.ok && body.ok) {
-        if (body.sketchUrl) setSketchUrl(body.sketchUrl);
         setState("done");
         track("form_completed", { form: "quick-capture", interest: interet ?? "full-os" });
         track("prototype_requested", { form: "quick-capture", interest: interet ?? "full-os" });
       } else {
         setState("error");
-        setDetail(body.error ?? `status ${response.status}`);
         track("form_failed", { form: "quick-capture", reason: body.error ?? String(response.status) });
       }
     } catch {
       setState("error");
-      setDetail("network");
     }
   };
 
@@ -155,7 +151,6 @@ export function QuickCapture({
         <p>{copy.registered}</p>
         <p>{copy.done}</p>
         <div className="quick-capture-next">
-          {sketchUrl ? <a className="rev-button ghost" href={sketchUrl}>{copy.watch}</a> : null}
           {variant !== "contact" ? <a className="rev-button ghost" href={localizedPath("/#contact", locale)}>{copy.bookExam}</a> : null}
         </div>
       </section>
@@ -169,6 +164,7 @@ export function QuickCapture({
         <p>{copy.line}</p>
       </div> : null}
       <form onSubmit={submit} noValidate>
+        <input className="sr-only" type="text" name="confirmation_ref" tabIndex={-1} autoComplete="off" aria-hidden="true" />
         {hero ? <div className="home-s-idea-reveal" data-open={ideaRevealed}>
           <label className="sr-only" htmlFor="quick-idee">{copy.idea}</label>
           <input className="quick-idea" id="quick-idee" name="idee" type="text" maxLength={300} value={idee} placeholder={copy.idea} onFocus={start} onChange={(event) => setIdee(event.target.value.slice(0, 300))} />
@@ -188,7 +184,7 @@ export function QuickCapture({
           ? "Pendant les 15 minutes en visioconférence, vous présentez votre besoin. Nous vous indiquons ce qui est réalisable."
           : "During the 15-minute video call, you describe what you need. We tell you what is feasible."}</p> : null}
         {state === "error" ? (
-          <span className="ri-error" role="alert">{copy.failure} ({detail}). {copy.direct} paul.larmaraud@parrit.ai</span>
+          <span className="ri-error" role="alert">{copy.failure}. {copy.direct} <a href="mailto:paul.larmaraud@parrit.ai">paul.larmaraud@parrit.ai</a></span>
         ) : state === "invalid" ? (
           <span className="ri-error" role="alert">{copy.invalid}</span>
         ) : <p>{noteFunnel(locale, hero ? "hero" : "standard")}</p>}
