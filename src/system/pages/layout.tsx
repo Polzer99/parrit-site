@@ -16,19 +16,55 @@ import { localizedAlternates } from "@/system/locale";
    l'organisation Parrit.ai. Compléter sameAs quand la page LinkedIn
    entreprise existera. */
 
-// Désactivé le 05/10/2026, décision de Paul, en attente d’une justification
-// d’exemption ou d’un consentement. Conservé sans injection.
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const POSTHOG_SNIPPET = `
-!function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="capture identify alias register register_once unregister opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing reset isFeatureEnabled onFeatureFlags getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group setPersonProperties setPersonPropertiesForFlags resetPersonPropertiesForFlags on onSessionId get_session_id get_session_replay_url get_distinct_id startSessionRecording stopSessionRecording captureException set_config debug init".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+/**
+ * PostHog is intentionally loaded only on the two public production hosts.
+ * The inline guard keeps local QA, previews, private sketches and privacy
+ * opt-outs entirely network-silent before the vendor script can be requested.
+ */
+export const POSTHOG_SNIPPET = `
+(function () {
+  if ((location.hostname !== 'parrit.ai' && location.hostname !== 'www.parrit.ai') || location.pathname.indexOf('/sketch/') === 0 || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+  !function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split('.');2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement('script')).type='text/javascript',p.crossOrigin='anonymous',p.async=!0,p.src=s.api_host.replace('.i.posthog.com','-assets.i.posthog.com')+'/static/array.js',(r=t.getElementsByTagName('script')[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a='posthog',u.toString=function(t){var e='posthog';return'posthog'!==a&&(e+='.'+a),t||(e+=' (stub)'),e},o='capture'.split(' '),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 posthog.init('phc_MBE1dFuCrRbroLzBdP7JtrH0O1JlH8F5uNs9cieSHqm', {
   api_host: 'https://eu.i.posthog.com',
   defaults: '2026-01-30',
-  person_profiles: 'identified_only',
-  rageclick: true,
-  capture_dead_clicks: true,
-  session_recording: { maskAllInputs: true }
+  cookieless_mode: 'always',
+  person_profiles: 'never',
+  respect_dnt: true,
+  autocapture: false,
+  capture_pageview: 'history_change',
+  capture_pageleave: true,
+  disable_session_recording: true,
+  enable_recording_console_log: false,
+  capture_heatmaps: false,
+  capture_dead_clicks: false,
+  rageclick: false,
+  capture_exceptions: false,
+  capture_performance: false,
+  disable_surveys: true,
+  advanced_disable_flags: true,
+  disable_external_dependency_loading: true,
+  before_send: function (event) {
+    if (location.pathname.indexOf('/sketch/') === 0) return null;
+    var properties = event && event.properties;
+    if (!properties) return event;
+    Object.keys(properties).forEach(function (key) {
+      if ((key === '$current_url' || key === '$referrer' || key.indexOf('$initial_') === 0) && typeof properties[key] === 'string' && (properties[key].indexOf('http://') === 0 || properties[key].indexOf('https://') === 0)) {
+        try {
+          var url = new URL(properties[key], location.href);
+          var allowed = new URLSearchParams();
+          url.searchParams.forEach(function (value, name) {
+            if (name === 'source' || name.indexOf('utm_') === 0) allowed.append(name, value);
+          });
+          url.search = allowed.toString();
+          properties[key] = url.toString();
+        } catch (_) {}
+      }
+    });
+    return event;
+  }
 });
+}());
 `;
 
 export async function generateMetadata(locale: Locale): Promise<Metadata> {
@@ -60,6 +96,7 @@ export default function Rev01Layout({ children, locale }: Readonly<{ children: R
         <link rel="preload" href="/fonts/rev03/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="preload" href="/fonts/rev03/ibm-plex-mono-latin-500-normal.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd(locale)) }} />
+        <script dangerouslySetInnerHTML={{ __html: POSTHOG_SNIPPET }} />
       </head>
       <body>
         <AnalyticsInit />
