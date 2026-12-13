@@ -370,7 +370,7 @@ conservées. Anciennes pages : redirections 308 vers leur thème ou section.
 
 - Stack : Next.js 16 / React 19 / TypeScript / Tailwind v4, Vercel, français et anglais. Mesure d'audience (05/10/2026) : PostHog retiré du navigateur ; seule mesure active, Cloudflare Web Analytics injectée par Cloudflare hors dépôt, décrite dans `/legal`.
 - Site canon : `src/app/(rev01)/`. Le copy localisé vit dans les `DICT` des pages et composants concernés.
-- Capture lead : `src/system/components/QuickCapture.tsx` poste vers `/api/interet` ; `idee` rejoint `metadata.interets_declares[].idee_prototype`. `AgentEsquisse.tsx` fonctionne sans backend ni LLM. Le Journal n'a pas de capture d'abonnement. La prise de rendez-vous passe par Cal.com dans `CalInline.tsx` dans la section contact de la page unique.
+- Capture lead : `src/system/components/QuickCapture.tsx` poste vers `/api/interet` ; `idee` rejoint `payload.idee` de la ligne `os_events`. `AgentEsquisse.tsx` fonctionne sans backend ni LLM. Le Journal n'a pas de capture d'abonnement. La prise de rendez-vous passe par Cal.com dans `CalInline.tsx` dans la section contact de la page unique.
 - Garde-fous avant push : `npm run build`, `npm run qa:brand:rev01`, puis `npm run qa:network:rev01` avec blocage réseau global.
 
 ## 8. Définition d'une « amélioration » (le filtre de Hermes)
@@ -449,4 +449,3 @@ sous le bandeau. Mention de propriété des marques retirée des technologies.
 max(3 000 ms, 1 200 ms + 300 ms par mot), services et offres ; fondus ajoutés
 à cette durée, départs décalés, aucune offre tronquée. Hero et contact intacts
 sur consigne explicite de Paul : le timing du hero est exclu de ce tour.
-

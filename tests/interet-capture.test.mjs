@@ -23,7 +23,7 @@ function harness({ env = fakeConfig, status = 201, failure } = {}) {
     AbortSignal: { timeout(ms) { timeouts.push(ms); return controller.signal; } },
     console: { error(...args) { logs.push(args); } },
     fetch: async (url, options) => {
-      calls.push({ url, ...options, body: JSON.parse(options.body) });
+      calls.push({ url, ...options, rawBody: options.body, body: JSON.parse(options.body) });
       if (failure === "network") throw new Error(`private database error ${input.email}`);
       if (failure === "timeout") {
         return new Promise((resolve, reject) => {
@@ -84,7 +84,9 @@ for (const status of [200, 202, 204, 301, 401, 409, 500]) test(`${status} cannot
   } });
   assert.equal(h.calls.length, 1);
   const log = JSON.parse(JSON.stringify(h.logs));
-  assert.deepEqual(log, [["[api/interet] persistance échouée", { submissionId: input.submissionId, status }]]);
+  assert.deepEqual(log, [["[api/interet] persistance échouée", {
+    submissionId: input.submissionId, status, name: "ErreurEnregistrementInteret",
+  }]]);
 });
 for (const failure of ["network", "timeout"]) test(`${failure} fails safely without retry`, async () => {
   const h = harness({ failure });
@@ -94,6 +96,11 @@ for (const failure of ["network", "timeout"]) test(`${failure} fails safely with
   assert.equal(h.calls.length, 1);
   assert.deepEqual(h.timeouts, [8000]);
   assert.doesNotMatch(JSON.stringify(h.logs), /essai@|private database|fixture timeout/);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.logs)), [["[api/interet] persistance échouée", {
+    submissionId: input.submissionId,
+    status: null,
+    name: failure === "timeout" ? "TimeoutError" : "Error",
+  }]]);
 });
 for (const missing of ["both", "SITE_EVENTS_SUPABASE_URL", "SITE_EVENTS_SUPABASE_KEY"]) test(`missing ${missing} has no legacy fallback`, async () => {
   const env = { ...fakeConfig, SUPABASE_URL: "https://legacy.invalid", SUPABASE_SERVICE_ROLE_KEY: "legacy-fixture" };
@@ -101,6 +108,9 @@ for (const missing of ["both", "SITE_EVENTS_SUPABASE_URL", "SITE_EVENTS_SUPABASE
   const h = harness({ env });
   assert.equal((await h.post()).status, 503);
   assert.equal(h.calls.length, 0);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.logs)), [["[api/interet] capture indisponible", {
+    submissionId: input.submissionId,
+  }]]);
 });
 for (const key of ["eyJfixture", "insert-only-fixture"]) test(`headers for ${key}`, async () => {
   const h = harness({ env: { ...fakeConfig, SITE_EVENTS_SUPABASE_KEY: key } });
@@ -118,6 +128,11 @@ test("honeypot marks a recorded event, including whitespace", async () => {
     assert.equal(h.calls.length, 1);
     assert.equal(h.calls[0].body.payload.suspect, true);
   }
+});
+test("ouvertAppel reaches the event payload", async () => {
+  const h = harness();
+  assert.equal((await h.post({ ...input, ouvertAppel: true })).status, 200);
+  assert.equal(h.calls[0].body.payload.ouvert_appel, true);
 });
 test("test addresses use the existing isolated workspace rule", async () => {
   const h = harness();
@@ -137,6 +152,34 @@ test("field limits, string-only attribution and generated UUID", async () => {
   for (const [field, length] of [["idee", 300], ["entreprise", 120], ["page_origine", 200], ["source", 80]]) assert.equal(p[field].length, length);
   assert.equal(Object.keys(p.attribution).length, 12);
   for (const [key, value] of Object.entries(p.attribution)) { assert.equal(key.length, 40); assert.equal(value.length, 200); }
+});
+test("attribution preserves source and UTM keys before less useful keys", async () => {
+  const h = harness();
+  const attribution = Object.fromEntries([
+    ...Array.from({ length: 8 }, (_, index) => [`first_touch_${index}`, "first"]),
+    ...Array.from({ length: 8 }, (_, index) => [`last_touch_${index}`, "last"]),
+    ["utm_campaign", "campaign"],
+    ["utm_source", "newsletter"],
+    ["source", "site:quick-capture"],
+    ["referrer", "https://example.test/"],
+  ]);
+  assert.equal((await h.post({ ...input, attribution })).status, 200);
+  const kept = h.calls[0].body.payload.attribution;
+  assert.equal(Object.keys(kept).length, 12);
+  assert.deepEqual(Object.keys(kept).slice(0, 4), ["source", "utm_campaign", "utm_source", "referrer"]);
+  assert.equal(kept.source, "site:quick-capture");
+  assert.equal(kept.utm_campaign, "campaign");
+});
+test("all cut strings sent to the event service are well formed", async () => {
+  const h = harness();
+  const idee = `${"a".repeat(299)}😀`;
+  const attributionValue = `${"a".repeat(199)}😀`;
+  assert.equal((await h.post({ ...input, idee, attribution: { source: attributionValue } })).status, 200);
+  const rawBody = h.calls[0].rawBody;
+  const payload = JSON.parse(rawBody).payload;
+  assert.equal(payload.idee.isWellFormed(), true);
+  assert.equal(payload.attribution.source.isWellFormed(), true);
+  assert.doesNotMatch(rawBody, /\\u[dD][89aAbB][0-9a-fA-F]{2}/);
 });
 test("serialized UTF-8 payload stays strictly below 6000 bytes, attribution is cut first", async () => {
   for (const char of ["界", "\u0000"]) {

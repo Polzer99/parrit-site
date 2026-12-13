@@ -37,15 +37,28 @@ export function persistanceInteretDisponible(): boolean {
 export class ErreurEnregistrementInteret extends Error {
   constructor(public readonly status: number) {
     super("enregistrement impossible");
+    this.name = "ErreurEnregistrementInteret";
   }
+}
+
+function couperTexte(texte: string, longueur: number): string {
+  return texte.slice(0, longueur).toWellFormed();
+}
+
+function prioriteAttribution(cle: string): number {
+  if (cle === "source") return 0;
+  if (cle.startsWith("utm_")) return 1;
+  if (cle === "referrer") return 2;
+  return 3;
 }
 
 function bornerAttribution(brut: unknown): Record<string, string> {
   if (!brut || typeof brut !== "object" || Array.isArray(brut)) return {};
   return Object.fromEntries(Object.entries(brut)
     .filter((entry): entry is [string, string] => typeof entry[1] === "string")
+    .sort(([a], [b]) => prioriteAttribution(a) - prioriteAttribution(b))
     .slice(0, 12)
-    .map(([cle, valeur]) => [cle.slice(0, 40), valeur.slice(0, 200)]));
+    .map(([cle, valeur]) => [couperTexte(cle, 40), couperTexte(valeur, 200)]));
 }
 
 /** One insert, no read-back or retry: the events key can be insert-only. */
@@ -54,16 +67,16 @@ export async function enregistrerInteret(contexte: ContexteInteret): Promise<voi
   const cle = process.env.SITE_EVENTS_SUPABASE_KEY?.trim();
   if (!url || !cle) throw new Error("capture indisponible");
 
-  const idee = contexte.idee?.trim().slice(0, 300);
-  const entreprise = contexte.entreprise?.trim().slice(0, 120);
+  const idee = contexte.idee ? couperTexte(contexte.idee.trim(), 300) : undefined;
+  const entreprise = contexte.entreprise ? couperTexte(contexte.entreprise.trim(), 120) : undefined;
   const payload = {
     v: 1,
     submission_id: contexte.submissionId,
     email: contexte.email,
     interet: contexte.interet,
-    page_origine: contexte.pageOrigine.slice(0, 200),
+    page_origine: couperTexte(contexte.pageOrigine, 200),
     lang: contexte.lang,
-    source: contexte.source.slice(0, 80),
+    source: couperTexte(contexte.source, 80),
     ouvert_appel: contexte.ouvertAppel,
     attribution: bornerAttribution(contexte.attribution),
     suspect: contexte.suspect,
@@ -77,7 +90,7 @@ export async function enregistrerInteret(contexte: ContexteInteret): Promise<voi
     if (!tropGrand()) break;
     delete payload.attribution[cle];
   }
-  while (tropGrand() && payload.idee) payload.idee = payload.idee.slice(0, -1);
+  while (tropGrand() && payload.idee) payload.idee = couperTexte(payload.idee, payload.idee.length - 1);
   if (!payload.idee) delete payload.idee;
   // Fail closed if a future contract change makes the fixed fields too large.
   if (tropGrand()) throw new Error("payload trop grand");

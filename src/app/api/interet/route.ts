@@ -20,6 +20,14 @@ function erreur(message: string, statut: number, extra: Record<string, unknown> 
   return Response.json({ ok: false, error: message, ...extra }, { status: statut });
 }
 
+function nomErreur(erreur: unknown): string {
+  if (erreur instanceof Error) return erreur.name;
+  if (typeof erreur === "object" && erreur !== null && "name" in erreur && typeof erreur.name === "string") {
+    return erreur.name;
+  }
+  return "UnknownError";
+}
+
 /** Success is sent only after the events database confirms its single insert. */
 export async function POST(req: NextRequest) {
   let corps: Record<string, unknown>;
@@ -39,12 +47,15 @@ export async function POST(req: NextRequest) {
   const interet = texte(corps.interet ?? "full-os") as Interet;
   if (!INTERETS.includes(interet)) return erreur("intérêt inconnu", 400);
 
-  if (!persistanceInteretDisponible()) return erreur("capture indisponible", 503);
-
   const idClient = texte(corps.submissionId);
   const submissionId = UUID.test(idClient) ? idClient : randomUUID();
   const lang = corps.lang === "fr" ? "fr" : "en";
   const source = texte(corps.source ?? (corps.interet ? "site:register-interest" : "site:quick-capture"));
+
+  if (!persistanceInteretDisponible()) {
+    console.error("[api/interet] capture indisponible", { submissionId });
+    return erreur("capture indisponible", 503);
+  }
 
   try {
     await enregistrerInteret({
@@ -65,6 +76,7 @@ export async function POST(req: NextRequest) {
     console.error("[api/interet] persistance échouée", {
       submissionId,
       status: e instanceof ErreurEnregistrementInteret ? e.status : null,
+      name: nomErreur(e),
     });
     return erreur("enregistrement impossible", 502, { submissionId });
   }
