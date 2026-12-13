@@ -77,7 +77,7 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
         const { status, html } = await render(route, locale);
         const label = `${locale} ${route}`;
         assert.equal(status, 200, label);
-        assert.doesNotMatch(html, /posthog/i, `${label}: browser analytics must stay disabled`);
+        assert.match(html, /cookieless_mode/, `${label}: cookieless audience measurement is present`);
         for (const [name, value] of [["og:image", "https://parrit.ai/opengraph-image?v=2026-11-02"], ["og:image:width", "1200"], ["og:image:height", "630"], ["twitter:card", "summary_large_image"], ["twitter:image", "https://parrit.ai/opengraph-image?v=2026-11-02"]]) {
           assert.ok(html.includes(`${name}" content="${value}"`), `${label}: ${name}`);
         }

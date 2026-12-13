@@ -4,6 +4,7 @@ import Cal, { getCalApi } from "@calcom/embed-react";
 import { useEffect, useRef, useState } from "react";
 
 import { CAL_LINK_COMMISSION, CAL_LINK_COMMISSION_EN, isPlaceholder } from "../../../site.config";
+import { sanitizeBookingSource, track } from "@/lib/analytics";
 import type { Locale } from "@/system/locale";
 import type { BookingParameters } from "@/system/booking";
 
@@ -13,6 +14,10 @@ type ParritCalInlineProps = {
   locale?: Locale;
   bookingParams?: BookingParameters;
 };
+
+function bookingSource(bookingParams: BookingParameters | undefined): string {
+  return sanitizeBookingSource(bookingParams?.["metadata[source]"]);
+}
 
 /** Options d'affichage passées à Cal.com. Fonction pure, pour qu'un test les lise sans navigateur. */
 export function calUiOptions(tokenValue: (variable: string) => string) {
@@ -50,6 +55,7 @@ export function ParritCalInline({
   const resolvedCalLink = calLink ?? (locale === "fr" ? CAL_LINK_COMMISSION : CAL_LINK_COMMISSION_EN);
   const copy = locale === "fr" ? { loading: "Chargement des créneaux…" } : { loading: "Loading available times…" };
   const placeholder = isPlaceholder(resolvedCalLink);
+  const source = bookingSource(bookingParams);
   /* lazy + état de chargement : l'embed (~1,7 MB) ne se monte qu'à l'approche du
      viewport, et un état visible couvre les secondes où l'iframe est encore noire */
   const stageRef = useRef<HTMLDivElement>(null);
@@ -83,10 +89,18 @@ export function ParritCalInline({
 
   useEffect(() => {
     if (preview || placeholder || !mount) return;
+    let disposed = false;
+    let removeBookingListener: (() => void) | undefined;
 
     async function configureCalendar() {
       const cal = await getCalApi({ namespace: "commission" });
+      if (disposed) return;
       cal("on", { action: "linkReady", callback: () => setReady(true) });
+      // bookingSuccessfulV2 deliberately exposes no invitee identity. Its payload
+      // is ignored: the site only records that this calendar instance succeeded.
+      const onBookingSuccessful = () => track("meeting_requested", { source });
+      cal("on", { action: "bookingSuccessfulV2", callback: onBookingSuccessful });
+      removeBookingListener = () => cal("off", { action: "bookingSuccessfulV2", callback: onBookingSuccessful });
       // The cross-origin iframe cannot inherit the parent CSS variables.
       // Resolve the canonical vars before passing colors through the embed API.
       const styles = getComputedStyle(stageRef.current ?? document.documentElement);
@@ -95,7 +109,11 @@ export function ParritCalInline({
     }
 
     void configureCalendar();
-  }, [placeholder, preview, mount]);
+    return () => {
+      disposed = true;
+      removeBookingListener?.();
+    };
+  }, [placeholder, preview, mount, source]);
 
   if (placeholder) {
     return (
