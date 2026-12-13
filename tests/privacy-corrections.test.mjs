@@ -30,11 +30,12 @@ function load(file, globals = {}, mocks = {}) {
 }
 function browser(search = "?utm_source=arrival&utm_campaign=launch") {
   const deny = () => { throw new Error("Browser storage forbidden"); };
-  const window = { location: { search, pathname: "/fr" } };
+  const location = { href: `https://parrit.ai/fr${search}`, origin: "https://parrit.ai", search, pathname: "/fr" };
+  const window = { location };
   const document = { referrer: "https://example.org/article" };
   for (const key of ["localStorage", "sessionStorage"]) Object.defineProperty(window, key, { get: deny });
   Object.defineProperty(document, "cookie", { get: deny, set: deny });
-  return { window, document };
+  return { window, document, location };
 }
 
 test("attribution captures arrival once, survives client navigation, never touches storage", () => {
@@ -88,14 +89,48 @@ test("track keeps only the referrer origin and normalizes a failed-form reason",
   assert.doesNotMatch(JSON.stringify(captures[0].properties), /article|@example/);
 });
 
-function executePostHogSnippet({ hostname = "parrit.ai", pathname = "/", dnt = false } = {}) {
+test("track omits malformed UTM attribution values", () => {
+  const globals = browser();
+  const captures = [];
+  globals.window.posthog = { capture: (name, properties) => captures.push({ name, properties }) };
+  const { track } = load("src/lib/analytics.ts", globals, {
+    "@/lib/attribution": { getAttribution: () => ({
+      utm_source: "partner.1",
+      first_touch_utm_campaign: "launch-2026",
+      last_touch_utm_medium: "email_newsletter",
+      utm_content: "reader@example.test",
+      first_touch_utm_term: "too long ".repeat(20),
+      last_touch_utm_source: "contains/slash",
+    }) },
+  });
+  track("form_completed");
+  assert.deepEqual(JSON.parse(JSON.stringify(captures[0].properties)), {
+    utm_source: "partner.1",
+    first_touch_utm_campaign: "launch-2026",
+    last_touch_utm_medium: "email_newsletter",
+    page: "/fr",
+    lang: "fr",
+  });
+});
+
+test("sanitizeBookingSource accepts only the booking source contract", () => {
+  const { sanitizeBookingSource } = load("src/lib/analytics.ts", {}, {
+    "@/lib/attribution": { getAttribution: () => ({}) },
+  });
+  assert.equal(sanitizeBookingSource("accueil-rendez-vous"), "accueil-rendez-vous");
+  for (const value of ["UPPERCASE", "contains/slash", "x".repeat(81), null, undefined]) {
+    assert.equal(sanitizeBookingSource(value), "inconnue");
+  }
+});
+
+function executePostHogSnippet({ hostname = "parrit.ai", pathname = "/", dnt = false, gpc = false, windowDnt = "0" } = {}) {
   const inserted = [];
   const firstScript = { parentNode: { insertBefore: script => inserted.push(script) } };
   const document = {
     createElement: () => ({}),
     getElementsByTagName: () => [firstScript],
   };
-  const sandbox = { document, location: { hostname, pathname, href: `https://${hostname}${pathname}` }, navigator: { doNotTrack: dnt ? "1" : "0", globalPrivacyControl: false }, URL, URLSearchParams };
+  const sandbox = { document, location: { hostname, pathname, href: `https://${hostname}${pathname}` }, navigator: { doNotTrack: dnt ? "1" : "0", globalPrivacyControl: gpc }, doNotTrack: windowDnt, URL, URLSearchParams };
   sandbox.window = sandbox;
   const { POSTHOG_SNIPPET } = load("src/system/pages/layout.tsx", sandbox, {
     "@/system/components": { AnalyticsInit: () => null, RevHeader: () => null, RevFooter: () => null },
@@ -106,10 +141,11 @@ function executePostHogSnippet({ hostname = "parrit.ai", pathname = "/", dnt = f
   return { inserted, sandbox };
 }
 
-test("PostHog snippet is inert off the public domain, in sketches and with Do Not Track", () => {
-  for (const settings of [{ hostname: "localhost" }, { pathname: "/sketch/x" }, { dnt: true }]) {
+test("PostHog snippet is inert off the public domain, in sketches and with privacy controls", () => {
+  for (const settings of [{ hostname: "localhost" }, { hostname: "parrit.ai.evil.com" }, { hostname: "evil-parrit.ai" }, { pathname: "/sketch/x" }, { dnt: true }, { gpc: true }, { windowDnt: "1" }]) {
     assert.equal(executePostHogSnippet(settings).inserted.length, 0);
   }
+  assert.equal(executePostHogSnippet({ hostname: "www.parrit.ai" }).inserted.length, 1);
 });
 test("PostHog snippet requests only its EU asset on parrit.ai and uses cookieless safeguards", () => {
   const { inserted, sandbox } = executePostHogSnippet();
@@ -130,13 +166,22 @@ test("PostHog snippet requests only its EU asset on parrit.ai and uses cookieles
   assert.equal(options.disable_surveys, true);
   assert.equal(options.advanced_disable_flags, true);
   assert.equal(options.disable_external_dependency_loading, true);
-  const event = { properties: { $current_url: "https://parrit.ai/?source=ok&utm_campaign=launch&email=reader%40example.test", $referrer: "https://example.org/?utm_source=partner&private=value", $initial_referring_domain: "https://search.example/?q=private" } };
+  const event = { properties: { $current_url: "https://parrit.ai/?source=ok&utm_campaign=launch&email=reader%40example.test#private", $referrer: "https://example.org/?utm_source=partner&private=value#private", $initial_referring_domain: "https://search.example/?q=private#private", $session_entry_url: "https://parrit.ai/journal?utm_source=reader&email=reader%40example.test#private" } };
   assert.equal(options.before_send(event), event);
   assert.equal(event.properties.$current_url, "https://parrit.ai/?source=ok&utm_campaign=launch");
   assert.equal(event.properties.$referrer, "https://example.org/?utm_source=partner");
   assert.equal(event.properties.$initial_referring_domain, "https://search.example/");
+  assert.equal(event.properties.$session_entry_url, "https://parrit.ai/journal?utm_source=reader");
   sandbox.location.pathname = "/sketch/private";
   assert.equal(options.before_send({ properties: {} }), null);
+});
+test("PostHog before_send fails closed when a URL cannot be sanitized", () => {
+  const { sandbox } = executePostHogSnippet();
+  const [, options] = sandbox.posthog._i[0];
+  const event = { properties: { $current_url: "https://[not-a-valid-host", $referrer: "https://[also-invalid" } };
+  assert.equal(options.before_send(event), event);
+  assert.equal("$current_url" in event.properties, false);
+  assert.equal("$referrer" in event.properties, false);
 });
 test("PostHog before_send preserves non-URL provenance values while filtering URLs", () => {
   const { sandbox } = executePostHogSnippet();
@@ -152,6 +197,16 @@ test("PostHog before_send preserves non-URL provenance values while filtering UR
   assert.equal(event.properties.$referrer, "$direct");
   assert.equal(event.properties.$initial_referring_domain, "search.example");
   assert.equal(event.properties.$initial_pathname, "/offres");
+});
+test("bookingLink excludes an external contact fragment", () => {
+  const globals = browser();
+  const { bookingLink } = load("src/system/components/AnalyticsInit.tsx", globals, {
+    react: { useEffect: () => {} },
+    "@/lib/attribution": { captureTouch: () => {} },
+    "@/lib/analytics": { sanitizeBookingSource: () => "inconnue", track: () => {} },
+  });
+  assert.equal(bookingLink({ href: "https://other-site.example/#contact" }), null);
+  assert.equal(bookingLink({ href: "https://parrit.ai/#contact" }).origin, "https://parrit.ai");
 });
 for (const locale of ["en", "fr"]) {
   test(`legal page discloses Cloudflare and PostHog measurement and processors (${locale})`, async () => {

@@ -24,6 +24,7 @@ import { localizedAlternates } from "@/system/locale";
 export const POSTHOG_SNIPPET = `
 (function () {
   if ((location.hostname !== 'parrit.ai' && location.hostname !== 'www.parrit.ai') || location.pathname.indexOf('/sketch/') === 0 || navigator.doNotTrack === '1' || window.doNotTrack === '1' || navigator.globalPrivacyControl) return;
+  // The stub intentionally exposes only capture: never identify, alias, or group.
   !function(t,e){var o,n,p,r;e.__SV||(window.posthog&&window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split('.');2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement('script')).type='text/javascript',p.crossOrigin='anonymous',p.async=!0,p.src=s.api_host.replace('.i.posthog.com','-assets.i.posthog.com')+'/static/array.js',(r=t.getElementsByTagName('script')[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a='posthog',u.toString=function(t){var e='posthog';return'posthog'!==a&&(e+='.'+a),t||(e+=' (stub)'),e},o='capture'.split(' '),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 posthog.init('phc_MBE1dFuCrRbroLzBdP7JtrH0O1JlH8F5uNs9cieSHqm', {
   api_host: 'https://eu.i.posthog.com',
@@ -49,7 +50,7 @@ posthog.init('phc_MBE1dFuCrRbroLzBdP7JtrH0O1JlH8F5uNs9cieSHqm', {
     var properties = event && event.properties;
     if (!properties) return event;
     Object.keys(properties).forEach(function (key) {
-      if ((key === '$current_url' || key === '$referrer' || key.indexOf('$initial_') === 0) && typeof properties[key] === 'string' && (properties[key].indexOf('http://') === 0 || properties[key].indexOf('https://') === 0)) {
+      if (typeof properties[key] === 'string' && (properties[key].indexOf('http://') === 0 || properties[key].indexOf('https://') === 0)) {
         try {
           var url = new URL(properties[key], location.href);
           var allowed = new URLSearchParams();
@@ -57,8 +58,18 @@ posthog.init('phc_MBE1dFuCrRbroLzBdP7JtrH0O1JlH8F5uNs9cieSHqm', {
             if (name === 'source' || name.indexOf('utm_') === 0) allowed.append(name, value);
           });
           url.search = allowed.toString();
+          url.hash = '';
           properties[key] = url.toString();
-        } catch (_) {}
+        } catch (_) {
+          try {
+            var match = /^(https?:\\/\\/[^/?#]+)(\\/[^?#]*)?/.exec(properties[key]);
+            if (!match) throw new Error('Unparseable URL');
+            var origin = new URL(match[1]).origin;
+            properties[key] = origin + (match[2] || '/');
+          } catch (_) {
+            delete properties[key];
+          }
+        }
       }
     });
     return event;

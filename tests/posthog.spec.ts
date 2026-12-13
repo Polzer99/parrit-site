@@ -9,6 +9,7 @@ type Capture = { name: string; properties: Record<string, unknown> };
 declare global {
   interface Window {
     __posthog?: { init: { token: string; options: Record<string, unknown> }[]; captures: Capture[] };
+    posthog?: unknown;
   }
 }
 
@@ -70,12 +71,20 @@ test("PostHog measures only approved cookieless events on the public host", asyn
   expect(meeting).toBeDefined();
   expect(booking!.properties).toMatchObject({ source: "rdv-nav", placement_path: "/" });
   expect(meeting!.properties).toMatchObject({ source: "accueil-rendez-vous" });
+  expect(captures.filter(event => event.name === "meeting_requested")).toHaveLength(1);
   expect(JSON.stringify(captures)).not.toContain("reader@example.test");
   expect(await page.evaluate(() => Object.keys(localStorage).filter(key => /posthog|ph_/i.test(key)))).toEqual([]);
+  expect(await page.evaluate(() => Object.keys(sessionStorage).filter(key => /posthog|ph_/i.test(key)))).toEqual([]);
   expect(await context.cookies()).toEqual([]);
 });
 
 test("PostHog stays network-silent on localhost", async ({ page }) => {
+  const posthogRequests: string[] = [];
+  page.on("request", request => {
+    if (/posthog/i.test(request.url())) posthogRequests.push(request.url());
+  });
   await page.goto(`${LOCAL}/`);
   await expect(page.locator("body")).toBeVisible();
+  expect(await page.evaluate(() => window.posthog)).toBeUndefined();
+  expect(posthogRequests).toEqual([]);
 });

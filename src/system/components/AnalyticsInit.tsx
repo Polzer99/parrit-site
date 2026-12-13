@@ -3,18 +3,17 @@
 import { useEffect } from "react";
 
 import { captureTouch } from "@/lib/attribution";
-import { track } from "@/lib/analytics";
+import { sanitizeBookingSource, track } from "@/lib/analytics";
 
-const BOOKING_SOURCE = /^[a-z0-9-]{1,80}$/;
-
-function bookingLink(anchor: HTMLAnchorElement): URL | null {
+export function bookingLink(anchor: HTMLAnchorElement): URL | null {
   const url = new URL(anchor.href, window.location.href);
-  if (url.hash === "#contact") return url;
+  if (url.hash === "#contact" && url.origin === location.origin) return url;
   if (url.pathname === "/rendez-vous" || url.pathname === "/fr/rendez-vous") return url;
   return url.hostname === "cal.com" || url.hostname.endsWith(".cal.com") ? url : null;
 }
 
 function captureBookingClick(event: MouseEvent): void {
+  if (event.type === "auxclick" && event.button !== 1) return;
   const target = event.target;
   if (!(target instanceof Element)) return;
   const anchor = target.closest<HTMLAnchorElement>("a[href]");
@@ -23,7 +22,7 @@ function captureBookingClick(event: MouseEvent): void {
   if (!url) return;
   const candidate = url.searchParams.get("source") ?? "";
   track("booking_cta_click", {
-    source: BOOKING_SOURCE.test(candidate) ? candidate : "inconnue",
+    source: sanitizeBookingSource(candidate),
     placement_path: window.location.pathname,
   });
 }

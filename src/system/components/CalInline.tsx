@@ -4,7 +4,7 @@ import Cal, { getCalApi } from "@calcom/embed-react";
 import { useEffect, useRef, useState } from "react";
 
 import { CAL_LINK_COMMISSION, CAL_LINK_COMMISSION_EN, isPlaceholder } from "../../../site.config";
-import { track } from "@/lib/analytics";
+import { sanitizeBookingSource, track } from "@/lib/analytics";
 import type { Locale } from "@/system/locale";
 import type { BookingParameters } from "@/system/booking";
 
@@ -16,8 +16,7 @@ type ParritCalInlineProps = {
 };
 
 function bookingSource(bookingParams: BookingParameters | undefined): string {
-  const source = bookingParams?.["metadata[source]"];
-  return typeof source === "string" && /^[a-z0-9-]{1,80}$/.test(source) ? source : "inconnue";
+  return sanitizeBookingSource(bookingParams?.["metadata[source]"]);
 }
 
 /** Options d'affichage passées à Cal.com. Fonction pure, pour qu'un test les lise sans navigateur. */

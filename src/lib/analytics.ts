@@ -35,6 +35,13 @@ type PostHogCapture = {
   capture: (name: string, properties?: EventProperties) => void;
 };
 
+const UTM_VALUE = /^[A-Za-z0-9._-]{1,80}$/;
+const BOOKING_SOURCE = /^[a-z0-9-]{1,80}$/;
+
+export function sanitizeBookingSource(value: unknown): string {
+  return typeof value === "string" && BOOKING_SOURCE.test(value) ? value : "inconnue";
+}
+
 function originOnly(value: string): string | undefined {
   try {
     return new URL(value).origin;
@@ -49,6 +56,8 @@ function analyticsAttribution(): EventProperties {
     if (key.endsWith("referrer")) {
       const origin = originOnly(value);
       if (origin) properties[key] = origin;
+    } else if (/^(?:first_touch_|last_touch_)?utm_/.test(key)) {
+      if (UTM_VALUE.test(value)) properties[key] = value;
     } else {
       properties[key] = value;
     }
