@@ -173,12 +173,21 @@ test("attribution preserves source and UTM keys before less useful keys", async 
 test("all cut strings sent to the event service are well formed", async () => {
   const h = harness();
   const idee = `${"a".repeat(299)}😀`;
+  const entreprise = `${"a".repeat(119)}😀`;
+  const pageOrigine = `${"a".repeat(199)}😀`;
+  const source = `${"a".repeat(79)}😀`;
+  const attributionKey = `${"a".repeat(39)}😀`;
   const attributionValue = `${"a".repeat(199)}😀`;
-  assert.equal((await h.post({ ...input, idee, attribution: { source: attributionValue } })).status, 200);
+  assert.equal((await h.post({ ...input, idee, entreprise, pageOrigine, source,
+    attribution: { [attributionKey]: attributionValue } })).status, 200);
   const rawBody = h.calls[0].rawBody;
   const payload = JSON.parse(rawBody).payload;
   assert.equal(payload.idee.isWellFormed(), true);
-  assert.equal(payload.attribution.source.isWellFormed(), true);
+  assert.equal(payload.entreprise.isWellFormed(), true);
+  assert.equal(payload.page_origine.isWellFormed(), true);
+  assert.equal(payload.source.isWellFormed(), true);
+  assert.equal(Object.keys(payload.attribution)[0].isWellFormed(), true);
+  assert.equal(Object.values(payload.attribution)[0].isWellFormed(), true);
   assert.doesNotMatch(rawBody, /\\u[dD][89aAbB][0-9a-fA-F]{2}/);
 });
 test("serialized UTF-8 payload stays strictly below 6000 bytes, attribution is cut first", async () => {

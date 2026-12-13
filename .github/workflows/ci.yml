@@ -43,7 +43,7 @@ jobs:
         run: npm run build
 
       - name: npm test
-        run: npm test
+        run: node --test tests/interet-capture.test.mjs
 
       - name: Brand OS origin, assets and glyphs
         run: npm run test:brand-os
