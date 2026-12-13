@@ -166,9 +166,11 @@ test("PostHog snippet requests only its EU asset on parrit.ai and uses cookieles
   assert.equal(options.disable_surveys, true);
   assert.equal(options.advanced_disable_flags, true);
   assert.equal(options.disable_external_dependency_loading, true);
-  const event = { properties: { $current_url: "https://parrit.ai/?source=ok&utm_campaign=launch&email=reader%40example.test#private", $referrer: "https://example.org/?utm_source=partner&private=value#private", $initial_referring_domain: "https://search.example/?q=private#private", $session_entry_url: "https://parrit.ai/journal?utm_source=reader&email=reader%40example.test#private" } };
+  const event = { properties: { $current_url: "https://parrit.ai/?utm_content=reader%40example.test&utm_source=ok", utm_content: "reader@example.test", $initial_utm_source: "reader@example.test", $referrer: "https://example.org/?utm_source=partner&private=value#private", $initial_referring_domain: "https://search.example/?q=private#private", $session_entry_url: "https://parrit.ai/journal?utm_source=reader&email=reader%40example.test#private" } };
   assert.equal(options.before_send(event), event);
-  assert.equal(event.properties.$current_url, "https://parrit.ai/?source=ok&utm_campaign=launch");
+  assert.equal(event.properties.$current_url, "https://parrit.ai/?utm_source=ok");
+  assert.equal("utm_content" in event.properties, false);
+  assert.equal("$initial_utm_source" in event.properties, false);
   assert.equal(event.properties.$referrer, "https://example.org/?utm_source=partner");
   assert.equal(event.properties.$initial_referring_domain, "https://search.example/");
   assert.equal(event.properties.$session_entry_url, "https://parrit.ai/journal?utm_source=reader");
@@ -207,6 +209,19 @@ test("bookingLink excludes an external contact fragment", () => {
   });
   assert.equal(bookingLink({ href: "https://other-site.example/#contact" }), null);
   assert.equal(bookingLink({ href: "https://parrit.ai/#contact" }).origin, "https://parrit.ai");
+});
+test("bookingLink accepts the parrit.ai host pair for contact fragments", () => {
+  const globals = browser();
+  globals.location.href = "https://www.parrit.ai/fr";
+  globals.location.origin = "https://www.parrit.ai";
+  globals.window.location = globals.location;
+  const { bookingLink } = load("src/system/components/AnalyticsInit.tsx", globals, {
+    react: { useEffect: () => {} },
+    "@/lib/attribution": { captureTouch: () => {} },
+    "@/lib/analytics": { sanitizeBookingSource: () => "inconnue", track: () => {} },
+  });
+  assert.equal(bookingLink({ href: "https://parrit.ai/#contact" }).hostname, "parrit.ai");
+  assert.equal(bookingLink({ href: "https://other-site.example/#contact" }), null);
 });
 for (const locale of ["en", "fr"]) {
   test(`legal page discloses Cloudflare and PostHog measurement and processors (${locale})`, async () => {

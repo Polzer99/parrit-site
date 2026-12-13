@@ -49,13 +49,18 @@ posthog.init('phc_MBE1dFuCrRbroLzBdP7JtrH0O1JlH8F5uNs9cieSHqm', {
     if (location.pathname.indexOf('/sketch/') === 0) return null;
     var properties = event && event.properties;
     if (!properties) return event;
+    var safeAttributionValue = /^[A-Za-z0-9._-]{1,80}$/;
     Object.keys(properties).forEach(function (key) {
+      if ((key.indexOf('utm_') === 0 || key.indexOf('$initial_utm_') === 0) && typeof properties[key] === 'string' && !safeAttributionValue.test(properties[key])) {
+        delete properties[key];
+        return;
+      }
       if (typeof properties[key] === 'string' && (properties[key].indexOf('http://') === 0 || properties[key].indexOf('https://') === 0)) {
         try {
           var url = new URL(properties[key], location.href);
           var allowed = new URLSearchParams();
           url.searchParams.forEach(function (value, name) {
-            if (name === 'source' || name.indexOf('utm_') === 0) allowed.append(name, value);
+            if ((name === 'source' || name.indexOf('utm_') === 0) && safeAttributionValue.test(value)) allowed.append(name, value);
           });
           url.search = allowed.toString();
           url.hash = '';

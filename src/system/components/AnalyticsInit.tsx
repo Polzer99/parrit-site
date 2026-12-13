@@ -7,7 +7,9 @@ import { sanitizeBookingSource, track } from "@/lib/analytics";
 
 export function bookingLink(anchor: HTMLAnchorElement): URL | null {
   const url = new URL(anchor.href, window.location.href);
-  if (url.hash === "#contact" && url.origin === location.origin) return url;
+  const currentHostname = new URL(location.href).hostname;
+  const isParritHost = (hostname: string) => hostname === "parrit.ai" || hostname === "www.parrit.ai";
+  if (url.hash === "#contact" && (url.hostname === currentHostname || (isParritHost(url.hostname) && isParritHost(currentHostname)))) return url;
   if (url.pathname === "/rendez-vous" || url.pathname === "/fr/rendez-vous") return url;
   return url.hostname === "cal.com" || url.hostname.endsWith(".cal.com") ? url : null;
 }
