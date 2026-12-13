@@ -1,31 +1,29 @@
 # Parrit.ai
 
-> Vos équipes prennent l'IA en main. Nous développons les logiciels qui leur manquent.
-> Your teams learn to use AI. We build the software they are missing.
+> Votre expertise est la matière première. Nous la mettons au travail.
+> Your expertise is the raw material. We put it to work.
 
 ## Français
 
 ### La page d'accueil
 - https://parrit.ai/fr
-- Dans l'ordre : Votre expertise est la matière première. Nous la mettons au travail. ; Ils travaillent avec nous. ; Vos équipes prennent l'IA en main. Nous construisons vos outils. ; Vous travaillez avec les spécialistes dont votre projet a besoin. ; Trois étapes, vous commencez où vous voulez. ; Sur le terrain, avec vos équipes. ; Nous choisissons les outils selon votre besoin. ; Nous publions ce que nos missions nous apprennent. ; Questions. ; Commencez par une tâche précise.
-- Réponses aux clients, relances, devis, comptes rendus : l'IA prépare, vos équipes relisent et décident.
-- Nous travaillons avec des ingénieurs, des studios, des consultants, des intervenants, des cabinets de conseil et des chercheurs. Pour chaque projet, nous réunissons ceux dont le métier correspond à votre besoin.
-- Vous décrivez une tâche qui prend du temps à vos équipes, ou un outil qui vous manque. Nous vous disons ce qui est réalisable. Le travail se fait ensuite avec les ingénieurs, les intervenants et les consultants dont votre projet a besoin.
-- Présence : Tourcoing et Paris. Zone d'intervention : toute la France.
+- Dans l'ordre : hero ; réalisations ; terrain ; prestations ; méthode ; partenaires ; journal ; questions ; contact
+- Nous construisons des agents IA et des logiciels sur mesure à partir de votre savoir-faire.
+- Nous réunissons les personnes dont votre projet a besoin. Chacune intervient sur une partie précise du travail.
 
 ### FAQ
-- Par où commence-t-on ?
-  Nous échangeons pendant 15 minutes en visioconférence, puis nous définissons le travail par écrit. Si nous ne pouvons pas vous aider, nous vous expliquons pourquoi.
-- Faut-il des équipes techniques ?
-  Non. Vos équipes apprennent sur leurs propres outils. Nous construisons ensuite des assistants qu'elles relisent et valident.
-- Que deviennent nos données ?
-  L'IA peut être installée sur vos serveurs, et nous contrôlons l'usage qu'en font vos équipes.
-- Quelles technologies utilisez-vous ?
-  Nous choisissons selon votre besoin parmi ChatGPT, Claude, Gemini, Mistral, Copilot et d'autres outils. Nous ne dépendons pas d'un seul fournisseur.
-- Travaillez-vous avec les grands groupes comme avec les PME ?
-  Oui. Nous réunissons les intervenants qu'il faut, pour une PME comme pour un grand groupe.
-- Combien cela coûte-t-il ?
-  Le prix se fixe après le cadrage, selon le périmètre. Nous ne publions pas de grille.
+- À qui appartiennent les logiciels ?
+  La propriété est définie par écrit avant le début des travaux.
+- Comment protégez-vous nos données ?
+  Selon vos contraintes, l'IA peut être installée sur vos serveurs. Nous définissons aussi les accès et les contrôles nécessaires.
+- Travaillez-vous avec nos outils actuels ?
+  Oui. Les outils que nous construisons peuvent se relier aux logiciels déjà en place dans votre entreprise.
+- Comment démarre une mission ?
+  Le premier échange dure 15 minutes en visioconférence. Nous définissons ensuite le travail par écrit.
+- Qui assure la maintenance ?
+  La maintenance des logiciels et des agents est définie par écrit avant le début des travaux.
+- Nos équipes gardent-elles la main ?
+  Oui. Les assistants préparent le travail. Vos équipes relisent et valident ce qui engage l'entreprise.
 
 ### Thèmes du Journal
 - https://parrit.ai/fr/journal/themes/harness-engineering : Contrôler vos assistants IA.
@@ -65,7 +63,6 @@
 
 ### Mentions légales
 - https://parrit.ai/fr/legal
-- Siège social : Rueil-Malmaison, France.
 
 ### Contact
 - https://parrit.ai/fr#contact : réservation intégrée à la page d'accueil.
@@ -75,25 +72,23 @@
 
 ### The home page
 - https://parrit.ai/
-- In order: Your expertise is the raw material. We put it to work. ; They work with us. ; Your teams learn to use AI. We build your tools. ; You work with the specialists your project needs. ; Three steps. Start wherever you are. ; In the field, with your teams. ; We choose the tools that fit your needs. ; We publish what our projects teach us. ; Questions. ; Start with one specific task.
-- Client replies, follow-ups, quotes, meeting notes: AI prepares them, your teams review and decide.
-- We work with engineers, studios, consultants, trainers, consulting firms and researchers. For each project, we bring together those whose expertise matches your need.
-- You describe a task that takes up your teams’ time, or a tool you are missing. We tell you what is feasible. The work then continues with the engineers, trainers and consultants your project needs.
-- Presence: Tourcoing and Paris. Service area: across France.
+- In order: hero ; réalisations ; terrain ; prestations ; méthode ; partenaires ; journal ; questions ; contact
+- We build AI agents and bespoke software from your expertise.
+- We bring together the people your project needs. Each contributes to a specific part of the work.
 
 ### FAQ
-- Where do we start?
-  We talk for 15 minutes by video, then define the work in writing. If we cannot help you, we explain why.
-- Do we need technical teams?
-  No. Your teams learn on their own tools. We then build assistants they review and approve.
-- What happens to our data?
-  AI can be installed on your servers, and we control how your teams use it.
-- Which technologies do you use?
-  We choose from ChatGPT, Claude, Gemini, Mistral, Copilot and other tools, depending on what you need. We do not depend on a single provider.
-- Do you work with large companies as well as SMEs?
-  Yes. We bring together the right people, for a small company as for a large group.
-- How much does it cost?
-  The price is set after scoping and depends on the scope. We do not publish a price list.
+- Who owns the software?
+  Ownership is set out in writing before work begins.
+- How do you protect our data?
+  Depending on your requirements, AI can be installed on your servers. We also define the required access and controls.
+- Can you work with our current tools?
+  Yes. The tools we build can connect with the software already in use in your business.
+- How does a project begin?
+  The first video meeting lasts 15 minutes. We then define the work in writing.
+- Who maintains the software and agents?
+  Maintenance for the software and agents is set out in writing before work begins.
+- Do our teams remain in control?
+  Yes. Assistants prepare the work. Your teams review and validate what commits the business.
 
 ### Journal themes
 - https://parrit.ai/journal/themes/harness-engineering: Control your AI assistants.
@@ -133,7 +128,6 @@
 
 ### Legal notice
 - https://parrit.ai/legal
-- Registered office: Rueil-Malmaison, France.
 
 ### Contact
 - https://parrit.ai/#contact: booking on the home page.

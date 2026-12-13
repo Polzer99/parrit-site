@@ -42,7 +42,10 @@ for (const locale of ["fr", "en"]) {
     assert.ok(html.indexOf("data-calendar") < html.indexOf("mailto:"));
     assert.match(html, /href="mailto:paul.larmaraud@parrit.ai"/);
     // Lot D (21/11/2026) : sans JavaScript, un lien direct vers le calendrier de la langue.
-    assert.match(html, locale === "fr" ? /<noscript><p><a [^>]*href="https:\/\/cal\.com\/paul-larmaraud\/audit">Prendre rendez-vous<\/a><\/p><\/noscript>/ : /<noscript><p><a [^>]*href="https:\/\/cal\.com\/paul-larmaraud\/ai-strategy-meeting">Book a call<\/a><\/p><\/noscript>/);
+    assert.match(html, locale === "fr" ? /<noscript><p><a [^>]*href="https:\/\/cal\.com\/paul-larmaraud\/premier-echange">Prendre rendez-vous<\/a><\/p><\/noscript>/ : /<noscript><p><a [^>]*href="https:\/\/cal\.com\/paul-larmaraud\/premier-echange">Book a call<\/a><\/p><\/noscript>/);
+    const consulting = new URL(html.match(/href="(https:\/\/cal\.com\/paul-larmaraud\/consulting-ia[^\"]*)"/)[1].replaceAll("&amp;", "&"));
+    assert.equal(consulting.searchParams.get("metadata[source]"), "rdv-consulting");
+    assert.equal(consulting.searchParams.get("utm_source"), "x");
     assert.equal(calendarProps.locale, locale);
     assert.deepEqual(calendarProps.bookingParams, { "metadata[source]": "journal-test", utm_source: "x", utm_content: "journal-test" });
     const metadata = await page.generateMetadata();

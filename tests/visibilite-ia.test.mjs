@@ -29,23 +29,18 @@ test("robots has one universal group, protects internal paths and allows renderi
   ]);
 });
 
-for (const locale of ["fr", "en"]) test(`Organization distinguishes presence from the unchanged registered office (${locale})`, () => {
+for (const locale of ["fr", "en"]) test(`Organization is international and has no location data (${locale})`, () => {
   const org = loader(locale)("src/system/jsonld.ts").organizationJsonLd(locale);
-  assert.deepEqual(org.address, { "@type": "PostalAddress", addressLocality: "Rueil-Malmaison", addressCountry: "FR" });
-  assert.deepEqual(org.location, ["Tourcoing", "Paris"].map(addressLocality => ({
-    "@type": "Place", address: { "@type": "PostalAddress", addressLocality, addressCountry: "FR" },
-  })));
-  assert.deepEqual(org.areaServed, ["Tourcoing", "Paris", "Métropole européenne de Lille", "Hauts-de-France", "France"]);
+  assert.equal("address" in org, false);
+  assert.equal("location" in org, false);
+  assert.equal("areaServed" in org, false);
+  assert.doesNotMatch(JSON.stringify(org), /Tourcoing|Paris|Lille|Rueil-Malmaison/i);
   assert.deepEqual(org.sameAs, []);
 });
 
-test("llms publishes both locations and retains the registered office in both languages", () => {
+test("llms has no city or registered-office claim", () => {
   const content = readFileSync("public/llms.txt", "utf8");
-  assert.ok(content.includes("Présence : Tourcoing et Paris. Zone d'intervention : toute la France."));
-  assert.ok(content.includes("Presence: Tourcoing and Paris. Service area: across France."));
-  assert.ok(content.includes("Siège social : Rueil-Malmaison, France."));
-  assert.ok(content.includes("Registered office: Rueil-Malmaison, France."));
-  assert.doesNotMatch(content, /Lille/);
+  assert.doesNotMatch(content, /Tourcoing|Paris|Lille|Rueil-Malmaison/i);
 });
 
 for (const locale of ["fr", "en"]) for (const theme of themes) {

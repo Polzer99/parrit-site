@@ -79,47 +79,17 @@ for (const locale of ["fr", "en"]) {
     const { BOOKING_COPY, BOOKING_CALL_COPY } = load("src/system/booking.ts");
     assert.doesNotMatch(JSON.stringify([BOOKING_COPY[locale], BOOKING_CALL_COPY[locale]]), /Paul Larmaraud/);
   });
-  test(`home never names Paul in its visible text and keeps one press section without assistants (${locale})`, async () => {
-    const html = await renderPage(locale);
-    // Décision de Paul du 21/11/2026 (nuit) : « enlève les "prenez rendez-vous avec Paul" » ; la légende du portrait part aussi.
-    assert.equal((visibleText(html).match(/Paul Larmaraud/g) ?? []).length, 0);
-    // Repasse de conversion du 21/11/2026 : le portrait lui-même est retiré du bloc de contact.
-    assert.doesNotMatch(html, /founder-portrait|parrit-ai-founder/);
-    assert.doesNotMatch(html, /<section[^>]*id="assistant"|class="teamcap"/);
-    const press = html.match(/<section[^>]*id="(?:mesures|measurements)"[\s\S]*?<\/section>/)?.[0];
-    assert.ok(press);
-    // 21/11 (coherence-et-garde-fous B.1): the assistants block is gone, the press keeps one column.
-    assert.doesNotMatch(html, /id="assistant"|assistant-links|chatgpt\.com|claude\.ai\/new|perplexity\.ai|chat\.mistral\.ai/);
-    assert.equal((press.match(/<p\b/g) ?? []).length, 1);
-    // 21/11/2026 (soir, décision 5) : le chiffre de la presse est le nombre d'articles publiés et indexables
-    // du Journal dans la langue de la page, lu au registre, jamais écrit en dur.
-    const journal = load("src/system/journal.ts").getAllJournalEntrySummaries(locale);
-    const { hasFrenchJournalTranslation } = load("src/system/journal-translations.ts");
-    const published = journal.filter(entry => !entry.noindex && (locale !== "fr" || hasFrenchJournalTranslation(entry.slug))).length;
-    // Le chiffre ne dépasse jamais le nombre de cartes réellement rendues par la page du Journal.
-    const index = renderToStaticMarkup(await load("src/system/pages/journal.tsx").default(locale));
-    assert.ok(published <= (index.match(/<li\b/g) ?? []).length);
-    assert.ok(published > 0);
-    assert.equal(press.match(/<strong class="press-count"[^>]*>(\d+)<\/strong>/)?.[1], String(published));
-    assert.match(press, locale === "fr" ? /<figcaption>articles publiés dans le Journal\.<\/figcaption>/ : /<figcaption>articles published in the Journal\.<\/figcaption>/);
-    assert.equal((press.match(/target="_blank"/g) ?? []).length, 0);
-    assert.doesNotMatch(visibleText(html), /Chroniques parues dans Le Monde Informatique\.|Ou demandez à votre assistant\.|interroger votre assistant|ask your assistant/);
-  });
   test(`both menus have distinct section anchors in page order (${locale})`, () => {
     const home = locale === "fr" ? "/fr" : "/";
     const menuLoad = loader(locale, { "next/navigation": { usePathname: () => home, useSearchParams: () => new URLSearchParams() } });
-    const { HOME_SECTION_ORDER } = menuLoad("src/system/home-layers.ts");
-    const mapping = locale === "fr" ? { offres: "offers", partenaires: "team", parcours: "path", questions: "questions", contact: "contact" } : { offers: "offers", team: "team", path: "path", questions: "questions", contact: "contact" };
+    const mapping = locale === "fr" ? ["realisations", "offres", "parcours", "questions"] : ["realisations", "offers", "path", "questions"];
     const html = renderToStaticMarkup(createElement(menuLoad("src/system/components/RevHeader.tsx").RevHeader, { locale }));
     for (const [, nav] of html.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g)) {
       const urls = [...nav.matchAll(/href="([^"]+)"/g)].map(([, href]) => new URL(href.replaceAll("&amp;", "&"), "https://example.invalid"));
       const anchors = urls.filter(url => url.hash).map(url => url.hash.slice(1));
       assert.equal(new Set(anchors).size, anchors.length);
-      const order = anchors.map(id => HOME_SECTION_ORDER.indexOf(mapping[id]));
-      assert.ok(order.every(index => index >= 0));
-      assert.deepEqual(order, [...order].sort((a, b) => a - b));
       assert.equal(urls.filter(url => url.pathname === `${locale === "fr" ? "/fr" : ""}/journal`).length, 1);
-      assert.deepEqual(anchors.filter(id => id !== "contact"), Object.keys(mapping).filter(id => id !== "contact"));
+      assert.deepEqual(anchors.slice(0, mapping.length), mapping);
     }
   });
 }

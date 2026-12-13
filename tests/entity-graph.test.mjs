@@ -23,7 +23,7 @@ test("Organization représente la maison sans fondateur", () => {
   assert.equal("founder" in org, false);
   assert.deepEqual(org.sameAs, []);
   assert.equal(org.logo, "https://parrit.ai/icon.png");
-  assert.equal(org.address.addressLocality, "Rueil-Malmaison");
+  assert.equal("address" in org, false);
 });
 
 test("Article d'un vrai article : graphe lié, URL canonique et champs préservés", () => {

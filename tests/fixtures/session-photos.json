@@ -29,6 +29,18 @@
         "width": 960,
         "height": 1280,
         "sha256": "5cf6bdd03498ac640c52b01f67d7b644f6d31a6316d31cb9c0325a6f27238f05"
+      },
+      {
+        "file": "/photos/session/formation-equipes-1200.avif",
+        "width": 1200,
+        "height": 1600,
+        "sha256": "f9d28b156ab582fc1635ca1bcedcb64b254a588bb4e457bcbe39fdf1ff62d7ed"
+      },
+      {
+        "file": "/photos/session/formation-equipes-1200.webp",
+        "width": 1200,
+        "height": 1600,
+        "sha256": "687380e9f204e60c3b6cae0b8731f34f6d387a12cc46e2d4c231397c215356c2"
       }
     ]
   },
@@ -95,6 +107,18 @@
         "width": 960,
         "height": 1281,
         "sha256": "dec5b20e97a892412f45ea79ef557c16275e3618c2ceaaec95d434172f74e0e9"
+      },
+      {
+        "file": "/photos/session/intervention-dirigeants-1199.avif",
+        "width": 1199,
+        "height": 1600,
+        "sha256": "79069f4c869436fb29ec2c8a6352e03d70681a487e7d7b68f31cdaf08429b841"
+      },
+      {
+        "file": "/photos/session/intervention-dirigeants-1199.webp",
+        "width": 1199,
+        "height": 1600,
+        "sha256": "67ff2aaeb11bf44a01bd76d14662a7320d37eaa26773b7e4f7ea439bd7a01b5e"
       }
     ]
   }

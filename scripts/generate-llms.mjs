@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOME_LAYERS, HOME_SECTION_ORDER, homeSectionHeadings } from "../src/system/home-layers.ts";
+import { HOME_COPY } from "../src/system/home-layers.ts";
 import { getAllJournalEntrySummaries } from "../src/system/journal-data.ts";
 import { getJournalThemes } from "../src/system/journal-themes.ts";
 import { localizedPath } from "../src/system/locale.ts";
@@ -17,10 +17,9 @@ const themes = [
 ];
 export function renderLlms(entries = getAllJournalEntrySummaries(), frenchEntries = getAllJournalEntrySummaries("fr")) {
   const order = locale => {
-    const headings = homeSectionHeadings(locale);
-    return HOME_SECTION_ORDER.map(id => headings[id].join(" ")).join(" ; ");
+    return ["hero", "réalisations", "terrain", "prestations", "méthode", "partenaires", "journal", "questions", "contact"].join(" ; ");
   };
-  const faq = locale => HOME_LAYERS[locale].faq.map(([question, answer]) => `- ${question}\n  ${answer}`).join("\n");
+  const faq = locale => HOME_COPY[locale].faq.map(([question, answer]) => `- ${question}\n  ${answer}`).join("\n");
   const published = entries.filter(entry => !entry.noindex).sort((left, right) =>
     right.date.localeCompare(left.date) || left.title.localeCompare(right.title, "en"));
   const frenchBySlug = new Map(frenchEntries.map(entry => [entry.slug, entry]));
@@ -31,18 +30,16 @@ export function renderLlms(entries = getAllJournalEntrySummaries(), frenchEntrie
   }).join("\n");
   const content = `# Parrit.ai
 
-> Vos équipes prennent l'IA en main. Nous développons les logiciels qui leur manquent.
-> Your teams learn to use AI. We build the software they are missing.
+> Votre expertise est la matière première. Nous la mettons au travail.
+> Your expertise is the raw material. We put it to work.
 
 ## Français
 
 ### La page d'accueil
 - https://parrit.ai/fr
 - Dans l'ordre : ${order("fr")}
-- Réponses aux clients, relances, devis, comptes rendus : l'IA prépare, vos équipes relisent et décident.
-- Nous travaillons avec des ingénieurs, des studios, des consultants, des intervenants, des cabinets de conseil et des chercheurs. Pour chaque projet, nous réunissons ceux dont le métier correspond à votre besoin.
-- Vous décrivez une tâche qui prend du temps à vos équipes, ou un outil qui vous manque. Nous vous disons ce qui est réalisable. Le travail se fait ensuite avec les ingénieurs, les intervenants et les consultants dont votre projet a besoin.
-- Présence : Tourcoing et Paris. Zone d'intervention : toute la France.
+- Nous construisons des agents IA et des logiciels sur mesure à partir de votre savoir-faire.
+- Nous réunissons les personnes dont votre projet a besoin. Chacune intervient sur une partie précise du travail.
 
 ### FAQ
 ${faq("fr")}
@@ -58,7 +55,6 @@ ${articles("fr")}
 
 ### Mentions légales
 - https://parrit.ai/fr/legal
-- Siège social : Rueil-Malmaison, France.
 
 ### Contact
 - https://parrit.ai/fr#contact : réservation intégrée à la page d'accueil.
@@ -69,10 +65,8 @@ ${articles("fr")}
 ### The home page
 - https://parrit.ai/
 - In order: ${order("en")}
-- Client replies, follow-ups, quotes, meeting notes: AI prepares them, your teams review and decide.
-- We work with engineers, studios, consultants, trainers, consulting firms and researchers. For each project, we bring together those whose expertise matches your need.
-- You describe a task that takes up your teams’ time, or a tool you are missing. We tell you what is feasible. The work then continues with the engineers, trainers and consultants your project needs.
-- Presence: Tourcoing and Paris. Service area: across France.
+- We build AI agents and bespoke software from your expertise.
+- We bring together the people your project needs. Each contributes to a specific part of the work.
 
 ### FAQ
 ${faq("en")}
@@ -88,7 +82,6 @@ ${articles("en")}
 
 ### Legal notice
 - https://parrit.ai/legal
-- Registered office: Rueil-Malmaison, France.
 
 ### Contact
 - https://parrit.ai/#contact: booking on the home page.
