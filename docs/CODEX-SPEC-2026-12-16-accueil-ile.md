@@ -74,8 +74,7 @@ rose vif ou vert d'eau sur encre. Aucune couleur nouvelle, ni dégradé ni ombre
 ## 6. Photos de séance
 
 `SessionPhotos.tsx`, les trois familles d'images `formation-equipes`, `atelier-outils`, `intervention-dirigeants` de
-`public/photos/session/`, leurs styles, leurs entrées de `SOURCES.md` et leurs tests sortent du dépôt : les personnes visibles
-n'ont pas donné leur accord. Vérifier qu'aucune autre page ne les appelle.
+`public/photos/session/`, leurs styles, leurs entrées de `SOURCES.md` et leurs tests sortent du dépôt. Vérifier qu'aucune autre page ne les appelle.
 
 ## 7. Code mort
 
