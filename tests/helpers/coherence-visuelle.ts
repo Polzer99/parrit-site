@@ -5,7 +5,7 @@
 // Les valeurs attendues sont écrites ici en clair : un jeton modifié ne doit pas faire passer le test.
 
 export const COHERENCE_PAGES = [
-  { nom: "accueil", chemin: "/" },
+  // L’accueil « l’île » a sa propre échelle et son propre relevé dans accueil-ile.spec.ts.
   { nom: "offre", chemin: "/journal/themes/ai-sprints" },
   { nom: "journal", chemin: "/journal" },
   { nom: "article", chemin: "/journal/permission-layer-for-coding-agents" },
@@ -169,9 +169,9 @@ export function ecartsCoherence(releve: CoherenceReleve, page: CoherencePage, wi
   const uniques = (titres: { type: string }[]) => [...new Set(titres.map(t => t.type))];
 
   // 1. Une seule taille calculée par niveau de titre (taille / graisse / interlettrage en em).
-  //    Deux exceptions nommées dans l'audit, pas d'autre : le titre du héros de l'accueil et l'intertitre d'article.
+  //    L'accueil a quitté ce gabarit ; l'intertitre d'article reste l'unique exception ici.
   const attendu = {
-    page: page === "accueil" ? (telephone ? "38px/500/-0.01" : "46px/500/-0.01") : (telephone ? "34px/500/-0.03" : "54px/500/-0.03"),
+    page: telephone ? "34px/500/-0.03" : "54px/500/-0.03",
     section: telephone ? "32px/500/-0.03" : "40px/500/-0.03",
     intertitre: "26px/600/-0.01",
     carte: "22px/600/-0.01",
@@ -183,10 +183,8 @@ export function ecartsCoherence(releve: CoherenceReleve, page: CoherencePage, wi
   if (releve.niveaux.page.length !== 1) fautes.push(`${releve.niveaux.page.length} titre(s) de page au lieu d'un`);
 
   // 2. Le premier titre des pages intérieures tombe à 64 px sous la barre ; dans l'article, la date le précède.
-  if (page !== "accueil") {
-    const haut = page === "article" ? releve.enTeteArticleHaut : releve.premierTitreHaut;
-    if (haut === null || Math.abs(haut - releve.barreBas - 64) > 1) fautes.push(`premier contenu à ${haut === null ? "?" : haut - releve.barreBas} px sous la barre au lieu de 64`);
-  }
+  const haut = page === "article" ? releve.enTeteArticleHaut : releve.premierTitreHaut;
+  if (haut === null || Math.abs(haut - releve.barreBas - 64) > 1) fautes.push(`premier contenu à ${haut === null ? "?" : haut - releve.barreBas} px sous la barre au lieu de 64`);
 
   // 3. Titres de page et de section : bord gauche du conteneur, ou de leur colonne de grille. Écart de 1 px au plus.
   for (const titre of [...releve.niveaux.page, ...releve.niveaux.section]) {

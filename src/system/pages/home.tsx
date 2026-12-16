@@ -7,10 +7,10 @@ import { personJsonLd } from "@/system/jsonld";
 
 export async function generateMetadata(routeLocale?: Locale): Promise<Metadata> {
   const locale = routeLocale ?? await getLocale();
-  const title = locale === "fr" ? "Parrit.ai · Transformation IA et développement de logiciels pour les entreprises, Tourcoing et Paris" : "Parrit.ai · AI transformation and software development for businesses, Tourcoing and Paris";
+  const title = locale === "fr" ? "Parrit.ai · Logiciels sur mesure et agents d'IA pour les PME" : "Parrit.ai · Bespoke software and AI agents for SMEs";
   const description = locale === "fr"
-    ? "Vos équipes prennent l'IA en main. Nous développons les logiciels qui leur manquent. Tourcoing, Paris et toute la France."
-    : "Your teams learn to use AI. We build the software they are missing. Tourcoing, Paris and across France.";
+    ? "Nous construisons pour les PME des logiciels sur mesure et des agents d’IA reliés à vos outils."
+    : "We build bespoke software and AI agents for SMEs, connecting them to the tools you already use.";
   return { title: { absolute: title }, description, alternates: localizedAlternates("/", locale), openGraph: localizedOpenGraph("/", locale, title, description) };
 }
 export default async function HomePage(props: {

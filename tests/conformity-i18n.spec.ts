@@ -20,7 +20,8 @@ async function switchHeaderLanguage(
 ) {
   const label = target.toUpperCase();
   await expect(async () => {
-    const link = page.locator(".cmdbar").getByRole("link", { name: label, exact: true });
+    const home = await page.locator(".island-home").count() > 0;
+    const link = page.locator(home ? ".island-home .nav .languages" : ".cmdbar").getByRole("link", { name: label, exact: true });
     await expect(link).toBeVisible({ timeout: 1_000 });
     const destination = new URL(expectedUrl);
     // The browser-only fragment reaches href after hydration; wait for the real destination.
@@ -177,7 +178,13 @@ for (const target of ["fr", "en"] as const) {
 
 test("home language switches translate the current fragment in both directions", async ({ page, context }) => {
   await page.goto(`${BASE_URL}/fr?source=test&utm_source=mail#parcours`);
+  for (const link of await page.locator('.island-home a[hreflang="en"]').all()) {
+    await expect(link).toHaveAttribute("href", "/?source=test&utm_source=mail#path");
+  }
   await switchHeaderLanguage(page, context, "en", `${BASE_URL}/?source=test&utm_source=mail#path`);
+  for (const link of await page.locator('.island-home a[hreflang="fr"]').all()) {
+    await expect(link).toHaveAttribute("href", "/fr?source=test&utm_source=mail#parcours");
+  }
   await switchHeaderLanguage(page, context, "fr", `${BASE_URL}/fr?source=test&utm_source=mail#parcours`);
 });
 

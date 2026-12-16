@@ -7,22 +7,24 @@ import { CAL_LINK_COMMISSION, CAL_LINK_COMMISSION_EN, isPlaceholder } from "../.
 import type { Locale } from "@/system/locale";
 import type { BookingParameters } from "@/system/booking";
 
+type CalendarTheme = "dark" | "light";
 type ParritCalInlineProps = {
   calLink?: string;
   preview?: boolean;
   locale?: Locale;
   bookingParams?: BookingParameters;
+  theme?: CalendarTheme;
 };
 
 /** Options d'affichage passées à Cal.com. Fonction pure, pour qu'un test les lise sans navigateur. */
-export function calUiOptions(tokenValue: (variable: string) => string) {
+export function calUiOptions(tokenValue: (variable: string) => string, theme: CalendarTheme = "dark") {
   return {
-    theme: "dark" as const,
+    theme,
     // Décision de Paul du 21/11/2026 : le rendez-vous ne porte le nom de personne. Le panneau de Cal.com
     // (photo et nom de l'hôte, titre et description de l'événement) est masqué ; la page dit déjà la durée.
     hideEventTypeDetails: true,
     layout: "month_view" as const,
-    styles: { align: "left" as const, branding: { brandColor: tokenValue("var(--accent-on-dark)") } },
+    styles: { align: "left" as const, branding: { brandColor: tokenValue(theme === "light" ? "var(--accent-strong)" : "var(--accent-on-dark)") } },
     cssVarsPerTheme: {
       dark: {
         "cal-brand": tokenValue("var(--accent-on-dark)"),
@@ -36,7 +38,18 @@ export function calUiOptions(tokenValue: (variable: string) => string) {
         "cal-text-muted": tokenValue("var(--g4-d)"),
         "cal-border": tokenValue("var(--rule-d)"),
       },
-      light: { "cal-brand": tokenValue("var(--accent-strong)") },
+      light: {
+        "cal-brand": tokenValue("var(--accent-strong)"),
+        "cal-bg": tokenValue("var(--paper)"),
+        "cal-bg-emphasis": tokenValue("var(--paper2)"),
+        "cal-bg-subtle": tokenValue("var(--accent-surface)"),
+        "cal-bg-muted": tokenValue("var(--accent-soft)"),
+        "cal-text": tokenValue("var(--ink)"),
+        "cal-text-emphasis": tokenValue("var(--ink)"),
+        "cal-text-subtle": tokenValue("var(--g2)"),
+        "cal-text-muted": tokenValue("var(--g3)"),
+        "cal-border": tokenValue("var(--rule-l)"),
+      },
     },
   };
 }
@@ -46,6 +59,7 @@ export function ParritCalInline({
   preview = false,
   locale = "en",
   bookingParams,
+  theme = "dark",
 }: ParritCalInlineProps) {
   const resolvedCalLink = calLink ?? (locale === "fr" ? CAL_LINK_COMMISSION : CAL_LINK_COMMISSION_EN);
   const copy = locale === "fr" ? { loading: "Chargement des créneaux…" } : { loading: "Loading available times…" };
@@ -91,11 +105,11 @@ export function ParritCalInline({
       // Resolve the canonical vars before passing colors through the embed API.
       const styles = getComputedStyle(stageRef.current ?? document.documentElement);
       const tokenValue = (variable: string) => styles.getPropertyValue(variable.slice(4, -1)).trim();
-      cal("ui", calUiOptions(tokenValue));
+      cal("ui", calUiOptions(tokenValue, theme));
     }
 
     void configureCalendar();
-  }, [placeholder, preview, mount]);
+  }, [placeholder, preview, mount, theme]);
 
   if (placeholder) {
     return (
@@ -123,7 +137,7 @@ export function ParritCalInline({
                 namespace="commission"
                 calLink={resolvedCalLink}
                 className="cal-embed"
-                config={{ ...bookingParams, layout: "month_view", theme: "dark" }}
+                config={{ ...bookingParams, layout: "month_view", theme }}
               />
             ) : null}
           </div>

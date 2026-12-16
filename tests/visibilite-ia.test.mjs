@@ -39,13 +39,11 @@ for (const locale of ["fr", "en"]) test(`Organization distinguishes presence fro
   assert.deepEqual(org.sameAs, []);
 });
 
-test("llms publishes both locations and retains the registered office in both languages", () => {
+test("llms retains the registered office without advertising the former locations", () => {
   const content = readFileSync("public/llms.txt", "utf8");
-  assert.ok(content.includes("Présence : Tourcoing et Paris. Zone d'intervention : toute la France."));
-  assert.ok(content.includes("Presence: Tourcoing and Paris. Service area: across France."));
   assert.ok(content.includes("Siège social : Rueil-Malmaison, France."));
   assert.ok(content.includes("Registered office: Rueil-Malmaison, France."));
-  assert.doesNotMatch(content, /Lille/);
+  assert.doesNotMatch(content, /Tourcoing|Paris|Lille/);
 });
 
 for (const locale of ["fr", "en"]) for (const theme of themes) {

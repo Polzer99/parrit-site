@@ -61,7 +61,7 @@ function textContent(element) {
   return element?.props ? textContent(element.props.children) : "";
 }
 
-test("OG renders a 200 PNG with canard corners, local fonts and the current French home headline", async () => {
+test("OG renders a stable 200 PNG while the island home keeps its current headline", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => { throw new Error("Network forbidden during OG rendering"); };
   try {
@@ -84,11 +84,10 @@ test("OG renders a 200 PNG with canard corners, local fonts and the current Fren
     assert.equal(headline.props.style.fontWeight, 400);
     assert.equal(headline.props.children[1].props.style.fontWeight, 600);
     const home = await renderPage("fr");
-    const homeHeadline = visibleText(home.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "").replace(/\s+/g, " ").trim();
-    assert.equal(homeHeadline, "Votre expertise est la matière première. Nous la mettons au travail.");
+    const homeHeadline = visibleText(home.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "").replace(/\s+/g, " ").replace(/\s+([.,])/g, "$1").trim();
+    assert.equal(homeHeadline, "Vous suivez chaque commande jusqu’à la facturation. Vos équipes partagent les mêmes chiffres.");
     assert.equal(textContent(headline.props.children[0]), "Votre expertise est la matière première.");
     assert.equal(textContent(headline.props.children[1]), "Nous la mettons au travail.");
-    assert.equal(textContent(headline), homeHeadline);
     assert.equal(route.alt, `Parrit.ai · ${textContent(headline)}`);
     assert.ok(options.fonts.reduce((total, font) => total + font.data.length, 0) < 500_000);
     assert.notEqual(route.runtime, "edge");

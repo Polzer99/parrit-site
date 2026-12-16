@@ -71,18 +71,15 @@ for (const locale of ["fr", "en"]) test(`Journal summaries derive reading time f
 });
 
 for (const locale of ["fr", "en"]) {
-  test(`SSR one booking action and steps without actions (${locale})`, async () => {
+  test(`SSR publishes the four island booking actions and five path steps (${locale})`, async () => {
     const html = await renderPage(locale);
     const home = locale === "fr" ? "/fr" : "/";
-    const hero = html.match(/<section class="hero"[^>]*>([\s\S]*?)<\/section>/)[1];
-    const links = [...hero.matchAll(/<a class="([^\"]+)" href="([^\"]+)">/g)];
-    // Décision de Paul du 08/11/2026, nuit : one hero action, none in steps.
-    assert.equal(links.length, 1);
-    assert.match(links[0][1], /\bexec\b/);
-    assert.equal(links[0][2], `${home}?source=accueil-rendez-vous#contact`);
-    const steps = [...html.matchAll(/<div class="step">([\s\S]*?)<\/div>/g)];
-    assert.equal(steps.length, 3);
-    for (const [, step] of steps) assert.doesNotMatch(step, /<a\b|<button\b/);
+    const links = [...html.matchAll(/<a[^>]+href="([^"]*source=(?:rdv-|accueil-)[^"]+)"/g)]
+      .map(([, href]) => new URL(href.replaceAll("&amp;", "&"), "https://example.invalid"));
+    assert.deepEqual(links.map(url => url.searchParams.get("source")), ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"]);
+    for (const url of links) { assert.equal(url.pathname, home); assert.equal(url.hash, "#contact"); }
+    const path = html.match(/<section id="chemin"[\s\S]*?<\/section>/)?.[0] ?? "";
+    assert.equal((path.match(/<li style=/g) ?? []).length, 5);
     const { QuickCapture } = loader(locale)("src/system/components/QuickCapture.tsx");
     const form = renderToStaticMarkup(createElement(QuickCapture, { locale, variant: "contact" }));
     const note = form.match(/<button[^>]+>[\s\S]*?<\/button><\/div><p class="contact-expectation">([^<]+)<\/p>/);
@@ -156,8 +153,8 @@ for (const locale of ["fr", "en"]) test(`incoming UTM survive in SSR links and m
   const html = renderToStaticMarkup(await page.default({ searchParams: Promise.resolve({ utm_campaign: "campaign & test", utm_custom: "custom", source: "old" }) }));
   const intents = [...html.matchAll(/href="([^"]*source=(?:rdv-|accueil-)[^"]+)"/g)];
   // 21/11/2026 au soir : le calculateur et son bouton sont supprimés ; nuit : le bouton du contact laisse la place à celui du parcours.
-  assert.equal(intents.length, 2);
-  assert.deepEqual(intents.map(([, href]) => new URL(href.replaceAll("&amp;", "&"), "https://example.invalid").searchParams.get("source")), ["accueil-rendez-vous", "rdv-parcours"]);
+  assert.equal(intents.length, 4);
+  assert.deepEqual(intents.map(([, href]) => new URL(href.replaceAll("&amp;", "&"), "https://example.invalid").searchParams.get("source")), ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"]);
   for (const [, href] of intents) {
     const url = new URL(href.replaceAll("&amp;", "&"), "https://example.invalid");
     assert.equal(url.pathname, home);

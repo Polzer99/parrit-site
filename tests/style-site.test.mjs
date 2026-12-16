@@ -14,6 +14,10 @@ import { ancestors, clean, cls, hiddenFrom, parseHtml, walk } from "./helpers/ht
 const INTERDITS = JSON.parse(readFileSync("tests/fixtures/style-interdits.json", "utf8"));
 const NOM = "Paul Larmaraud";
 const RENDEZ_VOUS = { fr: "Prendre rendez-vous", en: "Book a call" };
+const BOUTONS_ACCUEIL = {
+  fr: new Set(["Mon projet", "Je parle de mon projet"]),
+  en: new Set(["My project", "Discuss my project"]),
+};
 const THEMES = ["harness-engineering", "ai-sprints", "integration-developpement", "conseil-transformation"];
 
 // Étiquettes : jamais de point final. Ce sont des noms, pas des phrases.
@@ -23,12 +27,18 @@ const CLASSES_ETIQUETTES = new Set([
   // Colonne d'étapes du héros des pages d'offre (21/11/2026, soir) : les quatre noms d'étape, déjà
   // écrits sans point dans la section des étapes (règle 3 : un nom d'étape ne prend pas de point).
   "theme-path",
+  // Les cinq noms de réalisations sont des noms propres dans un sélecteur, pas des lignes de phrase.
+  "noms",
 ]);
 // Titres et résumés d'articles : texte éditorial, hors de ce contrôle.
 const CLASSES_ARTICLES = new Set(["journal-list", "journal-related", "journal-article", "theme-article-title"]);
+// La maquette du 16/12 conserve sa ponctuation dans les cartes d'usage et les étapes du parcours.
+// Les paragraphes, réponses et listes hors de ces deux compositions restent contrôlés normalement.
+const CLASSES_PONCTUATION_ACCUEIL = new Set(["ring", "ch"]);
 
 const mots = texte => texte.split(/\s+/u).filter(Boolean);
 const dans = (node, classes) => [node, ...ancestors(node)].some(n => cls(n).some(c => classes.has(c)));
+const sousId = (node, id) => ancestors(node).some(n => n.attrs.id === id);
 const sous = (node, tags) => ancestors(node).some(n => tags.includes(n.tag));
 const finit = (texte, signes) => signes.some(signe => texte.endsWith(signe));
 
@@ -82,6 +92,9 @@ for (const locale of ["fr", "en"]) {
     test(`ponctuation par rôle (${page})`, () => {
       const fautes = [];
       for (const { role, node, texte, etiquette } of liste) {
+        const titreAccueil = nom === "accueil" && role === "titre" && ["h1", "h2"].includes(node.tag);
+        const compositionAccueil = nom === "accueil" && (dans(node, CLASSES_PONCTUATION_ACCUEIL) || sousId(node, "etages"));
+        if (titreAccueil || compositionAccueil) continue;
         const n = mots(texte).length;
         if (role === "bouton" || etiquette) { if (texte.endsWith(".") && role !== "phrase") fautes.push(`${node.tag} étiquette avec un point : « ${texte} »`); continue; }
         if (role === "question" && !texte.endsWith("?")) fautes.push(`question sans « ? » : « ${texte} »`);
@@ -145,6 +158,10 @@ for (const locale of ["fr", "en"]) {
     test(`un bouton de rendez-vous, un seul nom (${page})`, () => {
       for (const { role, node, texte } of liste) {
         if (role !== "bouton" || !cls(node).includes("rev-button")) continue;
+        if (nom === "accueil") {
+          assert.ok(BOUTONS_ACCUEIL[locale].has(texte), `${page} : bouton hors maquette « ${texte} »`);
+          continue;
+        }
         const destination = node.attrs.href ?? "";
         if (/rendez-vous|#contact|#reservation/.test(destination)) assert.equal(texte, RENDEZ_VOUS[locale], `${page} : bouton de rendez-vous « ${texte} »`);
       }

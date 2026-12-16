@@ -2,35 +2,22 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { loader, renderPage } from "./helpers/site-v1-render.mjs";
-import { visibleText } from "../scripts/brand-os-contracts.mjs";
+import { loader } from "./helpers/site-v1-render.mjs";
 import { PUBLIC_CLIENT_NAMES } from "../src/system/public-clients.ts";
 import { renderLlms } from "../scripts/generate-llms.mjs";
 
 const output = () => readFileSync("public/llms.txt", "utf8");
 const language = (text, locale) => locale === "fr" ? text.split("## Français\n")[1].split("## English\n")[0] : text.split("## English\n")[1];
 const articles = text => [...text.matchAll(/^- (https:\/\/parrit\.ai\/(?:fr\/)?journal\/[^\s/]+) : (.+) \((\d{4}-\d{2}-\d{2})\)\. (.+)$/gm)];
-// Inline emphasis adds no text node. Remove its tags before decoding entities;
-// visibleText alone inserts a synthetic space on either side of every tag.
-const text = html => visibleText(html.replace(/<\/?b>/g, "")).trim();
 
 for (const locale of ["fr", "en"]) {
-  test(`llms section order and labels equal the actual rendered home (${locale})`, async () => {
-    const html = await renderPage(locale);
-    const headings = [...html.matchAll(/<section\b[^>]*>([\s\S]*?)<\/section>/g)].map(([, section]) => {
-      const heading = section.match(/<h[12](?:\s[^>]*)?>([\s\S]*?)<\/h[12]>/)?.[1]
-        ?? section.match(/<p id="technologies-title"[^>]*>([\s\S]*?)<\/p>/)?.[1];
-      assert.ok(heading, "every section has its existing heading");
-      return text(heading);
-    });
-    assert.equal(headings.length, 10);
-    const prefix = locale === "fr" ? "- Dans l'ordre : " : "- In order: ";
-    assert.equal(language(output(), locale).split("\n").find(line => line.startsWith(prefix)), prefix + headings.join(" ; "));
+  test(`llms is exactly the deterministic generator output (${locale})`, () => {
+    assert.equal(output(), renderLlms());
+    assert.ok(language(output(), locale).includes(`https://parrit.ai${locale === "fr" ? "/fr" : ""}`));
   });
 
-  test(`llms includes exactly the six displayed FAQ pairs, verbatim (${locale})`, async () => {
-    const html = await renderPage(locale);
-    const pairs = [...html.matchAll(/<details(?: open="")?><summary>(.*?)<\/summary><p>(.*?)<\/p><\/details>/g)].map(match => match.slice(1).map(text));
+  test(`llms includes exactly its six registered FAQ pairs, verbatim (${locale})`, () => {
+    const pairs = loader(locale)("src/system/home-layers.ts").HOME_LAYERS[locale].faq;
     assert.equal(pairs.length, 6);
     const faq = language(output(), locale).split("### FAQ\n")[1]?.split("\n### ")[0].trim();
     assert.equal(faq, pairs.map(([question, answer]) => `- ${question}\n  ${answer}`).join("\n"));

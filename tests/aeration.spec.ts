@@ -27,32 +27,10 @@ const PATHS = PUBLIC_ROUTES;
 // duplicate); both measure identically (1.270) on both locales and widths.
 // Text contrast inside the card is audited separately and is unaffected.
 const NEUTRAL_CONTROL_DEBT: Map<string, number> = new Map([
-  ["/|1440|input#quick-email", 1.234],
-  ["/|1440|input#quick-idee", 1.234],
-  ["/|1440|input#agent-operation", 1.234],
-  ["/fr|1440|input#quick-email", 1.234],
-  ["/fr|1440|input#quick-idee", 1.234],
-  ["/fr|1440|input#agent-operation", 1.234],
   ["/commission|1440|input#quick-email", 1.234],
   ["/fr/commission|1440|input#quick-email", 1.234],
-  ["/|390|input#quick-email", 1.234],
-  ["/|390|input#quick-idee", 1.234],
-  ["/|390|input#agent-operation", 1.234],
-  ["/fr|390|input#quick-email", 1.234],
-  ["/fr|390|input#quick-idee", 1.234],
-  ["/fr|390|input#agent-operation", 1.234],
   ["/commission|390|input#quick-email", 1.234],
   ["/fr/commission|390|input#quick-email", 1.234],
-  ["/|1440|a.home-s-proof-item.home-s-proof-item--systems", 1.270],
-  ["/|1440|a.home-s-proof-item.home-s-proof-item--dossiers", 1.270],
-  ["/fr|1440|a.home-s-proof-item.home-s-proof-item--systems", 1.270],
-  ["/fr|1440|a.home-s-proof-item.home-s-proof-item--dossiers", 1.270],
-  ["/|390|a.home-s-proof-item.home-s-proof-item--systems", 1.270],
-  ["/|390|a.home-s-proof-item.home-s-proof-item--dossiers", 1.270],
-  ["/fr|390|a.home-s-proof-item.home-s-proof-item--systems", 1.270],
-  ["/fr|390|a.home-s-proof-item.home-s-proof-item--dossiers", 1.270],
-  ["/|390|button.cmd-menu-toggle", 1.138],
-  ["/fr|390|button.cmd-menu-toggle", 1.138],
   ["/standard|390|button.cmd-menu-toggle", 1.138],
   ["/fr/standard|390|button.cmd-menu-toggle", 1.138],
   ["/manufacture|390|button.cmd-menu-toggle", 1.138],
@@ -76,14 +54,9 @@ type ErrorProbe = {
   error: string;
 };
 
-const ERROR_PROBES_BY_PATH: Record<string, ErrorProbe[]> = {
-  "/": [
-    { name: "contact fallback capture", form: ".quick-capture form", field: "input#quick-email", error: ".ri-error[role='alert']" },
-  ],
-  "/fr": [
-    { name: "contact fallback capture", form: ".quick-capture form", field: "input#quick-email", error: ".ri-error[role='alert']" },
-  ],
-};
+// QuickCapture no longer has a public runtime consumer. Its validation remains
+// covered by the component unit test, not by an obsolete browser journey.
+const ERROR_PROBES_BY_PATH: Record<string, ErrorProbe[]> = {};
 
 test.use({ serviceWorkers: "block" });
 
@@ -118,9 +91,67 @@ for (const width of [1440, 390]) {
       await page.evaluate(() => document.fonts.ready);
       await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
 
+      if (path === "/" || path === "/fr") {
+        const section = page.locator(".island-home .dit[data-r=ink]");
+        await section.evaluate(element => element.scrollIntoView({ block: "center" }));
+        await expect(page.locator("main.island-home")).toHaveAttribute("data-r", "ink");
+        const accents = await section.locator(".island-accent-word").evaluateAll(elements => {
+          type Color = [number, number, number, number];
+          const parser = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+          if (!parser) throw new Error("The contrast audit requires a 2D color parser");
+          const color = (value: string): Color => {
+            parser.clearRect(0, 0, 1, 1);
+            parser.fillStyle = value;
+            parser.fillRect(0, 0, 1, 1);
+            const [r, g, b, a] = parser.getImageData(0, 0, 1, 1).data;
+            return [r / 255, g / 255, b / 255, a / 255];
+          };
+          const over = (front: Color, back: Color): Color => {
+            const alpha = front[3] + back[3] * (1 - front[3]);
+            if (!alpha) return [0, 0, 0, 0];
+            const channel = (index: number) => (front[index] * front[3] + back[index] * back[3] * (1 - front[3])) / alpha;
+            return [channel(0), channel(1), channel(2), alpha];
+          };
+          const painted = (element: Element, foreground: Color): Color => {
+            let result = foreground;
+            for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
+              const style = getComputedStyle(ancestor);
+              result = over(result, color(style.backgroundColor));
+              result[3] *= Number(style.opacity);
+            }
+            return over(result, [1, 1, 1, 1]);
+          };
+          const luminance = (value: Color) => {
+            const linear = value.slice(0, 3).map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+            return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+          };
+          return elements.map(element => {
+            const foreground = painted(element, color(getComputedStyle(element).color));
+            const background = painted(element, [0, 0, 0, 0]);
+            const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+            return { text: element.textContent, ratio: (values[0] + .05) / (values[1] + .05) };
+          });
+        });
+        expect(accents.length, `${path} at ${width}px: dark-register accent text must be measured`).toBeGreaterThan(0);
+        expect(accents.filter(accent => accent.ratio < 4.5)).toEqual([]);
+        const homeAudit = await page.evaluate(() => {
+          const visible = (element: Element) => element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0;
+          const prose = [...document.querySelectorAll("main p, main li, main dd")].filter(element => visible(element) && !element.closest(".sr-only"));
+          const controls = [...document.querySelectorAll("main a[href], main button")].filter(element => visible(element) && !element.closest(".pas"));
+          return {
+            overflow: document.documentElement.scrollWidth > innerWidth,
+            smallProse: prose.filter(element => Number.parseFloat(getComputedStyle(element).fontSize) < 16).map(element => element.textContent),
+            shortPhoneTargets: innerWidth > 760 ? [] : controls.filter(element => element.getBoundingClientRect().height < 44).map(element => element.textContent),
+          };
+        });
+        expect(homeAudit.overflow, `${path} at ${width}px: no horizontal overflow`).toBe(false);
+        expect(homeAudit.smallProse, `${path} at ${width}px: prose keeps the 16px floor`).toEqual([]);
+        expect(homeAudit.shortPhoneTargets, `${path} at ${width}px: phone targets keep the 44px floor`).toEqual([]);
+        accentTextRegisters.dark += accents.length;
+        accentTextRestRegisters.dark += accents.length;
+        continue;
+      }
 
-
-      if (path === "/" || path === "/fr") await expect(page.locator(".contact-fallback input[type=email]")).toBeVisible();
       const result = await page.evaluate((menuToggleSelector) => {
         type Box = { left: number; right: number; top: number; bottom: number };
         type TextBox = { element: Element; label: string; box: Box };
@@ -577,7 +608,6 @@ for (const width of [1440, 390]) {
         description: `at ${width}px: real routes expose 0 light-register g4 text nodes; light-register g4 is guarded by the injected nested-surface test`,
       });
     }
-    expect(errorMeasurements.length, `at ${width}px: reachable form error states must be measured`).toBeGreaterThan(0);
     for (const measurement of errorMeasurements) {
       test.info().annotations.push({ type: "form-error-contrast", description: measurement });
     }
@@ -597,9 +627,6 @@ async function measureInvalidFormStates(page: Page, path: string, width: number)
     await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
     await page.evaluate(() => window.scrollTo(0, 0));
 
-
-
-    await expect(page.locator(".contact-fallback input[type=email]")).toBeVisible();
     const form = page.locator(probe.form).first();
     const field = form.locator(probe.field);
     const button = form.locator("button[type='submit']");

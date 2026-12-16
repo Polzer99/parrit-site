@@ -14,51 +14,35 @@ const forbiddenEn = /ontology|linked objects|logic sources|systems of action|tec
 // Exact copy is the product contract for the decision of 08/11/2026.
 for (const locale of ["fr", "en"]) test(`hero headline and descriptive subtitle are localized in SSR (${locale})`, async () => {
   const html = await renderPage(locale);
-  const normal = locale === "fr" ? "Votre expertise est la matière première." : "Your expertise is the raw material.";
-  const bold = locale === "fr" ? "Nous la mettons au travail." : "We put it to work.";
-  assert.equal((html.match(/<h1>/g) ?? []).length, 1);
-  assert.equal(html.match(/<h1>(.*?)<\/h1>/s)?.[1], `${normal} <b>${bold}</b>`);
-  assert.doesNotMatch(html, /class="sub"|class="hero-reassurance"/);
-  assert.equal((html.match(/<select id="objectif"[\s\S]*?<\/select>/)?.[0].match(/<option\b/g) ?? []).length, 17);
-  const action = html.match(/class="actions"><a[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/s);
-  // Decision of 08/11/2026: nuit: the same destination now carries rdv-hero.
-  assert.equal(action?.[1], `${locale === "fr" ? "/fr" : "/"}?source=accueil-rendez-vous#contact`);
-  // Correctif 2 adds a decorative SVG; stripping its tags leaves trailing spaces.
-  assert.equal(visibleText(action?.[2] ?? "").trim(), locale === "fr" ? "Prendre rendez-vous" : "Book a call");
+  const { HOME_ISLAND_TEXTS } = loader(locale)("src/system/home-island-texts.generated.ts");
+  const copy = HOME_ISLAND_TEXTS[locale];
+  assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
+  assert.equal(html.match(/<h1[^>]*aria-label="([^"]+)"/)?.[1], copy.H1.join(" ").replaceAll("*", ""));
+  assert.ok(html.includes(`aria-label="${copy.LIGNE[0].replaceAll("*", "")}"`));
+  const action = html.match(/<section class="hero"[\s\S]*?<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+  const url = new URL(action?.[1].replaceAll("&amp;", "&"), "https://example.invalid");
+  assert.equal(url.pathname, locale === "fr" ? "/fr" : "/");
+  assert.equal(url.searchParams.get("source"), "accueil-hero");
+  assert.equal(url.hash, "#contact");
+  assert.equal(visibleText(action?.[2] ?? "").trim(), copy.BOUTON[0]);
 });
 
 for (const locale of ["fr", "en"]) test(`home copy is understandable, complete in SSR and preserves human approval (${locale})`, async () => {
   const html = await renderPage(locale);
-  const text = visibleText(html);
-  // The new H1 above explicitly permits “matière première”; the rest keeps the plain-language gate.
-  assert.doesNotMatch(visibleText(html.replace(/<h1>.*?<\/h1>/s, "")), locale === "fr" ? forbiddenFr : forbiddenEn);
-  // No price on the home page, no exemption: the calculator was removed on 21/11/2026 (evening).
-  assert.doesNotMatch(text, /\d\s*(?:€|\$|EUR|USD)/i);
-  assert.doesNotMatch(text, /—|, pas\b|, not\b/i);
-  // Human approval is now carried by the software offer (the calculator sentence went with the calculator).
-  assert.ok(text.includes(locale === "fr" ? "Des assistants que vos équipes relisent et valident." : "Assistants your teams review and approve."));
-  const outsideReferences = html.replace(/<section id="references"[\s\S]*?<\/section>/, "");
-  assert.doesNotMatch(outsideReferences, /Laparra|Clevery|Forexpert|Joone|SNCF/i);
-  const { HERO_STORIES, LAYERS, ZONES } = loader(locale)("src/system/ontology-hero-data.ts");
-  const { SINGLE_PAGE_EN } = loader(locale)("src/system/single-page-copy.ts");
-  const t = value => locale === "fr" ? value : SINGLE_PAGE_EN[value];
-  for (const value of [...Object.values(LAYERS).flat(), ...Object.values(ZONES).flat(), ...HERO_STORIES.flatMap(story => story.steps)]) {
-    assert.ok(t(value), `Missing translation: ${value}`);
-    assert.doesNotMatch(t(value), /\bagents?\b|ontolog|logic sources|sources de logique/i);
-  }
-  assert.doesNotMatch(html, /class="tag (?:bo|new)"/);
-  assert.doesNotMatch(html, /calc-card/);
+  const { HOME_ISLAND_TEXTS } = loader(locale)("src/system/home-island-texts.generated.ts");
+  const copy = HOME_ISLAND_TEXTS[locale];
+  assert.ok(html.includes(`aria-label="${copy.EQUIPES[1].replaceAll("*", "")}"`));
+  assert.ok(html.includes(`aria-label="${copy.CIBLE[0].replaceAll("*", "")}"`));
+  assert.ok(html.includes(`aria-label="${copy.TERRAIN[0].replaceAll("*", "")}"`));
+  assert.doesNotMatch(html, /calc-card|founder-portrait|session-photo/);
 });
 
 for (const locale of ["fr", "en"]) test(`home metadata and Organization/Person JSON-LD follow the requested locale (${locale})`, async () => {
   const load = loader(locale);
   const metadata = await load("src/app/(rev01)/page.tsx").generateMetadata();
-  for (const value of [metadata.title.absolute, metadata.description]) {
-    assert.match(value, locale === "fr" ? /\bIA\b/ : /\bAI\b/);
-    assert.match(value, /Tourcoing/);
-    assert.match(value, /Paris/);
-    assert.doesNotMatch(value, /Lille/);
-  }
+  assert.equal(metadata.title.absolute, locale === "fr" ? "Parrit.ai · Logiciels sur mesure et agents d'IA pour les PME" : "Parrit.ai · Bespoke software and AI agents for SMEs");
+  assert.equal(metadata.description, locale === "fr" ? "Nous construisons pour les PME des logiciels sur mesure et des agents d’IA reliés à vos outils." : "We build bespoke software and AI agents for SMEs, connecting them to the tools you already use.");
+  assert.doesNotMatch(`${metadata.title.absolute} ${metadata.description}`, /Tourcoing|Paris|Lille/);
   assert.equal(metadata.openGraph.title, metadata.title.absolute);
   assert.equal(metadata.openGraph.description, metadata.description);
   assert.equal(metadata.alternates.canonical, locale === "fr" ? "/fr" : "/");

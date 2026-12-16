@@ -5,11 +5,12 @@ import { avecSource } from "@/lib/registry/cta";
 import { localizedPath, type Locale } from "@/system/locale";
 
 /** Décision de Paul du 08/11/2026, nuit : one action, attributed by placement. */
-export function AppointmentLink({ locale, placement, query = "", children, primary = true, source: goalSource }: {
+export function AppointmentLink({ locale, placement, query = "", children, primary = true, source: goalSource, label }: {
   locale: Locale;
-  placement: "nav" | "hero" | "parcours";
+  placement: "nav" | "hero" | "parcours" | "fin";
   query?: string;
-  source?: `accueil-${string}`;
+  source?: string;
+  label?: string;
   children?: ReactNode;
   primary?: boolean;
 }) {
@@ -27,5 +28,5 @@ export function AppointmentLink({ locale, placement, query = "", children, prima
     contact.focus({ preventScroll: true });
   };
   // Grande taille au héros (audit 3.6), taille normale au parcours ; la barre reste un bouton secondaire.
-  return <a className={`btn rev-button ${primary ? (placement === "parcours" ? "exec" : "exec large") : "ghost"}`} href={href} onClick={navigate}>{locale === "fr" ? "Prendre rendez-vous" : "Book a call"}{children}</a>;
+  return <a className={`btn rev-button ${primary ? (placement === "parcours" ? "exec" : "exec large") : "ghost"}`} href={href} onClick={navigate}>{label ?? (locale === "fr" ? "Prendre rendez-vous" : "Book a call")}{children}</a>;
 }

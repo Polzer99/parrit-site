@@ -1,0 +1,85 @@
+H1: Vous suivez *chaque commande* jusqu’à la facturation. | Vos équipes partagent *les mêmes chiffres*.
+LIGNE: Nous construisons pour les PME des *logiciels sur mesure* et des agents d’IA reliés à vos outils.
+ETAGES: Comment vos logiciels utilisent vos données
+ETAGE1: Informations et règles | Nous mettons en ordre vos données et vos documents avec les équipes qui connaissent vos règles de travail.
+ETAGE2: Logiciels reliés | Vos logiciels échangent les informations sur les clients, les commandes et les stocks selon les droits d’accès de chacun.
+ETAGE3: Agents et écrans | Sur leurs écrans, vos équipes retrouvent les réponses et les relances que les agents leur proposent.
+CIBLE: Nous adaptons *vos logiciels* au travail de vos équipes dans les PME de 10 à 90 millions d’euros de chiffre d’affaires.
+TERRAIN: Nous travaillons dans *vos locaux*, avec vos équipes, sur les outils et les documents qu’elles utilisent chaque jour.
+NOTE: Ces exemples sont fictifs et décrivent une PME de négoce et de fabrication de 40 personnes.
+USAGE1: retrouver une information | La réponse indique dans quel document vous pouvez la vérifier.
+USAGE2: relancer les devis sans réponse | Pour chaque devis sans réponse, un message de relance vous attend.
+USAGE3: trier mes courriels | Vous retrouvez chaque courriel dans le dossier qui lui correspond.
+USAGE4: saisir les commandes reçues | Les commandes reçues par courriel sont prêtes à saisir.
+USAGE5: préparer un compte rendu | Vous retrouvez les décisions prises en réunion et les actions prévues.
+USAGE6: répondre aux clients | Chaque demande s’accompagne d’une réponse que vous pouvez relire avant l’envoi.
+USAGE7: qualifier un prospect | Vous voyez dans quelle catégorie vos règles classent le prospect.
+USAGE8: rapprocher les factures | Vous retrouvez ensemble les factures à comparer.
+USAGE9: surveiller le stock | Vous voyez quels articles nécessitent une vérification du stock.
+USAGE10: préparer les livraisons | Vous disposez de toutes les informations utiles pour chaque livraison.
+CLIENTS: Les outils et programmes réalisés pour nos clients
+LAPARRA: Pour Laparra, grossiste en fruits et légumes, nous avons construit un outil de pilotage qui intègre des agents d’IA.
+CLEVERY: Nous avons développé un agent d’IA pour le cabinet Clevery Avocats.
+FOREXPERT: Nous avons conçu pour Forexpert un agent d’IA consacré à la prospection.
+JOONE: Nous avons accompagné les équipes de Joone, marque de soins pour bébé, dans leur prise en main de l’IA.
+SNCF: Nous avons réalisé avec Arkel un programme pour la SNCF.
+CHEMIN: Du premier échange à la mise en service de *vos outils*
+ETAPE1: Premier échange | 15 minutes | Vous décrivez une tâche du quotidien | Nous précisons ensemble ce qui bloque | Chaque étape a son propre devis
+ETAPE2: Audit | Dans vos locaux | Nous examinons données, logiciels, règles et tâches | Nous estimons le gain possible par idée | Nous indiquons quelles idées abandonner
+ETAPE3: Agents | Selon vos besoins | Nous les relions à vos outils | Ils rédigent les réponses et les relances | Vos équipes les relisent avant envoi
+ETAPE4: Logiciel | En parallèle | Nous le développons si nécessaire | Il relie vos logiciels existants | Vos équipes y retrouvent les informations utiles
+ETAPE5: Gestion complète | Pour certaines entreprises | Un seul logiciel réunit vos activités | Vous suivez vos achats et votre stock | Vous gérez vos ventes et votre facturation
+EQUIPES: *Vos équipes* décident de chaque envoi | Les agents rédigent les messages. *Une personne* relit et valide chacun d’eux avant l’envoi.
+PRESSE: Parrit.ai dans la presse
+RDV: Parlez-nous de *vos outils*
+QUESTIONS: Vos questions sur nos logiciels
+ILE0: Du premier appel à l’outil en service | Nous testons l’outil avec vos équipes avant sa mise en service.
+ILE1: Rencontre | Vous nous montrez où vos équipes rencontrent une difficulté dans leur travail.
+ILE2: Audit | Nous estimons avec vous ce que chaque idée pourrait vous faire gagner.
+ILE3: Fondations | Nous mettons en ordre vos documents, vos données et vos règles de travail.
+ILE4: Agents | Vos équipes retrouvent leurs relances et leurs comptes rendus prêts à relire.
+ILE5: Logiciel | Chacun consulte les commandes et les stocks selon ses droits d’accès.
+ILE6: Adoption | Nous guidons vos équipes dans la prise en main de leurs nouveaux outils.
+ILOT_ENTREPRISE: Vous nous montrez comment vos équipes travaillent avec leurs outils actuels.
+ILOT_DOCUMENTS: Chaque réponse indique dans quel document vous pouvez vérifier l’information.
+ILOT_COURRIELS: Votre équipe reçoit les courriels triés et les réponses prêtes à relire.
+ILOT_REUNIONS: À partir de vos échanges, l’outil rédige le compte rendu de la réunion.
+ILOT_DEVIS: Avant de relancer un client, votre commercial relit et valide le courriel proposé.
+ILOT_COMMANDES: Le logiciel prépare la saisie des commandes de vos clients.
+ILOT_STOCKS: En consultant une commande, vous voyez les stocks des articles concernés.
+ILOT_ACHATS: Selon ses droits d’accès, chacun retrouve les achats liés aux commandes.
+ILOT_FACTURES: L’outil rapproche chaque facture des achats qui lui correspondent.
+NOM_ENTREPRISE: Votre entreprise
+NOM_DOCUMENTS: Documents
+NOM_COURRIELS: Courriels
+NOM_REUNIONS: Réunions
+NOM_DEVIS: Devis
+NOM_COMMANDES: Commandes
+NOM_STOCKS: Stocks
+NOM_ACHATS: Achats
+NOM_FACTURES: Factures
+NOM_PILOTAGE: Votre pilotage
+MENU: Réalisations | Le chemin | Presse | Questions | Mon projet
+BOUTON: Je parle de mon projet
+JEVEUX: Je veux
+TOUSARTICLES: Lire tous les articles
+PIED: Journal | Mentions légales
+MARQUE: Votre expertise est la matière première. | *Nous la mettons au travail.*
+FAQ1: Où seront stockées mes données et serviront-elles à entraîner une IA ? | Le lieu dépend de votre projet et de la sensibilité de vos données. Une facture peut être traitée par un service en ligne, dans un hébergement en Europe ou par une IA installée sur vos machines. Nous choisissons avec vous avant de commencer. | Nous vérifions que les conditions du fournisseur excluent tout entraînement sur vos données. Si vous retenez une installation dans votre entreprise, vos données y restent, mais l’IA peut être moins performante ou plus lente.
+FAQ2: Est-ce que l’IA va remplacer mes équipes ? | L’IA prépare certaines tâches répétitives, puis vos équipes relisent, corrigent et décident. Elle peut, par exemple, préparer une relance de devis ou saisir une commande reçue par courriel. Les personnes concernées participent dès l’audit, car elles connaissent les règles et les exceptions du travail quotidien. | Certaines tâches vont changer. Nous ne décidons ni de votre organisation ni de vos effectifs. Cette discussion vous appartient et gagne à être menée tôt avec vos équipes.
+FAQ3: Et si l’IA se trompe ? | Elle peut se tromper et présenter une réponse fausse avec assurance. Nous la faisons travailler à partir de vos documents, nous écrivons clairement ce qu’elle peut faire et nous gardons une validation humaine pour chaque action qui engage l’entreprise. Pour un courriel adressé à un client, l’agent prépare le brouillon et une personne décide de l’envoyer. | Chaque action garde une trace. L’agent reçoit seulement les accès nécessaires, commence par lire et peut perdre son accès à tout moment.
+FAQ4: Comment savoir si mes équipes vont vraiment s’en servir ? | Elles apprennent sur leurs propres outils, avec leurs dossiers et leurs habitudes de travail. Nous commençons par une tâche qu’elles trouvent pénible, comme retrouver une information dans une boîte mail ou recopier les données d’une facture. Elles voient ainsi ce que l’outil fait et peuvent signaler ce qui ne correspond pas à la réalité. | Nous avançons service par service. L’usage dépend de la place réelle que l’outil trouve dans le travail quotidien.
+FAQ5: Nous avons déjà un assistant d’IA. Qu’est-ce que vous apportez de plus ? | Votre assistant actuel peut continuer à aider chaque personne dans son travail. Nous relions les informations dont l’entreprise a besoin, comme les clients, les commandes et les stocks. Nous écrivons aussi les règles à suivre et faisons travailler les agents dans vos logiciels. Une commande reçue dans une boîte mail peut ainsi être rapprochée du bon dossier client et du stock disponible. | Vos abonnements existants peuvent être conservés lorsqu’ils conviennent au travail demandé.
+FAQ6: Est-ce qu’il faut changer notre logiciel de gestion ? | Non, nous partons de vos outils actuels. L’audit recense vos données, vos logiciels et vos règles de travail. Il indique ce qui peut être relié et ce qui bloque. Par exemple, nous vérifions si une commande reçue par courriel peut rejoindre votre logiciel de gestion sans nouvelle saisie. | Nous proposons un outil de gestion sur mesure seulement lorsque l’existant ne suffit pas. Cette décision vient après l’examen de vos outils et de vos besoins.
+FAQ7: Combien cela va coûter, et comment savoir si cela vaut la peine ? | Toute mission commence par un audit. Nous estimons le temps consacré à chaque tâche et le gain possible pour chaque idée. Une relance de devis, le traitement d’une facture ou la saisie d’une commande sont examinés séparément. L’audit indique aussi les idées qu’il vaut mieux abandonner. | Chaque étape reçoit ensuite son propre devis, et vous choisissez celles qui vous sont utiles. Les coûts mensuels liés à l’IA et à l’hébergement sont estimés avant les travaux.
+FAQ8: À qui appartient le code et que se passe-t-il si nous arrêtons de travailler ensemble ? | La propriété du code et les conditions d’arrêt sont fixées par écrit avant les travaux. Selon le projet et votre choix, le contrat précise ce qui vous appartient, la documentation remise et les conditions de reprise par un autre prestataire. | Par exemple, si un outil classe les messages de votre boîte mail, vous savez avant de signer qui détient le code et comment le transmettre. La maintenance fait l’objet d’un contrat séparé. Si elle s’arrête, les clauses prévues s’appliquent.
+ECRAN1: Délai de retour ? | 30 jours après livraison. | Source : conditions de vente
+ECRAN2: Devis 1042 | 9 jours | Sans réponse | Le message est prêt. | Valider l’envoi
+ECRAN3: Commandes | 12 | Réclamations | 3 | Factures | 8 | 2 à lire en premier
+ECRAN4: Reçue par mail | 08:12 | Profilé alu | 12 | Joint 20 mm | 4 | Confirmer
+ECRAN5: Point atelier | 14 h | 3 décisions, 2 actions. | Envoyer à l’équipe
+ECRAN6: Où est ma commande ? | Elle part demain matin. | Relire la réponse
+ECRAN7: Demande du site | 10:40 | 200 supports, pose comprise. | À rappeler aujourd’hui
+ECRAN8: Facture 881 | Conforme | Facture 882 | Conforme | Facture 883 : écart de 40 €
+ECRAN9: Vis 6 mm | 82 % | Joint 20 mm | 14 % | Seuil atteint
+ECRAN10: Quai 2 | 14 h | Commande 318 | Prête | Commande 321 | Prête | Commande 324 à vérifier

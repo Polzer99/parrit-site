@@ -24,7 +24,7 @@ for (const path of PUBLIC_ROUTES) {
     for (const action of await actions.all()) {
       await expectPopulated(action);
       const target = new URL((await action.getAttribute("href"))!, `${BASE_URL}${path}`);
-      expect(target.searchParams.get("source")).toMatch(home ? /^(?:rdv-(?:nav|parcours)|accueil-[a-z0-9-]+)$/ : /^rdv-nav$/);
+      expect(target.searchParams.get("source")).toMatch(home ? /^(?:rdv-(?:nav|parcours|fin)|accueil-[a-z0-9-]+)$/ : /^rdv-nav$/);
       target.search = "";
       // Repasse de conversion du 21/11/2026 : tous les boutons de rendez-vous mènent au bloc de contact.
       expect(target.href).toBe(`${BASE_URL}${contact}`);
@@ -36,8 +36,8 @@ for (const path of PUBLIC_ROUTES) {
       await expect(button).toHaveCSS("letter-spacing", "normal");
     }
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator(".mobile-menu summary").click();
-    const mobile = page.locator(".single-header .mobile-menu .rev-button");
+    if (!home) await page.locator(".mobile-menu summary").click();
+    const mobile = page.locator(home ? ".island-home .nav .rev-button" : ".single-header .mobile-menu .rev-button");
     await expectPopulated(mobile);
     await expect(mobile).toHaveAttribute("href", contact.replace("#contact", "?source=rdv-nav#contact"));
     await expect(mobile).toHaveCSS("font-family", /General Sans/);
@@ -50,6 +50,20 @@ for (const path of PUBLIC_ROUTES) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`${BASE_URL}${path}`);
       await page.evaluate(() => document.fonts.ready);
+      const home = path === "/" || path === "/fr";
+      if (home) {
+        await expect(page.locator(".island-home .nav .rev-button")).toHaveClass(/\bghost\b/);
+        await expect(page.locator(".island-home .fin")).toBeAttached();
+        await expect(page.locator(".island-home [data-r=ink] .island-accent-word").first()).toHaveCSS("color", await page.locator(".island-home").evaluate(node => {
+          const probe = document.createElement("span");
+          probe.style.color = "var(--home-rose)";
+          node.append(probe);
+          const color = getComputedStyle(probe).color;
+          probe.remove();
+          return color;
+        }));
+        return;
+      }
       await expect(page.locator(".single-header .rev-button")).toHaveClass([/\bghost\b/, /\bghost\b/]);
       if (width < 760) await page.locator(".mobile-menu summary").click();
       for (const link of await page.locator("main a:not(.rev-button)").all()) {
@@ -91,7 +105,6 @@ for (const path of PUBLIC_ROUTES) {
         });
       });
       await testInfo.attach("pink-accents", { body: JSON.stringify(accents, null, 2), contentType: "application/json" });
-      if (path === "/" || path === "/fr") expect(accents.length).toBeGreaterThan(0);
       for (let i = 0; i < accents.length; i++) {
         for (const other of accents.slice(i + 1)) {
           const gap = Math.max(accents[i].top, other.top) - Math.min(accents[i].bottom, other.bottom);
@@ -122,7 +135,9 @@ for (const locale of ["fr", "en"] as const) {
       const page = await context.newPage();
       for (const path of PUBLIC_ROUTES.filter(path => locale === "fr" ? path.startsWith("/fr") : !path.startsWith("/fr"))) {
         await page.goto(`${BASE_URL}${path}`);
-        await expect(page.locator(".single-header .rev-button")).toHaveClass([/\bghost\b/, /\bghost\b/]);
+        const homePage = path === "/" || path === "/fr";
+        if (homePage) await expect(page.locator(".island-home .nav .rev-button")).toHaveClass(/\bghost\b/);
+        else await expect(page.locator(".single-header .rev-button")).toHaveClass([/\bghost\b/, /\bghost\b/]);
       }
     } finally {
       await context.close();
@@ -130,36 +145,16 @@ for (const locale of ["fr", "en"] as const) {
     }
   });
 
-  test(`doctrine booking after capture success ${locale}`, async ({ page }) => {
-    let submissions = 0;
-    await page.route("**/api/**", async route => {
-      expect(new URL(route.request().url()).pathname).toBe("/api/interet");
-      expect(route.request().method()).toBe("POST");
-      submissions += 1;
-      await route.fulfill({ json: { ok: true } });
-    });
-    await page.goto(`${BASE_URL}${home}`);
-    await expect(page.locator(".contact-fallback input[type=email]")).toBeVisible();
-    const capture = page.locator(".quick-capture");
-    await capture.locator('input[type="email"]').fill("doctrine@example.invalid");
-    await capture.locator('button[type="submit"]').click();
-    await expect(capture).toHaveAttribute("data-state", "done");
-    // Décision de Paul du 08/11/2026, nuit : le succès n'ajoute pas une action.
-    await expect(capture.getByRole("link")).toHaveCount(0);
-    await expect(capture.getByRole("button")).toHaveCount(0);
-    expect(submissions).toBe(1);
-  });
-
   for (const width of [1440, 768, 375, 390]) {
-    test(`doctrine home composition and capture ${locale} ${width}`, async ({ page }, testInfo) => {
+    test(`doctrine island home composition ${locale} ${width}`, async ({ page }, testInfo) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`${BASE_URL}${home}`);
       await page.evaluate(() => document.fonts.ready);
-      await expect(page.locator("main > section")).toHaveCount(10);
-      for (const heading of await page.locator("main h3").all()) await expect(heading).toHaveCSS("font-size", "22px");
+      await expect(page.locator("main.island-home > section")).toHaveCount(12);
       expect(await page.locator("main").innerText()).not.toMatch(/FormIA|Content Factor|usines? de contenu/i);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       await expect(page.locator(".cal-instrument")).toHaveCSS("box-shadow", "none");
+      await expect(page.locator(".quick-capture, .contact-fallback")).toHaveCount(0);
       await testInfo.attach(`doctrine-${locale}-${width}`, { body: await page.screenshot({ fullPage: true, animations: "disabled" }), contentType: "image/png" });
     });
   }

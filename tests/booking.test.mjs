@@ -87,6 +87,23 @@ test("calendar config is unchanged without attribution and adds only passed para
   }
 });
 
+test("calendar theme defaults to dark and can be light without changing attribution", () => {
+  for (const [theme, expected] of [[undefined, "dark"], ["light", "light"]]) {
+    let config;
+    const load = loader("en", {
+      react: { ...React, useState: () => [true, () => {}] },
+      "@calcom/embed-react": {
+        __esModule: true,
+        default: props => { config = props.config; return null; },
+        getCalApi: () => { throw new Error("No Cal network in tests"); },
+      },
+    });
+    const { ParritCalInline } = load("src/system/components/CalInline.tsx");
+    renderToStaticMarkup(React.createElement(ParritCalInline, { theme, bookingParams: { utm_source: "test" } }));
+    assert.deepEqual(config, { utm_source: "test", layout: "month_view", theme: expected });
+  }
+});
+
 test("RSS feed title announced by the layout is French on French pages (21/11/2026)", async () => {
   const { readFileSync } = await import("node:fs");
   const source = readFileSync("src/system/pages/layout.tsx", "utf8");

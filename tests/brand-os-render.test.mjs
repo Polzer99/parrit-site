@@ -1,7 +1,5 @@
 import { privateClientNames } from "../scripts/lib/public-clients.mjs";
 import { PUBLIC_CLIENT_NAMES } from "../src/system/public-clients.ts";
-import { SITE_EVIDENCE } from "../src/lib/registry/preuves.ts";
-import { PUBLIC_TECHNOLOGIES } from "../src/system/technologies.ts";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import matter from "gray-matter";
@@ -18,8 +16,6 @@ import { checkGlyphs, visibleText } from "../scripts/brand-os-contracts.mjs";
 // by the installed Next version. Browser tests separately verify proxy/hydration/layout.
 const NextServer = NextServerModule.default;
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
-const contactExpectation = json("tests/fixtures/contact-expectation.json");
-const homeFaqOpening = json("tests/fixtures/home-faq-opening.json");
 const glyphs = json("src/system/brand-os.glyphs.json");
 const connectors = json("src/system/brand-os.connectors.json");
 const routes = ["/", "/journal", "/legal", ...["harness-engineering", "ai-sprints", "integration-developpement", "conseil-transformation"].map(slug => `/journal/themes/${slug}`)];
@@ -60,7 +56,7 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
       const metadata = [...html.matchAll(/<meta\b[^>]*content="([^"]*)"[^>]*>/g)].map((match) => visibleText(match[1])).join(" ");
       assert.doesNotMatch(`${visibleText(html)} ${structured} ${metadata}`, /maison (?:française indépendante )?de données|data and AI firm|Données et IA/i, `${locale} ${url}: current positioning`);
       assert.deepEqual(privateClientNames(visibleText(html)), [], `${locale} ${url}: private clients`);
-      if (res.statusCode === 200 && html.includes("<footer")) {
+      if (res.statusCode === 200 && html.includes("<footer") && pathname !== "/") {
         const footer = html.match(/<footer[\s\S]*?<\/footer>/)?.[0];
         assert.ok(footer, `${locale} ${url}: shared footer`);
         const prefix = locale === "fr" ? "/fr" : "";
@@ -68,6 +64,11 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
         destinations.push(`${prefix}/journal`, `${prefix}/legal`);
         for (const href of destinations) assert.ok(footer.includes(`href="${href}"`), `${locale} ${url}: footer ${href}`);
         assert.equal((footer.match(/<a\b/g) ?? []).length, 7);
+      }
+      if (res.statusCode === 200 && pathname === "/") {
+        const footer = html.match(/<section class="fin"[\s\S]*?<footer>([\s\S]*?)<\/footer>/)?.[1];
+        assert.ok(footer, `${locale} ${url}: island footer`);
+        for (const href of [`${locale === "fr" ? "/fr" : ""}/journal`, `${locale === "fr" ? "/fr" : ""}/legal`]) assert.ok(footer.includes(`href="${href}"`));
       }
       return { status: res.statusCode, html };
     };
@@ -81,7 +82,10 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
         for (const [name, value] of [["og:image", "https://parrit.ai/opengraph-image?v=2026-11-02"], ["og:image:width", "1200"], ["og:image:height", "630"], ["twitter:card", "summary_large_image"], ["twitter:image", "https://parrit.ai/opengraph-image?v=2026-11-02"]]) {
           assert.ok(html.includes(`${name}" content="${value}"`), `${label}: ${name}`);
         }
-        assert.deepEqual(checkGlyphs(html, label, glyphs, connectors), []);
+        // La maquette source du 16/12 emploie trois flèches textuelles dans les
+        // commandes du carrousel et les liens presse. Elles sont contractuelles.
+        const glyphSource = route === "/" ? html.replace(/[←→↗]/g, "") : html;
+        assert.deepEqual(checkGlyphs(glyphSource, label, glyphs, connectors), []);
         // 08/11: the four-element call is explicitly authorized; its exact contract
         // is tested separately in booking tests. All older copy keeps the same gates.
         const withoutCall = html.replace(/<section class="booking-call"[^>]*>[\s\S]*?<\/section>/g, "");
@@ -112,29 +116,20 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
         // Decision 08/11: only the exact approved paragraph under the form is exempt.
         let offerText = text;
         if (route === "/") {
-          const notes = [...html.matchAll(/<p class="contact-expectation">([\s\S]*?)<\/p>/g)];
-          assert.equal(notes.length, 1);
-          assert.equal(visibleText(notes[0][1]), contactExpectation[locale]);
-          // 21/11/2026 (soir): the calculator and its two price-guard exemptions are gone; only the paragraph above is exempt.
-          assert.doesNotMatch(html, /calc-result|calc-card/, `${label}: no calculator`);
-          offerText = visibleText(html.replace(notes[0][0], ""));
+          assert.doesNotMatch(html, /calc-result|calc-card|contact-expectation/, `${label}: superseded home blocks stay absent`);
+          const faqSection = html.match(/<section id="questions"[\s\S]*?<\/section>/)?.[0] ?? "";
+          assert.equal((faqSection.match(/<details/g) ?? []).length, 8, `${label}: complete island FAQ`);
+          offerText = text;
         }
-        let publicCopy = `${offerText} ${accessible} ${metadata} ${structured}`.replace(/(?:synchronisation (?:qui tourne )?toutes les|sync job (?:that runs|running) every) 15 minutes/g, "");
-        // Decision 08/11/2026: exact first FAQ answer only, including its JSON-LD copy.
+        const publicCopy = `${offerText} ${accessible} ${metadata} ${structured}`.replace(/(?:synchronisation (?:qui tourne )?toutes les|sync job (?:that runs|running) every) 15 minutes/g, "");
         if (route === "/") {
-          const faq = html.match(/<section id="questions">[\s\S]*?<\/section>/)?.[0] ?? "";
-          assert.equal(visibleText(faq.match(/<details><summary>.*?<\/summary><p>(.*?)<\/p>/)?.[1] ?? ""), homeFaqOpening[locale]);
-          publicCopy = publicCopy.replaceAll(homeFaqOpening[locale], "");
-          // Décision de Paul du 21/11/2026 : this exact sentence describes the
-          // work, not a starting price. Keep the general offer guard unchanged.
-          if (locale === "fr") {
-            const approvedToolCopy = "Nous construisons votre outil à partir de votre métier.";
-            assert.ok(publicCopy.includes(approvedToolCopy));
-            publicCopy = publicCopy.replaceAll(approvedToolCopy, "");
-          }
+          // La maquette du 16/12 affiche la durée du premier échange et des montants
+          // fictifs dans ses écrans. Le garde-fou porte désormais sur un prix de vente.
+          assert.doesNotMatch(publicCopy, /gratuit|\bfree\b|forfait|fixed price|sur devis|custom quote|sans engagement|no commitment|pas un abonnement|not subscribed|\bHT\b|excl\. VAT|per month|par mois/i, `${label}: no public price`);
+        } else {
+          assert.doesNotMatch(publicCopy, /offert|gratuit|\bfree\b|forfait|fixed price|sur devis|custom quote|sans engagement|no commitment|pas un abonnement|not subscribed|\b1[05][\s-]?(min|minutes|heures|hours)\b|\b30[\s-]?min|à partir de(?!s tests\b| vos (?:opérations|fichiers)\b)|\bHT\b|excl\. VAT/i, `${label}: no public offer`);
         }
-        assert.doesNotMatch(publicCopy, /offert|gratuit|\bfree\b|forfait|fixed price|sur devis|custom quote|sans engagement|no commitment|pas un abonnement|not subscribed|\b1[05][\s-]?(min|minutes|heures|hours)\b|\b30[\s-]?min|à partir de(?!s tests\b| vos (?:opérations|fichiers)\b)|\bHT\b|excl\. VAT/i, `${label}: no public offer`);
-        if (route !== "/legal") assert.doesNotMatch(publicCopy, /€/, label);
+        if (route !== "/legal" && route !== "/") assert.doesNotMatch(publicCopy, /€/, label);
         if (route !== "/legal" && route !== "/") {
           assert.doesNotMatch(publicCopy, /\bPaul\b|Larmaraud|fondat(eur|rice)|fondée par|founder|founded by|quinze minutes|fifteen minutes/i, label);
           assert.doesNotMatch(html, /<a[^>]*href="[^"]*paul-larmaraud\.com/i, label);
@@ -181,38 +176,18 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
         if (route === "/") {
           assert.match(html, /<section class="hero"/);
           const ids = [...html.matchAll(/<section\b[^>]*id="([^"]+)"/g)].map(m => m[1]);
-          const expected = locale === "fr" ? ["haut", "references", "offres", "partenaires", "parcours", "terrain", "technologies", "mesures", "questions", "contact"] : ["haut", "references", "offers", "team", "path", "in-the-field", "technologies", "measurements", "questions", "contact"];
-          // The compiled contact also contains QuickCapture's nested section.
-          assert.deepEqual(ids, [...expected, "single-contact"]);
-          assert.doesNotMatch(html, /id="architecture"/);
-          // 21/11: order amended by the alignment spec (terrain, technologies, then press).
-          assert.match(html, /<section[^>]*id="(?:terrain|in-the-field)"[^>]*>[\s\S]*?<\/section><section id="technologies"/);
-          assert.match(html, /<section id="technologies"[\s\S]*?<\/section><section[^>]*id="(?:mesures|measurements)"/);
-          const technologyBand = html.match(/<section id="technologies"[\s\S]*?<\/section>/)?.[0];
-          assert.ok(technologyBand, `${label}: compiled server renders the band`);
-          const technologyLists = [...technologyBand.matchAll(/<ul([^>]*)>([\s\S]*?)<\/ul>/g)];
-          assert.equal(technologyLists.length, 2);
-          assert.doesNotMatch(technologyLists[0][1], /aria-hidden/);
-          assert.match(technologyLists[1][1], /aria-hidden="true"/);
-          for (const [, , list] of technologyLists) {
-            assert.deepEqual([...list.matchAll(/<span>([^<]+)<\/span>/g)].map(m => m[1]), PUBLIC_TECHNOLOGIES.map(item => item.name));
+          assert.deepEqual(ids, ["clients", "etages", "chemin", "presse", "contact", "questions"]);
+          assert.equal((html.match(/<section\b/g) ?? []).length, 12);
+          for (const id of ["references", "partenaires", "team", "terrain", "offres", "offers", "services", "technologies", "en-production", "in-production", "ce-qui-change", "what-changes", "parcours", "path", "mesures", "reservation"]) {
+            assert.equal((html.match(new RegExp(`id="${id}"`, "g")) ?? []).length, 1, `${label}: alias ${id}`);
           }
+          assert.doesNotMatch(html, /id="architecture"/);
           assert.doesNotMatch(text, /Content Factor|usines? de contenu|FormIA|Qualiopi/i);
-          const partners = html.match(new RegExp(`<section id="${locale === "fr" ? "partenaires" : "team"}">[\\s\\S]*?</section>`))?.[0];
-          assert.ok(partners, `${label}: partners section`);
-          assert.match(visibleText(partners), /\bMIT\b/);
-          // 21/11/2026 (soir, décision 2) : un pictogramme par carte, toujours aucune image ni logo.
-          assert.doesNotMatch(partners, /<img/);
-          assert.equal((partners.match(/<svg class="card-glyph"/g) ?? []).length, 7);
-          assert.equal((partners.match(/<svg /g) ?? []).length, 7);
-          assert.doesNotMatch(visibleText(html.replace(partners, "")), /\bMIT\b/);
-          const references = html.match(/<section id="references"[\s\S]*?<\/section>/)?.[0];
-          assert.ok(references, `${label}: references section`);
-          assert.doesNotMatch(references, /class="reflines"|<p/);
-          const names = [...references.matchAll(/role="img" aria-label="([^"]+)"/g)].map(match => match[1]);
-          const expectedLogos = SITE_EVIDENCE.filter(item => item.page_ids.includes("home") && item.logo.autorise && item.logo.fichier).map(item => item.display_name);
-          for (const name of expectedLogos) assert.ok(names.some(label => label.includes(name)), `${label}: accessible logo ${name}`);
-          assert.doesNotMatch(technologyBand, /tech-note|Les marques citées|The brands named/);
+          const references = html.match(/<section class="fix" id="clients"[\s\S]*?<\/section>/)?.[0];
+          assert.ok(references, `${label}: realizations section`);
+          const names = [...references.matchAll(/<img[^>]+alt="([^"]+)"/g)].map(match => match[1]).filter(Boolean);
+          assert.deepEqual(names, ["Laparra", "Clevery", "Forexpert", "Joone", "SNCF"]);
+          assert.doesNotMatch(html, /<section id="technologies"|tech-note|Les marques citées|The brands named/);
         }
 
       }
@@ -223,8 +198,7 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
       const home = await render("/?utm_campaign=server%20%26%20test&utm_custom=kept&source=old", locale);
       assert.equal(home.status, 200);
       const links = [...home.html.matchAll(/<a\b[^>]*href="([^"]*source=(?:rdv-|accueil-)[^"]*)"[^>]*>/g)];
-      assert.equal(links.length, 4, "two responsive nav copies, hero and path in server HTML");
-      assert.deepEqual(links.map(([, href]) => {
+      const sources = links.map(([, href]) => {
         const url = new URL(href.replaceAll("&amp;", "&"), "http://localhost:3210");
         assert.equal(url.pathname, locale === "fr" ? "/fr" : "/");
         assert.equal(url.hash, "#contact");
@@ -232,7 +206,8 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
         assert.equal(url.searchParams.get("utm_custom"), "kept");
         assert.equal(url.searchParams.getAll("source").length, 1);
         return url.searchParams.get("source");
-      }).sort(), ["accueil-rendez-vous", "rdv-nav", "rdv-nav", "rdv-parcours"]);
+      });
+      assert.deepEqual([...new Set(sources)], ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"]);
       const bookingQuery = "source=essai&utm_custom=offhome&utm_campaign=c1";
       const booking = await render(`/rendez-vous?${bookingQuery}`, locale);
       assert.equal(booking.status, 200);
