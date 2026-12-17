@@ -1,12 +1,19 @@
 import { readFile } from "node:fs/promises";
 import { CAL_LINK_COMMISSION, CAL_LINK_COMMISSION_EN } from "../site.config";
 import { HOME_ISLAND_TEXTS } from "../src/system/home-island-texts.generated";
+import { BOOKING_CALL_COPY, BOOKING_COPY } from "../src/system/booking";
 import { test, expect } from "./network-deny.setup";
 
 const BASE = process.env.QA_BASE_URL ?? "http://127.0.0.1:3210";
 const local = (path: string) => new URL(path, BASE).href;
 const ANCHORS = ["haut", "references", "partenaires", "team", "terrain", "in-the-field", "offres", "offers", "services", "technologies", "en-production", "in-production", "ce-qui-change", "what-changes", "parcours", "path", "mesures", "measurements", "contact", "reservation", "questions"];
 const SECTION_ORDER = ["hero", "man", "clients", "etages", "cib", "dit", "chemin", "eq", "presse", "contact", "questions", "fin"];
+
+const calendarDocument = (signal?: "linkFailed") => `<!doctype html><html><head><style>html,body{margin:0}main{height:1200px;background:#fff}</style></head>
+  <body><main>Calendrier local</main><script>
+    const send=(type,data={})=>parent.postMessage({fullType:"CAL:commission:"+type,data},"*");
+    send("__iframeReady");send("__dimensionChanged",{iframeHeight:720});${signal ? `setTimeout(()=>send("${signal}"),50);` : ""}
+  </script></body></html>`;
 
 test.use({ serviceWorkers: "block" });
 
@@ -407,6 +414,31 @@ for (const locale of ["fr", "en"] as const) {
     expect(attributedArrivalUrl.searchParams.get("utm_content")).toBe("linkedin");
   });
 
+  test(`le calendrier en retard propose le courriel puis accepte linkReady (${locale})`, async ({ page }) => {
+    await page.route(/^https:\/\/app\.cal\.com\/paul-larmaraud\/(?:audit|ai-strategy-meeting)\/embed\?.*$/, route => route.fulfill({ contentType: "text/html", body: calendarDocument() }));
+    await page.goto(local(home));
+    const stage = page.locator("#contact .cal-embed-stage");
+    await stage.scrollIntoViewIfNeeded();
+    await expect(stage.locator(".cal-loading")).toContainText(locale === "fr" ? "Chargement des créneaux" : "Loading available times");
+    await page.waitForTimeout(10_100);
+    await expect(stage.locator(".cal-loading")).toContainText(BOOKING_CALL_COPY[locale].article.emailLead);
+    await expect(stage.locator(`a[href="mailto:paul.larmaraud@parrit.ai"]`)).toHaveText(BOOKING_COPY[locale].emailOpen);
+    const embeddedFrame = page.frames().find(candidate => candidate.url().includes("app.cal.com/"));
+    expect(embeddedFrame).toBeDefined();
+    await embeddedFrame!.evaluate(() => parent.postMessage({ fullType: "CAL:commission:linkReady", data: {} }, "*"));
+    await expect(stage).toHaveAttribute("data-ready", "true");
+    await expect(stage.locator(".cal-loading")).toHaveCount(0);
+  });
+
+  test(`linkFailed remplace immédiatement le chargement du calendrier (${locale})`, async ({ page }) => {
+    await page.route(/^https:\/\/app\.cal\.com\/paul-larmaraud\/(?:audit|ai-strategy-meeting)\/embed\?.*$/, route => route.fulfill({ contentType: "text/html", body: calendarDocument("linkFailed") }));
+    await page.goto(local(home));
+    const stage = page.locator("#contact .cal-embed-stage");
+    await stage.scrollIntoViewIfNeeded();
+    await expect(stage.locator(".cal-loading")).toContainText(BOOKING_CALL_COPY[locale].article.emailLead);
+    await expect(stage.locator(`a[href="mailto:paul.larmaraud@parrit.ai"]`)).toHaveText(BOOKING_COPY[locale].emailOpen);
+  });
+
   for (const width of [390, 800, 1440]) test(`la classe JavaScript ne change aucune hauteur de scène à ${width}px (${locale})`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto(local(home));
@@ -688,6 +720,44 @@ for (const locale of ["fr", "en"] as const) {
     expect(logo.y).toBeGreaterThanOrEqual(names.y + names.height - 1);
     expect(text.y).toBeCloseTo(logo.y, 0);
     expect(logo.x + logo.width).toBeLessThanOrEqual(text.x + 1);
+  });
+
+  test(`aucune phrase longue n'est entièrement blanche à 390px (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(local(home));
+    const audit = await page.locator("main.island-home").evaluate(root => {
+      const resolveColor = (token: string) => {
+        const probe = document.createElement("span");
+        probe.style.color = `var(${token})`;
+        root.append(probe);
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      };
+      const forbidden = new Set([resolveColor("--home-white"), resolveColor("--home-off")]);
+      const sky = resolveColor("--home-sky");
+      const failures: string[] = [];
+      for (const node of root.querySelectorAll<HTMLElement>("h1, h2, h3, p")) {
+        if (!node.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        const words = (node.textContent ?? "").trim().split(/\s+/).filter(Boolean);
+        if (words.length < 4) continue;
+        const colors = new Set<string>();
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode()) {
+          const text = walker.currentNode;
+          if (!(text.textContent ?? "").trim()) continue;
+          const parent = text.parentElement;
+          if (parent?.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) colors.add(getComputedStyle(parent).color);
+        }
+        if (colors.size > 0 && [...colors].every(color => forbidden.has(color))) failures.push(`${node.tagName}.${node.className}: ${words.join(" ")}`);
+      }
+      const treated = [...root.querySelectorAll<HTMLElement>(".client-static .c0 p, .client-static .c2 p")].map(node => ({ text: node.textContent, color: getComputedStyle(node).color }));
+      return { failures, sky, treated };
+    });
+    expect(audit.failures).toEqual([]);
+    expect(audit.treated.map(item => item.text)).toEqual([copy.LAPARRA[0], copy.FOREXPERT[0], copy.SNCF[0]]);
+    expect(audit.treated.every(item => item.color === audit.sky)).toBe(true);
   });
 
   for (const [width, height] of [[360, 640], [390, 664], [390, 844], [800, 1100], [844, 390], [1280, 600]] as const) {

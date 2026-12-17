@@ -2,7 +2,7 @@
 
 import { Fragment, type CSSProperties } from "react";
 import { getSiteEvidence, publicationLogo } from "@/lib/registry/preuves";
-import { bookingParameters } from "@/system/booking";
+import { BOOKING_CALL_COPY, BOOKING_COPY, bookingParameters } from "@/system/booking";
 import { localizeIslandSvg } from "@/system/home-island-svg";
 import { HOME_ISLAND_TEXTS } from "@/system/home-island-texts.generated";
 import { HOME_PRESS } from "@/system/home-press";
@@ -66,8 +66,8 @@ export function splitMarkedWords(value: string): MarkedWord[] {
   });
   return words;
 }
-function HeroTitle({ locale, copy }: { locale: Locale; copy: Copy }) {
-  const lineLengths = locale === "fr" ? [[2, 3, 1], [3, 2]] : [[2, 3, 1], [3, 2]];
+function HeroTitle({ copy }: { copy: Copy }) {
+  const lineLengths = [[2, 3, 1], [3, 2]];
   return <>{copy.H1.map((phrase, phraseIndex) => {
     const words = splitMarkedWords(phrase);
     let offset = 0;
@@ -112,14 +112,14 @@ function HeroSection({ locale, copy, query, clientCopy }: { locale: Locale; copy
     Adoption: copy.ILE6[0],
   });
   const legendVariants = [...clientCopy.stages, ...clientCopy.islets, clientCopy.pilot];
-  return <section className="hero" data-r="can" aria-labelledby="island-title"><AliasAnchors ids={["haut"]}/><div className="mot"><h1 id="island-title" aria-label={copy.H1.join(" ").replaceAll("*", "")}><HeroTitle locale={locale} copy={copy}/></h1><p aria-label={copy.LIGNE[0].replaceAll("*", "")}><Marked value={copy.LIGNE[0]}/></p><AppointmentLink locale={locale} placement="hero" source="accueil-hero" query={query} label={copy.BOUTON[0]}><BrandConnector open/></AppointmentLink></div>
+  return <section className="hero" data-r="can" aria-labelledby="island-title"><AliasAnchors ids={["haut"]}/><div className="mot"><h1 id="island-title" aria-label={copy.H1.join(" ").replaceAll("*", "")}><HeroTitle copy={copy}/></h1><p aria-label={copy.LIGNE[0].replaceAll("*", "")}><Marked value={copy.LIGNE[0]}/></p><AppointmentLink locale={locale} placement="hero" source="accueil-hero" query={query} label={copy.BOUTON[0]}><BrandConnector open/></AppointmentLink></div>
     <svg id="ile" role="group" aria-label={locale === "fr" ? "Une île où chaque lieu est une étape et où les îlots alentour représentent les métiers de nos partenaires" : "An island where each place is a stage and the surrounding islets represent our partners’ professions"} viewBox="150 105 880 710"><g dangerouslySetInnerHTML={{ __html: svg }}/><g className="visitor-arrivals" aria-hidden="true"><path className="mer-route visitor-route" d="M30 500 C96 500 145 480 185 450 C215 428 235 407 258 394"/>{[0, 1].map(index => <g className="visitor-boat" data-visitor-boat={index} transform="translate(30 500)" key={index}><path className="visitor-hull" d="M-13 0 H13 L8 6 H-8 Z"/><path className="visitor-sail" d="M0 -2 V-25 L14 -3 Z"/><g className="pers"><rect className="corps" x="-8" y="-10" width="5" height="10" rx="2.5"/><circle className="tete" cx="-5.5" cy="-13" r="3"/></g></g>)}</g><g id="ronds"><ellipse/><ellipse/></g><g id="paq">{Array.from({ length: 17 }, (_, index) => <circle key={index}/>)}</g></svg>
     <ul className="island-islets-fallback">{islets.map(name => <li key={name}><strong>{copy[`NOM_${name}`][0]}</strong><span>{copy[`ILOT_${name}`][0]}</span></li>)}</ul>
     <div className="leg" aria-live="polite"><p className="legend-variants">{legendVariants.map(([name, text], index) => <span className={`legend-variant${index === 0 ? " active" : ""}`} aria-hidden={index === 0 ? undefined : true} key={`${name}-${text}`}><b>{name}</b><span>{text}</span></span>)}</p></div><div className="pas" id="pas" aria-label={locale === "fr" ? "Étapes de l’île" : "Island stages"}>{Array.from({ length: 7 }, (_, index) => { const stage = copy[`ILE${index}` as keyof Copy]; return <button type="button" aria-label={`${stage[0]}. ${stage[1]}`} key={index}><i/></button>; })}</div>
   </section>;
 }
-function LogoBand({ locale }: { locale: Locale }) {
-  return <div className="band" role="region" aria-label={locale === "fr" ? "Clients" : "Clients"}><ul id="bande">{CLIENTS.map(([id, name]) => { const logo = logoFor(name); return logo ? <li key={id}><img className={id === "sncf" ? "s" : id === "clevery" ? "v" : id === "forexpert" ? "c" : ""} src={logo} alt={name}/></li> : null; })}</ul></div>;
+function LogoBand() {
+  return <div className="band" role="region" aria-label="Clients"><ul id="bande">{CLIENTS.map(([id, name]) => { const logo = logoFor(name); return logo ? <li key={id}><img className={id === "sncf" ? "s" : id === "clevery" ? "v" : id === "forexpert" ? "c" : ""} src={logo} alt={name}/></li> : null; })}</ul></div>;
 }
 
 function UsageScreen({ copy, index }: { copy: Copy; index: number }) {
@@ -190,7 +190,7 @@ function BookingSection({ locale, copy, query }: { locale: Locale; copy: Copy; q
   const calendarParameters = arrivalParameters["metadata[source]"]
     ? arrivalParameters
     : bookingParameters({ ...params, source: "accueil-hero" });
-  return <section id="contact" className="rdv" data-r="can" tabIndex={-1}><AliasAnchors ids={["reservation"]}/><h2 aria-label={copy.RDV[0].replaceAll("*", "")}><Marked value={copy.RDV[0]}/></h2><div><div className="cal"><ParritCalInline locale={locale} bookingParams={calendarParameters} theme="light" utmContentFollowsSource={!explicitUtmContent}/></div></div></section>;
+  return <section id="contact" className="rdv" data-r="can" tabIndex={-1}><AliasAnchors ids={["reservation"]}/><h2 aria-label={copy.RDV[0].replaceAll("*", "")}><Marked value={copy.RDV[0]}/></h2><div><div className="cal"><ParritCalInline locale={locale} bookingParams={calendarParameters} theme="light" utmContentFollowsSource={!explicitUtmContent} failureCopy={{ emailLead: BOOKING_CALL_COPY[locale].article.emailLead, emailOpen: BOOKING_COPY[locale].emailOpen }}/></div></div></section>;
 }
 function FaqSection({ locale, copy }: { locale: Locale; copy: Copy }) {
   const faq = Array.from({ length: 8 }, (_, index) => copy[`FAQ${index + 1}` as keyof Copy]);
@@ -218,5 +218,5 @@ export function HomeIsland({ locale, contactQuery = "" }: { locale: Locale; cont
     ],
     pilot: [copy.NOM_PILOTAGE[0], copy.ETAGE3[1]],
   };
-  return <main className="island-home" data-brand-mode="accessible" data-r="can"><HomeNavigation locale={locale} copy={copy} query={contactQuery}/><HeroSection locale={locale} copy={copy} query={contactQuery} clientCopy={clientCopy}/><LogoBand locale={locale}/><UsesSection locale={locale} copy={copy}/><RealisationsSection copy={copy}/><LayersSection locale={locale} copy={copy}/><TargetAndFieldSections copy={copy}/><PathSection locale={locale} copy={copy} query={contactQuery}/><TeamsSection copy={copy}/><PressSection locale={locale} copy={copy}/><BookingSection locale={locale} copy={copy} query={contactQuery}/><FaqSection locale={locale} copy={copy}/><FinalSection locale={locale} copy={copy} query={contactQuery}/><HomeIslandClient copy={clientCopy}/></main>;
+  return <main className="island-home" data-brand-mode="accessible" data-r="can"><HomeNavigation locale={locale} copy={copy} query={contactQuery}/><HeroSection locale={locale} copy={copy} query={contactQuery} clientCopy={clientCopy}/><LogoBand/><UsesSection locale={locale} copy={copy}/><RealisationsSection copy={copy}/><LayersSection locale={locale} copy={copy}/><TargetAndFieldSections copy={copy}/><PathSection locale={locale} copy={copy} query={contactQuery}/><TeamsSection copy={copy}/><PressSection locale={locale} copy={copy}/><BookingSection locale={locale} copy={copy} query={contactQuery}/><FaqSection locale={locale} copy={copy}/><FinalSection locale={locale} copy={copy} query={contactQuery}/><HomeIslandClient copy={clientCopy}/></main>;
 }

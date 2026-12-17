@@ -61,6 +61,10 @@ for (const locale of ["fr", "en"]) test(`the complete island mockup is server-re
   assert.equal(calendars.length, 1, "the real calendar mounts once");
   assert.equal(calendars[0].theme, "light");
   assert.equal(calendars[0].utmContentFollowsSource, true);
+  assert.deepEqual(calendars[0].failureCopy, {
+    emailLead: locale === "fr" ? "Vous pouvez aussi nous décrire votre situation par courriel." : "You can also describe your situation to us by email.",
+    emailOpen: locale === "fr" ? "Ouvrir un courriel" : "Open an email",
+  });
   assert.equal(calendars[0].bookingParams.utm_campaign, "field");
   assert.equal(calendars[0].bookingParams["metadata[source]"], "old");
   assert.equal(calendars[0].bookingParams.utm_content, "old");
@@ -85,13 +89,16 @@ for (const locale of ["fr", "en"]) test(`the complete island mockup is server-re
 });
 
 test("generated island data is reproducible in memory and the client module owns cleanup", () => {
+  const bookingModule = readFileSync("src/system/home-island-booking.generated.ts", "utf8");
   const textModule = readFileSync("src/system/home-island-texts.generated.ts", "utf8");
   const svgModule = readFileSync("src/system/home-island-svg.generated.ts", "utf8");
   const client = readFileSync("src/system/components/HomeIslandClient.tsx", "utf8");
   const generated = generateHomeIslandModules(sourceTexts, sourceSvg);
+  assert.equal(bookingModule, generated.booking);
   assert.equal(textModule, generated.texts);
   assert.equal(svgModule, generated.svg);
   assert.match(textModule, /Generated from docs\/accueil-ile-2026-12-16\/textes\.json/);
+  assert.match(bookingModule, /Generated from docs\/accueil-ile-2026-12-16\/textes\.json/);
   assert.match(svgModule, /Generated from docs\/accueil-ile-2026-12-16\/source\/ile\.svg/);
   assert.match(client, /export function monter\([\s\S]*?root: HTMLElement,[\s\S]*?copy: HomeIslandClientCopy,[\s\S]*?reduced: boolean,[\s\S]*?\): Cleanup/);
   assert.match(client, /return \(\) => \{[\s\S]*?cleanups\.reverse\(\)\.forEach\(\(cleanup\) => cleanup\(\)\);[\s\S]*?\}/);
@@ -100,6 +107,9 @@ test("generated island data is reproducible in memory and the client module owns
   assert.match(client, /--label-shift-x|boundActiveLabels/);
   assert.match(client, /ISLET_LABEL_SIDES/);
   assert.match(client, /visitorArrival/);
+  const booking = readFileSync("src/system/booking.ts", "utf8");
+  assert.match(booking, /home-island-booking\.generated/);
+  assert.doesNotMatch(booking, /home-island-texts\.generated|HOME_ISLAND_TEXTS/);
 });
 
 test("desktop island framing reserves fixed screen pixels above and below the islets", () => {
@@ -180,6 +190,41 @@ test("the public press register is typed, dated and newest-first", () => {
   assert.deepEqual(HOME_PRESS.map(item => item.date), [...HOME_PRESS.map(item => item.date)].sort().reverse());
   assert.match(HOME_PRESS.find(item => item.date === "2026-09-10")?.href ?? "", /\/donnees-ia\//);
   assert.ok(HOME_PRESS.every(item => item.medium.en));
+});
+
+test("home logos require a valid, readable and revocable publication agreement", () => {
+  const load = loader("fr", navigationMock("fr"));
+  const { publicationLogo, RESEARCH_PARTNER, SITE_EVIDENCE } = load("src/lib/registry/preuves.ts");
+  const valid = { autorise: true, fichier: "/clients/laparra.png", source: "public/clients/laparra.png", accord: { qui: "Owner", date: "2026-10-27" } };
+  assert.equal(publicationLogo(valid), valid.fichier);
+  for (const patch of [
+    { autorise: false }, { fichier: null }, { fichier: "//external/logo.svg" },
+    { source: null }, { accord: null }, { accord: { qui: "", date: "2026-10-27" } },
+    { accord: { qui: "Owner", date: "2026-02-30" } },
+  ]) assert.equal(publicationLogo({ ...valid, ...patch }), null);
+  assert.equal(publicationLogo(undefined), null);
+  assert.equal(RESEARCH_PARTNER.logo.autorise, false);
+
+  const SinglePage = load("src/system/components/SinglePage.tsx").SinglePage;
+  const html = renderToStaticMarkup(React.createElement(SinglePage, { locale: "fr" }));
+  const displayedLogos = [...html.matchAll(/<img[^>]+src="(\/clients\/[^\"]+)"[^>]+alt="([^\"]+)"/g)];
+  assert.ok(displayedLogos.length > 0);
+  for (const [, file, name] of displayedLogos) {
+    const evidence = SITE_EVIDENCE.find(item => item.id === name);
+    assert.ok(evidence?.logo?.accord, name);
+    assert.equal(publicationLogo(evidence.logo), file);
+    assert.ok(readFileSync(`public${file}`).length > 0, file);
+  }
+
+  const laparra = SITE_EVIDENCE.find(item => item.id === "Laparra");
+  const logo = laparra.logo;
+  try {
+    laparra.logo = { ...logo, autorise: false };
+    const revoked = renderToStaticMarkup(React.createElement(SinglePage, { locale: "fr" }));
+    assert.doesNotMatch(revoked, /clients\/laparra\.png/);
+  } finally {
+    laparra.logo = logo;
+  }
 });
 
 test("only still-authorized client evidence reaches the two home displays", () => {

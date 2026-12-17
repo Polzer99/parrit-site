@@ -16,6 +16,7 @@ type ParritCalInlineProps = {
   bookingParams?: BookingParameters;
   theme?: CalendarTheme;
   utmContentFollowsSource?: boolean;
+  failureCopy?: { emailLead: string; emailOpen: string };
 };
 
 /** Options d'affichage passées à Cal.com. Fonction pure, pour qu'un test les lise sans navigateur. */
@@ -63,6 +64,7 @@ export function ParritCalInline({
   bookingParams,
   theme = "dark",
   utmContentFollowsSource = false,
+  failureCopy,
 }: ParritCalInlineProps) {
   const resolvedCalLink = calLink ?? (locale === "fr" ? CAL_LINK_COMMISSION : CAL_LINK_COMMISSION_EN);
   const copy = locale === "fr" ? { loading: "Chargement des créneaux…" } : { loading: "Loading available times…" };
@@ -72,6 +74,7 @@ export function ParritCalInline({
   const stageRef = useRef<HTMLDivElement>(null);
   const [mount, setMount] = useState(false);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [clickedSource, setClickedSource] = useState<string>();
 
   useEffect(() => {
@@ -111,11 +114,19 @@ export function ParritCalInline({
   }, [placeholder, preview]);
 
   useEffect(() => {
+    if (preview || placeholder || !mount || ready) return;
+
+    const timeout = window.setTimeout(() => setFailed(true), 10_000);
+    return () => window.clearTimeout(timeout);
+  }, [placeholder, preview, mount, ready]);
+
+  useEffect(() => {
     if (preview || placeholder || !mount) return;
 
     async function configureCalendar() {
       const cal = await getCalApi({ namespace: "commission" });
-      cal("on", { action: "linkReady", callback: () => setReady(true) });
+      cal("on", { action: "linkReady", callback: () => { setReady(true); setFailed(false); } });
+      cal("on", { action: "linkFailed", callback: () => setFailed(true) });
       // The cross-origin iframe cannot inherit the parent CSS variables.
       // Resolve the canonical vars before passing colors through the embed API.
       const styles = getComputedStyle(stageRef.current ?? document.documentElement);
@@ -171,7 +182,7 @@ export function ParritCalInline({
           <div className="cal-embed-stage" data-ready={ready || undefined}>
             {!ready ? (
               <div className="cal-loading" role="status" aria-live="polite">
-                <span>{copy.loading}</span>
+                {failed && failureCopy ? <p>{failureCopy.emailLead} <a href="mailto:paul.larmaraud@parrit.ai">{failureCopy.emailOpen}</a></p> : <span>{copy.loading}</span>}
               </div>
             ) : null}
             {mount ? (

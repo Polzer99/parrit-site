@@ -6,10 +6,12 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loader, renderPage } from "./helpers/site-v1-render.mjs";
 import { visibleText } from "../scripts/brand-os-contracts.mjs";
+import { assertNoHomeIslandPrice, withoutHomeIslandOfferExceptions } from "./helpers/home-island-copy.mjs";
 
 const themes = ["harness-engineering", "ai-sprints", "integration-developpement", "conseil-transformation"];
 const forbiddenFr = /ontologie|objets reliés|sources de logique|systèmes d'action|agnostiques|harness|back-office|raffinons/i;
 const forbiddenEn = /ontology|linked objects|logic sources|systems of action|technology-agnostic|harness engineering/i;
+const sourceTexts = JSON.parse(readFileSync("docs/accueil-ile-2026-12-16/textes.json", "utf8"));
 
 // Exact copy is the product contract for the decision of 08/11/2026.
 for (const locale of ["fr", "en"]) test(`hero headline and descriptive subtitle are localized in SSR (${locale})`, async () => {
@@ -37,6 +39,18 @@ for (const locale of ["fr", "en"]) test(`home copy is understandable, complete i
   assert.ok(html.includes(`aria-label="${copy.CIBLE[0].replaceAll("*", "")}"`));
   assert.ok(html.includes(`aria-label="${copy.TERRAIN[0].replaceAll("*", "")}"`));
   assert.doesNotMatch(html, /calc-card|founder-portrait|session-photo/);
+  const text = visibleText(html);
+  assertNoHomeIslandPrice(text, copy, `${locale} home`);
+  const guarded = withoutHomeIslandOfferExceptions(text, copy);
+  assert.doesNotMatch(guarded, /(?:\d\s*(?:€|\$|EUR|USD)|(?:€|\$)\s*\d)/i, `${locale} home: no amount`);
+  assert.doesNotMatch(guarded, /—/, `${locale} home: no em dash`);
+});
+
+test("the home price gate rejects an unlisted in-memory price", () => {
+  const copy = structuredClone(sourceTexts.fr);
+  copy.LIGNE.push("Prix public : 99 €.");
+  const rendered = Object.values(copy).flat().map(value => value.replaceAll("*", "")).join(" ");
+  assert.throws(() => assertNoHomeIslandPrice(rendered, copy, "adversarial home"), /no euro price/);
 });
 
 for (const locale of ["fr", "en"]) test(`home metadata and Organization/Person JSON-LD follow the requested locale (${locale})`, async () => {

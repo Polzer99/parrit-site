@@ -645,3 +645,21 @@ Aucun seuil ne change.
 `aeration:692`, `/fr/journal` à 1440 px : au clavier, le contour du bouton de la barre est en encre, rgb(6, 38, 46). Mesuré dans Chrome : le bouton reçoit bien `--focus-color` = #faddda, mais `.single-header :focus-visible` (`src/system/single-page.css`, ligne 58) impose `currentColor` et gagne, à spécificité égale, parce qu'elle vient après `.rev-button:focus-visible`.
 
 Juste après cette ligne, ajouter une règle `.single-header .rev-button:focus-visible` qui reprend `outline-color: var(--focus-color)`. Les liens de la barre gardent `currentColor`. Rien d'autre ne change.
+
+## 37. Relecture senior de 00e4e53 (17/12/2026)
+
+### Tests à rétablir
+1. **Droits d'usage des logos.** `tests/single-page.test.mjs` a été supprimé avec le seul test de `publicationLogo`. Remettre dans `tests/accueil-ile.test.mjs` : un cas valide rend le chemin ; les sept variantes invalides (`autorise: false`, `fichier: null`, `fichier: "//external/logo.svg"`, `source: null`, `accord: null`, `qui` vide, date `2026-02-30`) et `undefined` rendent `null` ; `RESEARCH_PARTNER.logo.autorise` vaut `false` ; chaque logo affiché par l'accueil a un accord et un fichier lisible. Ajouter au test de révocation : avec `logo.autorise = false` pour Laparra, son logo disparaît de la page rendue.
+2. **Prix sur l'accueil.** Dans `tests/brand-os-render.test.mjs`, la route `/` reprend toute l'expression des autres routes et l'interdiction de `€`, après retrait des seuls textes exacts de `HOME_ISLAND_TEXTS` qui contiennent une durée, un montant ou « à partir de » légitimes. La liste d'exceptions nomme les clés une par une. Dans `tests/langue-metier.test.mjs`, remettre l'interdiction d'un montant et du tiret cadratin sur l'accueil, avec les mêmes exceptions. Un prix ajouté à `textes.json` doit faire échouer `npm test` : le montrer par un cas adverse en mémoire.
+
+### Page
+3. **Aucune phrase entièrement blanche.** Dans la version statique des réalisations (`.client-static`, visible sur téléphone et en mouvement réduit), les descriptions de Laparra, Forexpert et SNCF sont toutes blanches sur fond bleu ou encre. Sur ces fonds, la description passe en `--home-sky`. Ajouter un test navigateur, à 390 px : dans `main.island-home`, aucun paragraphe ni titre visible de quatre mots ou plus n'a tout son texte en `--home-white` ou `--home-off`. S'il en trouve d'autres, les traiter de la même façon et les lister.
+4. **Calendrier qui ne charge pas.** Si Cal.com n'a pas envoyé `linkReady` dix secondes après le montage, ou s'il envoie `linkFailed`, le texte de chargement de l'accueil laisse place à la phrase existante `BOOKING_CALL_COPY[locale].article.emailLead` suivie du lien existant `BOOKING_COPY[locale].emailOpen` (même adresse que `BookingCall.tsx`). Si le calendrier arrive ensuite, il s'affiche normalement. Aucun texte nouveau. Ces textes arrivent par une propriété depuis le serveur. Test navigateur des deux cas.
+5. **Origine du rendez-vous.** Comportement gardé : l'origine est celle du dernier bouton cliqué avant le montage du calendrier. La changer ensuite rechargerait le calendrier et ferait perdre le créneau choisi. Cette phrase remplace « celle du clic après un clic » de 27.1. Rien à coder.
+
+### Entretien
+6. **Une seule source des textes.** `docs/accueil-ile-2026-12-16/textes.json` fait foi (remplace la section 1 sur ce point). Supprimer `TEXTES-FR.txt` et `TEXTES-EN.txt`, vérifiés identiques le 17/12.
+7. **Poids.** `src/system/booking.ts` entraîne tous les textes de l'accueil dans le JavaScript de chaque page. `scripts/generate-home-island-data.mjs` produit un petit module séparé avec les seuls libellés de bouton (BOUTON, MENU[4]), que `booking.ts` importe. Le test de reproductibilité couvre ce module.
+8. Dans `HomeIsland.tsx`, retirer les deux ternaires dont les branches sont identiques (`lineLengths`, `aria-label` « Clients »).
+
+Assumé, sans changement : la description de l'accueil dans `home.tsx` ; la ligne « Zone d'intervention » retirée de `llms.txt`, l'entreprise travaillant aussi à l'international ; `package.json`, dont la liste de tests suit les fichiers supprimés (dérogation à la section 2).

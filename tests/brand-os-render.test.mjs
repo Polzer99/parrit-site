@@ -11,6 +11,7 @@ import { syncBuiltinESMExports } from "node:module";
 import NextServerModule from "next/dist/server/next-server.js";
 import { createRequestResponseMocks } from "next/dist/server/lib/mock-request.js";
 import { checkGlyphs, visibleText } from "../scripts/brand-os-contracts.mjs";
+import { assertNoHomeIslandPrice, PUBLIC_OFFER_PATTERN } from "./helpers/home-island-copy.mjs";
 
 // Exercise the compiled server without a listening socket. These mocks are supplied
 // by the installed Next version. Browser tests separately verify proxy/hydration/layout.
@@ -18,6 +19,7 @@ const NextServer = NextServerModule.default;
 const json = (file) => JSON.parse(readFileSync(file, "utf8"));
 const glyphs = json("src/system/brand-os.glyphs.json");
 const connectors = json("src/system/brand-os.connectors.json");
+const homeIslandTexts = json("docs/accueil-ile-2026-12-16/textes.json");
 const routes = ["/", "/journal", "/legal", ...["harness-engineering", "ai-sprints", "integration-developpement", "conseil-transformation"].map(slug => `/journal/themes/${slug}`)];
 
 function populatedTags(html, tag, count) {
@@ -123,11 +125,9 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
         }
         const publicCopy = `${offerText} ${accessible} ${metadata} ${structured}`.replace(/(?:synchronisation (?:qui tourne )?toutes les|sync job (?:that runs|running) every) 15 minutes/g, "");
         if (route === "/") {
-          // La maquette du 16/12 affiche la durée du premier échange et des montants
-          // fictifs dans ses écrans. Le garde-fou porte désormais sur un prix de vente.
-          assert.doesNotMatch(publicCopy, /gratuit|\bfree\b|forfait|fixed price|sur devis|custom quote|sans engagement|no commitment|pas un abonnement|not subscribed|\bHT\b|excl\. VAT|per month|par mois/i, `${label}: no public price`);
+          assertNoHomeIslandPrice(publicCopy, homeIslandTexts[locale], label);
         } else {
-          assert.doesNotMatch(publicCopy, /offert|gratuit|\bfree\b|forfait|fixed price|sur devis|custom quote|sans engagement|no commitment|pas un abonnement|not subscribed|\b1[05][\s-]?(min|minutes|heures|hours)\b|\b30[\s-]?min|à partir de(?!s tests\b| vos (?:opérations|fichiers)\b)|\bHT\b|excl\. VAT/i, `${label}: no public offer`);
+          assert.doesNotMatch(publicCopy, PUBLIC_OFFER_PATTERN, `${label}: no public offer`);
         }
         if (route !== "/legal" && route !== "/") assert.doesNotMatch(publicCopy, /€/, label);
         if (route !== "/legal" && route !== "/") {
