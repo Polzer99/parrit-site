@@ -8,7 +8,7 @@ import { loader, renderPage } from "./helpers/site-v1-render.mjs";
 import { visibleText } from "../scripts/brand-os-contracts.mjs";
 
 const themes = ["harness-engineering", "ai-sprints", "integration-developpement", "conseil-transformation"];
-const forbiddenFr = /ontologie|objets reliés|sources de logique|systèmes d'action|agnostiques|harness|back-office|raffinons|matière première/i;
+const forbiddenFr = /ontologie|objets reliés|sources de logique|systèmes d'action|agnostiques|harness|back-office|raffinons/i;
 const forbiddenEn = /ontology|linked objects|logic sources|systems of action|technology-agnostic|harness engineering/i;
 
 // Exact copy is the product contract for the decision of 08/11/2026.
@@ -18,6 +18,8 @@ for (const locale of ["fr", "en"]) test(`hero headline and descriptive subtitle 
   const copy = HOME_ISLAND_TEXTS[locale];
   assert.equal((html.match(/<h1\b/g) ?? []).length, 1);
   assert.equal(html.match(/<h1[^>]*aria-label="([^"]+)"/)?.[1], copy.H1.join(" ").replaceAll("*", ""));
+  const withoutHeading = html.replace(/<h1\b[\s\S]*?<\/h1>/, "");
+  if (locale === "fr") assert.doesNotMatch(visibleText(withoutHeading), /matière première/i);
   assert.ok(html.includes(`aria-label="${copy.LIGNE[0].replaceAll("*", "")}"`));
   const action = html.match(/<section class="hero"[\s\S]*?<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
   const url = new URL(action?.[1].replaceAll("&amp;", "&"), "https://example.invalid");

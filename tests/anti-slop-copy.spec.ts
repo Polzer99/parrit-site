@@ -57,7 +57,6 @@ for (const locale of ["en", "fr"] as const) {
           const exactHomeExceptions = [
             island.CIBLE[0].replaceAll("*", ""),
             island.ECRAN8.at(-1) ?? "",
-            island.ILOT_REUNIONS[0],
             ...Array.from({ length: 8 }, (_, index) => island[`FAQ${index + 1}` as keyof typeof island])
               .flatMap(entry => entry.slice(1))
               .filter(value => /à partir de vos documents|from your documents/i.test(value)),

@@ -226,7 +226,7 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
         assert.equal(page.status, 200);
         const header = page.html.match(/<header class="cmdbar single-header"[\s\S]*?<\/header>/)?.[0];
         assert.ok(header, `${locale} ${route}: navigation rendered before JavaScript`);
-        const links = [...header.matchAll(/<a class="[^"]*rev-button[^"]*" href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+        const links = [...header.matchAll(/<a class="[^"]*rev-button[^"]*" href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)];
         assert.equal(links.length, 2);
         for (const [, href, label] of links) {
           const url = new URL(href.replaceAll("&amp;", "&"), "http://localhost:3210");
@@ -236,7 +236,7 @@ test("compiled EN/FR pages publish images, content structure and supported glyph
           // Correctif 3: cached HTML cannot contain visit-specific parameters.
           // Hydrated attribution is exercised by passe-site.spec.ts.
           assert.deepEqual([...url.searchParams], [["source", "rdv-nav"]]);
-          assert.equal(label, locale === "fr" ? "Prendre rendez-vous" : "Book a call");
+          assert.equal(visibleText(label).trim(), locale === "fr" ? "Je soumets mon projet" : "Submit my project");
         }
       }
       const { status, html } = await render("/journal/malicious-mcp-server-after-install", locale);

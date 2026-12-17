@@ -40,10 +40,33 @@ for (const locale of ["fr", "en"] as const) {
     await expect(page.locator("body > .single-header")).toBeHidden();
     await expect(page.locator("body > .single-footer")).toBeHidden();
     await expect(page.locator("main.island-home > .nav")).toHaveCount(1);
-    await expect(page.locator("#ile path[d]")).toHaveCount(227);
+    expect(await page.locator("#ile path[d]").evaluateAll(nodes => nodes.filter(node => !node.closest(".visitor-arrivals")).length)).toBe(227);
     await expect(page.locator("#ile .z[role=button]")).toHaveCount(16);
     await expect(page.locator("#island-label-layer > .nom")).toHaveCount(16);
     expect(await page.locator("#ile").evaluate(node => node.lastElementChild?.id)).toBe("island-label-layer");
+    const expectedIslets = [
+      [393, 166, copy.NOM_CABINETS[0]],
+      [700, 162, copy.NOM_EXPERTS[0]],
+      [986, 206, copy.NOM_INTERVENANTS[0]],
+      [150, 236, copy.NOM_CHERCHEURS[0]],
+      [1030, 334, copy.NOM_MARQUE[0]],
+      [1046, 600, copy.NOM_STUDIOS[0]],
+      [182, 648, copy.NOM_CONSULTANTS[0]],
+      [800, 748, copy.NOM_INGENIEURS[0]],
+      [470, 758, copy.NOM_DEVELOPPEURS[0]],
+    ] as const;
+    expect(await page.locator("#ile [data-ilot]").evaluateAll((nodes, expected) => nodes.map(node => {
+      const island = node.querySelector<SVGGraphicsElement>(".ilot");
+      if (!island) throw new Error("Îlot sans dessin");
+      const bounds = island.getBBox();
+      const center = [bounds.x + bounds.width / 2, bounds.y + bounds.height / 2];
+      const nearest = expected.reduce((best, candidate) =>
+        Math.hypot(candidate[0] - center[0], candidate[1] - center[1]) <
+          Math.hypot(best[0] - center[0], best[1] - center[1]) ? candidate : best);
+      return [nearest[0], nearest[1], node.getAttribute("data-ilot")];
+    }).sort((first, second) => expected.findIndex(item => item[0] === first[0] && item[1] === first[1]) - expected.findIndex(item => item[0] === second[0] && item[1] === second[1])), expectedIslets)).toEqual(expectedIslets);
+    const islandLabels = await page.locator("#ile [data-ilot]").evaluateAll(nodes => nodes.map(node => node.getAttribute("data-ilot")));
+    expect(islandLabels).not.toEqual(expect.arrayContaining(["Courriels", "Factures", "Devis", "Emails", "Invoices", "Quotes"]));
     await expect(page.locator(".ring article")).toHaveCount(40);
     await expect(page.locator("#noms li")).toHaveCount(5);
     await expect(page.locator("#etages li")).toHaveCount(3);
@@ -81,18 +104,89 @@ for (const locale of ["fr", "en"] as const) {
         custom: url.searchParams.get("utm_custom"),
         hash: url.hash,
       };
-    }))).toEqual(expectedSources.map((source, index) => ({
-      label: index === 0 ? copy.MENU[4] : copy.BOUTON[0],
+    }))).toEqual(expectedSources.map((source) => ({
+      label: copy.BOUTON[0],
       source, campaign: "qa", custom: "kept", hash: "#contact",
     })));
+  });
+
+  test(`General Sans et trois graisses seulement sur l’accueil (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(local(home));
+    await page.evaluate(() => document.fonts.ready);
+    const typography = await page.locator("main.island-home").evaluate(root => {
+      const failures: string[] = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent?.trim();
+        const element = walker.currentNode.parentElement;
+        if (!text || !element || element.closest("[aria-hidden='true'],script,style") || !element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        const style = getComputedStyle(element);
+        if (!style.fontFamily.includes("General Sans")) failures.push(`family:${text}:${style.fontFamily}`);
+        if (!["400", "500", "600"].includes(style.fontWeight)) failures.push(`weight:${text}:${style.fontWeight}`);
+      }
+      return failures;
+    });
+    expect(typography).toEqual([]);
+    await expect(page.locator("#island-label-layer [data-label-kind='islet'] text")).toHaveCount(9);
+    for (const label of await page.locator("#island-label-layer [data-label-kind='islet'] text").all()) {
+      await expect(label).toHaveCSS("font-family", /General Sans/);
+      await expect(label).toHaveCSS("font-weight", "600");
+    }
+  });
+
+  test(`les visiteurs arrivent du large et le calque respecte le mouvement réduit (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(local(home));
+    const layer = page.locator("#ile .visitor-arrivals");
+    await expect(layer).toHaveAttribute("aria-hidden", "true");
+    await expect(layer).toHaveCSS("pointer-events", "none");
+    await expect(layer.locator(".visitor-route")).toHaveCount(1);
+    await expect(layer.locator(".visitor-boat")).toHaveCount(2);
+    await expect(layer.locator(".visitor-boat .pers")).toHaveCount(2);
+    const start = await layer.locator(".visitor-route").evaluate(path => {
+      const route = path as SVGPathElement;
+      const point = route.getPointAtLength(0);
+      const matrix = route.getScreenCTM();
+      const screen = matrix ? new DOMPoint(point.x, point.y).matrixTransform(matrix) : point;
+      const svgBounds = route.ownerSVGElement?.getBoundingClientRect();
+      return { x: point.x, y: point.y, screenX: screen.x, svgLeft: svgBounds?.left ?? 0 };
+    });
+    expect(start.screenX).toBeLessThanOrEqual(start.svgLeft);
+    expect(start.y).toBeGreaterThan(236);
+    expect(start.y).toBeLessThan(648);
+    const rose = await page.locator("main.island-home").evaluate(root => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--home-rose)";
+      root.append(probe);
+      const color = getComputedStyle(probe).color;
+      probe.remove();
+      return color;
+    });
+    for (const sail of await layer.locator(".visitor-sail").all()) await expect(sail).toHaveCSS("fill", rose);
+    await expect.poll(() => layer.locator(".visitor-boat").evaluateAll(nodes => nodes.filter(node => Number.parseFloat(getComputedStyle(node).opacity) > 0).length), { timeout: 950 }).toBeGreaterThan(0);
+    const first = layer.locator(".visitor-boat").first();
+    const firstX = (await first.boundingBox())!.x;
+    await expect.poll(async () => (await first.boundingBox())?.x ?? firstX, { timeout: 2500 }).toBeGreaterThan(firstX);
+    await page.locator(".man").scrollIntoViewIfNeeded();
+    await expect.poll(() => layer.getAttribute("data-running")).toBe("false");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await expect(layer).toHaveAttribute("data-reduced", "true");
+    await expect(layer.locator(".visitor-boat").first()).toBeVisible();
+    await expect(layer.locator(".visitor-boat").nth(1)).toBeHidden();
+    const reducedTransform = await layer.locator(".visitor-boat").first().getAttribute("transform");
+    await page.waitForTimeout(100);
+    expect(await layer.locator(".visitor-boat").first().getAttribute("transform")).toBe(reducedTransform);
   });
 
   test(`retours du titre identiques avec la fonte de repli et General Sans (${locale})`, async ({ page }) => {
     await page.goto(local(home));
     await page.evaluate(() => document.fonts.load('500 42px "General Sans"'));
     const expectedLines = locale === "fr"
-      ? ["Vous suivez chaque", "commande jusqu’à", "la facturation.", "Vos équipes", "partagent les", "mêmes chiffres."]
-      : ["Track every order", "through to invoicing.", "Your teams", "work from", "the same figures."];
+      ? ["Votre expertise", "est la matière", "première.", "Nous la mettons", "au travail."]
+      : ["Your expertise", "is the starting", "point.", "We put it", "to work."];
     for (let width = 320; width <= 430; width += 10) {
       await page.setViewportSize({ width, height: 900 });
       const measure = async (family: string) => page.locator("#island-title").evaluate((title, fontFamily) => {
@@ -153,6 +247,61 @@ for (const locale of ["fr", "en"] as const) {
     expect(natural.phraseDisplays).toEqual(["block", "block"]);
     expect(new Set(natural.segmentDisplays)).toEqual(new Set(["inline"]));
     expect(natural.lineCount, "800px revient à la composition naturelle de la maquette").toBeLessThan(7);
+  });
+
+  test(`le dernier titre reste entier de 320 à 1920px (${locale})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(local(home));
+    for (const width of [320, 390, 430, 480, 800, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const geometry = await page.locator(".fin h2").evaluate(title => {
+        const titleBox = title.getBoundingClientRect();
+        const words = [...title.querySelectorAll<HTMLElement>(".word")].map(word => word.getBoundingClientRect());
+        return {
+          scrollWidth: document.documentElement.scrollWidth,
+          titleLeft: titleBox.left,
+          titleRight: titleBox.right,
+          clippedWords: words.filter(word => word.left < titleBox.left - 1 || word.right > titleBox.right + 1).length,
+        };
+      });
+      expect(geometry.scrollWidth, `${width}px sans débordement horizontal`).toBeLessThanOrEqual(width);
+      expect(geometry.titleLeft, `${width}px titre dans la fenêtre`).toBeGreaterThanOrEqual(0);
+      expect(geometry.titleRight, `${width}px titre dans la fenêtre`).toBeLessThanOrEqual(width);
+      expect(geometry.clippedWords, `${width}px sans mot coupé`).toBe(0);
+    }
+  });
+
+  test(`aucune ligne de titre ne commence par un signe double (${locale})`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(local(home));
+    for (const width of [320, 390, 430, 480, 800, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const lineStarts = await page.locator("#island-title,.ti").evaluateAll(titles => titles.flatMap(title => {
+        const characters: { character: string; left: number; top: number }[] = [];
+        const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+        let textNode = walker.nextNode();
+        while (textNode) {
+          const value = textNode.textContent ?? "";
+          [...value].forEach((character, index) => {
+            if (/\s/.test(character)) return;
+            const range = document.createRange();
+            range.setStart(textNode!, index);
+            range.setEnd(textNode!, index + character.length);
+            const rect = range.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) characters.push({ character, left: rect.left, top: rect.top });
+          });
+          textNode = walker.nextNode();
+        }
+        const lines: Array<typeof characters> = [];
+        characters.sort((first, second) => first.top - second.top || first.left - second.left).forEach(character => {
+          const line = lines.find(candidate => Math.abs(candidate[0].top - character.top) <= 2);
+          if (line) line.push(character);
+          else lines.push([character]);
+        });
+        return lines.map(line => line.sort((first, second) => first.left - second.left)[0].character);
+      }));
+      expect(lineStarts.filter(character => /^[?!:;]$/.test(character)), `${width}px`).toEqual([]);
+    }
   });
 
   test(`les étapes de l’île restent les cibles tactiles visibles (${locale})`, async ({ page }) => {
@@ -435,89 +584,78 @@ for (const locale of ["fr", "en"] as const) {
     }
   });
 
-  for (const width of [1024, 1440, 1920]) test(`noms de l’île dégagés à ${width}px (${locale})`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [width, height] of [[1280, 720], [1440, 900], [1920, 1080]] as const) test(`noms de l’île dégagés à ${width}×${height} (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.goto(local(home));
     await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(5000);
     const layer = page.locator("#island-label-layer");
     await expect(layer).toHaveAttribute("data-layout-ready", "desktop");
     await expect(layer.locator(":scope > .nom")).toHaveCount(16);
     expect(await page.locator("#ile").evaluate(node => node.lastElementChild?.id)).toBe("island-label-layer");
-    expect(await page.locator("#ile").evaluate(svg => {
+    const expectedNames = [copy.NOM_CABINETS[0], copy.NOM_EXPERTS[0], copy.NOM_INTERVENANTS[0], copy.NOM_CHERCHEURS[0], copy.NOM_MARQUE[0], copy.NOM_STUDIOS[0], copy.NOM_CONSULTANTS[0], copy.NOM_INGENIEURS[0], copy.NOM_DEVELOPPEURS[0]];
+    const geometry = await page.locator(".hero").evaluate((hero, expected) => {
+      const names: readonly string[] = expected;
       type Box = { left: number; right: number; top: number; bottom: number };
-      const margin = 4;
       const box = (rect: DOMRect): Box => ({ left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom });
-      const overlaps = (first: Box, second: Box) =>
-        first.left < second.right + margin && first.right > second.left - margin &&
-        first.top < second.bottom + margin && first.bottom > second.top - margin;
-      const pointTouches = (target: Box, point: DOMPoint) =>
-        point.x >= target.left - margin && point.x <= target.right + margin &&
-        point.y >= target.top - margin && point.y <= target.bottom + margin;
-      const sample = (path: SVGPathElement, from = 0, to = 1) => {
-        const matrix = path.getScreenCTM();
-        if (!matrix) return [];
-        const length = path.getTotalLength();
-        return Array.from({ length: 101 }, (_, index) => {
-          const point = path.getPointAtLength(length * (from + (to - from) * index / 100));
-          return new DOMPoint(point.x, point.y).matrixTransform(matrix);
-        });
+      const overlaps = (first: Box, second: Box, margin = 0) => first.left < second.right + margin && first.right > second.left - margin && first.top < second.bottom + margin && first.bottom > second.top - margin;
+      const svg = hero.querySelector<SVGSVGElement>("#ile");
+      const action = hero.querySelector<HTMLElement>(".mot .rev-button");
+      const legend = hero.querySelector<HTMLElement>(".leg");
+      if (!svg || !action || !legend) return { failures: ["structure"], sides: [], gaps: [], centers: [] };
+      const svgBounds = box(svg.getBoundingClientRect());
+      const heroBounds = box(hero.getBoundingClientRect());
+      const actionBounds = box(action.getBoundingClientRect());
+      const legendBounds = box(legend.getBoundingClientRect());
+      const labels = [...svg.querySelectorAll<SVGGElement>("#island-label-layer > .nom[data-label-kind='islet']")].map(label => {
+        const owner = svg.querySelector<SVGGElement>(`.isle[data-label-owner="${label.dataset.labelOwner}"]`);
+        const island = owner?.querySelector<SVGGraphicsElement>(".ilot");
+        return { label, owner, island, name: label.querySelector("text")?.textContent ?? "?", bounds: box(label.getBoundingClientRect()) };
+      }).sort((first, second) => names.indexOf(first.name) - names.indexOf(second.name));
+      const islandShapes = [...svg.querySelectorAll<SVGGeometryElement>(".ilot > .lagon,.ilot > .terre")];
+      const touchesIsland = (bounds: Box, own: SVGGElement) => {
+        const horizontalCount = Math.max(2, Math.ceil((bounds.right - bounds.left) / 4) + 1);
+        const verticalCount = Math.max(2, Math.ceil((bounds.bottom - bounds.top) / 4) + 1);
+        return Array.from({ length: horizontalCount }, (_, xIndex) => bounds.left + (bounds.right - bounds.left) * xIndex / (horizontalCount - 1)).some(x =>
+          Array.from({ length: verticalCount }, (_, yIndex) => bounds.top + (bounds.bottom - bounds.top) * yIndex / (verticalCount - 1)).some(y =>
+            islandShapes.some(shape => {
+              if (shape.closest(".isle") === own) return false;
+              const matrix = shape.getScreenCTM();
+              return matrix ? shape.isPointInFill(new DOMPoint(x, y).matrixTransform(matrix.inverse())) : false;
+            })));
       };
-      const labels = [...svg.querySelectorAll<SVGGElement>("#island-label-layer > .nom")].map(label => ({
-        name: label.querySelector("text")?.textContent ?? "?",
-        bounds: box((label.querySelector("rect") ?? label).getBoundingClientRect()),
-      }));
       const failures: string[] = [];
-      labels.forEach((label, index) => labels.slice(index + 1).forEach(other => {
-        if (overlaps(label.bounds, other.bounds)) failures.push(`labels:${label.name}/${other.name}`);
-      }));
-      const buildings = [...svg.querySelectorAll<SVGGraphicsElement>(".b-blanc,.b-ciel,.b-aqua,.b-encre,.b-canard,.b-chaud")]
-        .map(building => box(building.getBoundingClientRect()));
-      labels.forEach(label => buildings.forEach((building, index) => {
-        if (overlaps(label.bounds, building)) failures.push(`building:${label.name}/${index}`);
-      }));
-      const bridgePoints = [...svg.querySelectorAll<SVGPathElement>(".pont")].flatMap(path => sample(path));
-      labels.forEach(label => bridgePoints.forEach((point, index) => {
-        if (pointTouches(label.bounds, point)) failures.push(`bridge:${label.name}/${index}`);
-      }));
-      const routes = [...svg.querySelectorAll<SVGPathElement>(".mer-route")];
-      for (const zone of svg.querySelectorAll<SVGGElement>(".isle[data-boat-from][data-boat-to]")) {
-        const land = zone.querySelector<SVGGraphicsElement>(".ilot .terre");
-        const hull = zone.querySelector<SVGGraphicsElement>(".coque");
-        const boat = hull?.parentElement instanceof SVGGElement ? hull.parentElement : null;
-        if (!land || !boat) continue;
-        const island = land.getBBox();
-        const center = { x: island.x + island.width / 2, y: island.y + island.height / 2 };
-        const route = routes.reduce((nearest, candidate) => {
-          const nearestStart = nearest.getPointAtLength(0);
-          const candidateStart = candidate.getPointAtLength(0);
-          return Math.hypot(candidateStart.x - center.x, candidateStart.y - center.y) <
-              Math.hypot(nearestStart.x - center.x, nearestStart.y - center.y) ? candidate : nearest;
-        });
-        const boatBounds = boat.getBoundingClientRect();
-        const scale = Math.hypot(route.getScreenCTM()?.a ?? 1, route.getScreenCTM()?.b ?? 0);
-        const points = sample(route, Number(zone.dataset.boatFrom), Number(zone.dataset.boatTo));
-        points.forEach((point, index) => {
-          const movingBoat = {
-            left: point.x - boatBounds.width / 2,
-            right: point.x + boatBounds.width / 2,
-            top: point.y + 4 * scale - boatBounds.height,
-            bottom: point.y + 4 * scale,
-          };
-          labels.forEach(label => {
-            if (overlaps(label.bounds, movingBoat)) failures.push(`boat:${label.name}/${zone.dataset.islandIndex}/${index}`);
-          });
-        });
-      }
-      return [...new Set(failures)];
-    })).toEqual([]);
-    const directed = async (index: string) => page.locator(`#ile .isle[data-island-index='${index}']`).evaluate(zone => {
-      const ownerId = (zone as SVGGElement).dataset.labelOwner;
-      const label = document.querySelector<SVGGElement>(`#island-label-layer .nom[data-label-owner="${ownerId}"]`);
-      return Number(label?.dataset.layoutX ?? 0);
-    });
-    expect(await directed("3")).toBeLessThan(0);
-    expect(await directed("1")).toBeGreaterThan(0);
+      const sides: string[] = [];
+      const gaps: number[] = [];
+      const centers: number[] = [];
+      labels.forEach((item, index) => {
+        if (!item.owner || !item.island || item.name !== names[index]) {
+          failures.push(`pair:${item.name}`);
+          return;
+        }
+        const land = box(item.island.getBoundingClientRect());
+        const side = item.label.dataset.labelSide ?? "missing";
+        const gap = side === "top" ? land.top - item.bounds.bottom : item.bounds.top - land.bottom;
+        const center = Math.abs((land.left + land.right - item.bounds.left - item.bounds.right) / 2);
+        sides.push(side); gaps.push(gap); centers.push(center);
+        if (overlaps(item.bounds, land)) failures.push(`own-island:${item.name}`);
+        if (touchesIsland(item.bounds, item.owner)) failures.push(`island:${item.name}`);
+        if (overlaps(item.bounds, actionBounds)) failures.push(`button:${item.name}`);
+        if (overlaps(item.bounds, legendBounds)) failures.push(`legend:${item.name}`);
+        if (item.bounds.left < svgBounds.left || item.bounds.right > svgBounds.right || item.bounds.top < svgBounds.top || item.bounds.bottom > svgBounds.bottom) failures.push(`map:${item.name}`);
+        labels.slice(index + 1).forEach(other => { if (overlaps(item.bounds, other.bounds)) failures.push(`labels:${item.name}/${other.name}`); });
+      });
+      const top = Math.min(...labels.map(item => item.bounds.top));
+      const bottom = Math.max(...labels.map(item => item.bounds.bottom));
+      if (top - actionBounds.bottom < 16) failures.push("button-gap");
+      if (heroBounds.bottom - bottom < 12) failures.push("bottom-gap");
+      return { failures: [...new Set(failures)], sides, gaps, centers };
+    }, expectedNames);
+    expect(geometry.failures).toEqual([]);
+    expect(geometry.sides).toEqual(["top", "top", "top", "top", "top", "bottom", "bottom", "bottom", "bottom"]);
+    for (const gap of geometry.gaps) expect(gap).toBeGreaterThanOrEqual(6);
+    for (const gap of geometry.gaps) expect(gap).toBeLessThanOrEqual(14);
+    for (const center of geometry.centers) expect(center).toBeLessThanOrEqual(24);
   });
 
   test(`le film automatique cadre son étiquette sans focus (${locale})`, async ({ page }) => {
@@ -731,11 +869,15 @@ for (const locale of ["fr", "en"] as const) {
       expect(connectorBox.height).toBeCloseTo(12, 0);
       await expect(connector.locator("path")).toHaveAttribute("fill", "none");
       await expect(connector.locator("path")).toHaveAttribute("stroke-width", "1.5");
-      expect(Number.parseFloat(await connector.evaluate(node => getComputedStyle(node).marginRight))).toBeGreaterThanOrEqual(24);
+      const buttonSpacing = await page.locator(".hero .btn").evaluate(node => {
+        const style = getComputedStyle(node);
+        return [style.paddingLeft, style.paddingRight, style.columnGap];
+      });
+      expect(buttonSpacing).toEqual(["28px", "28px", "16px"]);
       if (width <= 820) {
         await expect(page.locator(".nav .languages")).toBeHidden();
         await expect(page.locator(".fin .languages")).toBeVisible();
-        expect(heroAction.width).toBeLessThan((await page.locator(".hero .mot").boundingBox())!.width);
+        expect(heroAction.width).toBeLessThanOrEqual((await page.locator(".hero .mot").boundingBox())!.width);
         for (const action of await page.locator("main.island-home a.rev-button").all()) expect((await action.boundingBox())!.width).toBeLessThan(width);
       }
       if (width === 390) {
@@ -744,7 +886,15 @@ for (const locale of ["fr", "en"] as const) {
         expect(logo.x + logo.width).toBeLessThanOrEqual(navigationAction.x);
       }
       if (width === 1440) {
-        if (locale === "fr") expect(Math.abs(heroAction.width - 277)).toBeLessThanOrEqual(2);
+        const intrinsic = await page.locator(".hero .btn").evaluate(button => {
+          const style = getComputedStyle(button);
+          const text = [...button.childNodes].find(node => node.nodeType === Node.TEXT_NODE);
+          const range = document.createRange();
+          if (text) range.selectNodeContents(text);
+          const connector = button.querySelector<SVGElement>(".brand-connector");
+          return range.getBoundingClientRect().width + (connector?.getBoundingClientRect().width ?? 0) + Number.parseFloat(style.paddingLeft) + Number.parseFloat(style.paddingRight) + Number.parseFloat(style.columnGap) + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.borderRightWidth);
+        });
+        expect(Math.abs(heroAction.width - intrinsic)).toBeLessThanOrEqual(1);
         for (const selector of [".nav", ".nav .languages", ".nav .btn", ".fin footer"]) {
           expect(await page.locator(selector).evaluate(node => getComputedStyle(node).fontSize), selector).toBe("16px");
         }
@@ -855,7 +1005,7 @@ for (const locale of ["fr", "en"] as const) {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 800 } });
     const page = await context.newPage();
     await page.goto(local(home));
-    await expect(page.locator("#ile path[d]")).toHaveCount(227);
+    expect(await page.locator("#ile path[d]").evaluateAll(nodes => nodes.filter(node => !node.closest(".visitor-arrivals")).length)).toBe(227);
     await expect(page.locator(".island-islets-fallback li")).toHaveCount(9);
     await expect(page.locator(".ring article")).toHaveCount(10);
     await expect(page.locator("#noms li")).toHaveCount(5);

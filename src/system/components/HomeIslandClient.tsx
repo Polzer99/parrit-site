@@ -21,6 +21,60 @@ type IslandItem = {
   time?: number;
   velocity?: number;
 };
+const ISLET_LABEL_SIDES = [
+  "top", "top", "top", "top", "top", "bottom", "bottom", "bottom", "bottom",
+] as const;
+
+export type DesktopIslandFrameInput = {
+  svgWidth: number;
+  svgHeight: number;
+  svgTop: number;
+  buttonBottom: number;
+  labelHeight: number;
+  topIslet: number;
+  bottomIslet: number;
+  contentLeft: number;
+  contentRight: number;
+};
+
+export type DesktopIslandFrame = {
+  scale: number;
+  viewX: number;
+  viewY: number;
+  viewWidth: number;
+  viewHeight: number;
+  topReserve: number;
+  bottomReserve: number;
+};
+
+/** Convert the screen-pixel reserves around fixed-size labels into an SVG viewBox. */
+export function calculateDesktopIslandFrame(input: DesktopIslandFrameInput): DesktopIslandFrame {
+  const {
+    svgWidth, svgHeight, svgTop, buttonBottom, labelHeight,
+    topIslet, bottomIslet, contentLeft, contentRight,
+  } = input;
+  const topReserve = Math.max(0, buttonBottom + 16 + labelHeight + 14 - svgTop);
+  const bottomReserve = labelHeight + 14 + 12;
+  const isletHeight = bottomIslet - topIslet;
+  const contentWidth = contentRight - contentLeft;
+  const verticalScale = (svgHeight - topReserve - bottomReserve) / isletHeight;
+  const horizontalScale = (svgWidth - 8) / contentWidth;
+  const scale = Math.min(verticalScale, horizontalScale);
+  if (![svgWidth, svgHeight, labelHeight, isletHeight, contentWidth, scale].every(Number.isFinite) || scale <= 0) {
+    throw new Error("Invalid desktop island frame measurements");
+  }
+  const viewWidth = svgWidth / scale;
+  const viewHeight = svgHeight / scale;
+  return {
+    scale,
+    viewX: contentLeft + contentWidth / 2 - viewWidth / 2,
+    viewY: topIslet - topReserve / scale,
+    viewWidth,
+    viewHeight,
+    topReserve,
+    bottomReserve,
+  };
+}
 
 const clamp = (value: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, value));
@@ -96,6 +150,26 @@ export function monter(
     }
   };
   mountCopies();
+
+  const navAction = select<HTMLAnchorElement>(".nav .rev-button");
+  const contentActions = selectAll<HTMLAnchorElement>("section .rev-button.exec");
+  if (navAction && contentActions.length > 0) {
+    const setFilled = (filled: boolean) => {
+      navAction.classList.toggle("exec", filled);
+      navAction.classList.toggle("ghost", !filled);
+    };
+    setFilled(false);
+    const visible = new Set<Element>();
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      });
+      setFilled(visible.size === 0);
+    }, { threshold: 0 });
+    contentActions.forEach(action => observer.observe(action));
+    cleanups.push(() => observer.disconnect());
+  }
 
   const mountRing = () => {
     const ring = select<HTMLElement>("#ring");
@@ -425,7 +499,7 @@ export function monter(
           centerY = boatBounds.y + boatBounds.height;
         let route: SVGPathElement | undefined,
           nearestDistance = Number.POSITIVE_INFINITY;
-        selectAll<SVGPathElement>(".mer-route", svg).forEach((path) => {
+        selectAll<SVGPathElement>(".mer-route:not(.visitor-route)", svg).forEach((path) => {
           const start = path.getPointAtLength(0),
             distance = Math.hypot(start.x - x, start.y - y);
           if (distance < nearestDistance) {
@@ -504,7 +578,7 @@ export function monter(
           const rect = select<SVGRectElement>(":scope > rect", group);
           if (!rect) return;
           if (owner.dataset.ilot) {
-            group.style.transformOrigin = `${owner.dataset.o}% 50%`;
+            group.style.transformOrigin = "50% 50%";
           }
           const bounds = text.getBBox();
           rect.setAttribute("x", String(bounds.x - 8));
@@ -549,6 +623,8 @@ export function monter(
         });
       };
       const layoutLabels = () => {
+        labelLayer.dataset.measuring = "true";
+        svg.dataset.measuring = "true";
         const labels = [...labelOwners.keys()];
         labels.forEach((label) => {
           label.style.removeProperty("--label-layout-x");
@@ -556,13 +632,14 @@ export function monter(
           label.dataset.layoutX = "0";
           label.dataset.layoutY = "0";
         });
-        if (svg.getBoundingClientRect().width <= 820) {
-          labelLayer.dataset.layoutReady = "mobile";
-          return;
-        }
+        const mobile = svg.getBoundingClientRect().width <= 820;
         const svgBounds = screenBox(svg.getBoundingClientRect());
         const svgMatrix = svg.getScreenCTM();
-        if (!svgMatrix) return;
+        if (!svgMatrix) {
+          delete labelLayer.dataset.measuring;
+          delete svg.dataset.measuring;
+          return;
+        }
         const scale = Math.hypot(svgMatrix.a, svgMatrix.b) || 1;
         const buildings = selectAll<SVGGraphicsElement>(
           ".b-blanc,.b-ciel,.b-aqua,.b-encre,.b-canard,.b-chaud",
@@ -570,6 +647,24 @@ export function monter(
         ).map((building) => screenBox(building.getBoundingClientRect()));
         const bridgePoints = selectAll<SVGPathElement>(".pont", svg)
           .flatMap((path) => samplePath(path));
+        const mainIslandShapes = selectAll<SVGGeometryElement>(
+          ".ilot > .lagon,.ilot > .terre",
+          svg,
+        ).filter((shape) => !shape.closest(".z"));
+        const touchesMainIsland = (candidate: ScreenBox) => {
+          const inverse = svg.getScreenCTM()?.inverse();
+          if (!inverse) return false;
+          const horizontalCount = Math.max(2, Math.ceil((candidate.right - candidate.left) / 4) + 1);
+          const verticalCount = Math.max(2, Math.ceil((candidate.bottom - candidate.top) / 4) + 1);
+          const horizontal = Array.from({ length: horizontalCount }, (_, index) =>
+            candidate.left + (candidate.right - candidate.left) * index / (horizontalCount - 1));
+          const vertical = Array.from({ length: verticalCount }, (_, index) =>
+            candidate.top + (candidate.bottom - candidate.top) * index / (verticalCount - 1));
+          return horizontal.some((x) => vertical.some((y) => {
+            const point = new DOMPoint(x, y).matrixTransform(inverse);
+            return mainIslandShapes.some((shape) => shape.isPointInFill(point));
+          }));
+        };
         const boatBoxes = fleet.flatMap((item) => {
           if (
             !item.route || !item.boat || item.from === undefined ||
@@ -584,15 +679,103 @@ export function monter(
           }));
         });
         const placed: ScreenBox[] = [];
+        type IsletPlacement = {
+          label: SVGGElement;
+          island: SVGGraphicsElement;
+          bounds: ScreenBox;
+        };
+        const isletPlacements: IsletPlacement[] = [];
+        const separateIsletLabels = () => {
+          for (let pass = 0; pass < 4; pass += 1) {
+            let changed = false;
+            for (let firstIndex = 0; firstIndex < isletPlacements.length; firstIndex += 1) {
+              for (let secondIndex = firstIndex + 1; secondIndex < isletPlacements.length; secondIndex += 1) {
+                const first = isletPlacements[firstIndex];
+                const second = isletPlacements[secondIndex];
+                const verticalOverlap = Math.min(first.bounds.bottom, second.bounds.bottom) -
+                  Math.max(first.bounds.top, second.bounds.top);
+                if (verticalOverlap <= 0) continue;
+                const firstCenter = (first.bounds.left + first.bounds.right) / 2;
+                const secondCenter = (second.bounds.left + second.bounds.right) / 2;
+                const [left, right] = firstCenter <= secondCenter
+                  ? [first, second]
+                  : [second, first];
+                const missingGap = left.bounds.right + 4 - right.bounds.left;
+                if (missingGap <= 0) continue;
+                const shift = missingGap / 2;
+                const move = (placement: IsletPlacement, requested: number) => {
+                  const land = screenBox(placement.island.getBoundingClientRect());
+                  const labelCenter = (placement.bounds.left + placement.bounds.right) / 2;
+                  const landCenter = (land.left + land.right) / 2;
+                  const currentOffset = labelCenter - landCenter;
+                  const applied = Math.max(-24 - currentOffset, Math.min(24 - currentOffset, requested));
+                  const layoutX = Number(placement.label.dataset.layoutX ?? 0) + applied / scale;
+                  placement.label.dataset.layoutX = String(layoutX);
+                  placement.label.style.setProperty("--label-layout-x", `${layoutX}px`);
+                  Object.assign(placement.bounds, screenBox(placement.label.getBoundingClientRect()));
+                  return applied;
+                };
+                const leftShift = move(left, -shift);
+                const rightShift = move(right, shift);
+                changed ||= Math.abs(leftShift) > .01 || Math.abs(rightShift) > .01;
+              }
+            }
+            if (!changed) break;
+          }
+        };
         const ordered = labels
           .map((label) => ({ label, bounds: screenBox(label.getBoundingClientRect()) }))
-          .sort((first, second) =>
-            (second.bounds.right - second.bounds.left) -
-            (first.bounds.right - first.bounds.left)
-          );
+          .sort((first, second) => {
+            const firstIslet = first.label.dataset.labelKind === "islet" ? 1 : 0;
+            const secondIslet = second.label.dataset.labelKind === "islet" ? 1 : 0;
+            return secondIslet - firstIslet ||
+              (second.bounds.right - second.bounds.left) -
+                (first.bounds.right - first.bounds.left);
+          });
+        let remainingIslets = ordered.filter(({ label }) =>
+          label.dataset.labelKind === "islet"
+        ).length;
         ordered.forEach(({ label, bounds }) => {
           const owner = labelOwners.get(label);
           if (!owner) return;
+          const islandIndex = owner.dataset.islandIndex === undefined
+            ? undefined
+            : Number(owner.dataset.islandIndex);
+          if (islandIndex !== undefined) {
+            const island = select<SVGGraphicsElement>(".ilot", owner);
+            if (!island) return;
+            const side = ISLET_LABEL_SIDES[islandIndex];
+            const gap = 10;
+            let layoutX = 0;
+            let layoutY = 0;
+            let actual = bounds;
+            for (let correction = 0; correction < 4; correction += 1) {
+              const land = screenBox(island.getBoundingClientRect());
+              const deltaX = (land.left + land.right - actual.left - actual.right) / 2;
+              const deltaY = side === "top"
+                ? land.top - gap - actual.bottom
+                : land.bottom + gap - actual.top;
+              layoutX += deltaX / scale;
+              layoutY += deltaY / scale;
+              label.style.setProperty("--label-layout-x", `${layoutX}px`);
+              label.style.setProperty("--label-layout-y", `${layoutY}px`);
+              actual = screenBox(label.getBoundingClientRect());
+              if (Math.abs(deltaX) <= .25 && Math.abs(deltaY) <= .25) break;
+            }
+            label.dataset.labelSide = side;
+            label.dataset.layoutX = String(layoutX);
+            label.dataset.layoutY = String(layoutY);
+            placed.push(actual);
+            isletPlacements.push({ label, island, bounds: actual });
+            remainingIslets -= 1;
+            if (remainingIslets === 0) separateIsletLabels();
+            return;
+          }
+          delete label.dataset.labelSide;
+          if (mobile) {
+            placed.push(bounds);
+            return;
+          }
           const ownerBounds = owner.getBBox();
           const ownerCenterX = ownerBounds.x + ownerBounds.width / 2;
           const ownerCenterY = ownerBounds.y + ownerBounds.height / 2;
@@ -643,6 +826,9 @@ export function monter(
             if (placed.some((other) => overlaps(candidate, other, 4))) {
               return false;
             }
+            if (owner.dataset.ilot && touchesMainIsland(candidate)) {
+              return false;
+            }
             return !bridgePoints.some((point) =>
               point.x >= candidate.left - 4 &&
               point.x <= candidate.right + 4 &&
@@ -661,15 +847,19 @@ export function monter(
             bottom: bounds.bottom + chosen.y * scale + expansionY,
           });
         });
-        labelLayer.dataset.layoutReady = "desktop";
+        delete labelLayer.dataset.measuring;
+        delete svg.dataset.measuring;
+        labelLayer.dataset.layoutReady = mobile ? "mobile" : "desktop";
       };
       const boundActiveLabels = () => {
+        labelLayer.dataset.measuring = "true";
+        svg.dataset.measuring = "true";
         const viewportWidth = document.documentElement.clientWidth;
         const viewportHeight = document.documentElement.clientHeight;
         const svgBounds = svg.getBoundingClientRect();
         const viewBox = svg.viewBox.baseVal;
         const svgScale = Math.min(svgBounds.width / viewBox.width, svgBounds.height / viewBox.height) || 1;
-        const margin = 8;
+        const margin = 9;
         selectAll<SVGGElement>(".nom", labelLayer).forEach((label) => {
           if (!label.classList.contains("vif")) {
             label.style.removeProperty("--label-shift-x");
@@ -678,30 +868,35 @@ export function monter(
             label.dataset.shiftY = "0";
             return;
           }
-          const bounds = label.getBoundingClientRect();
-          const shiftX = Number(label.dataset.shiftX ?? 0);
-          const shiftY = Number(label.dataset.shiftY ?? 0);
-          const deltaX = bounds.left < margin
-            ? margin - bounds.left
-            : bounds.right > viewportWidth - margin
-            ? viewportWidth - margin - bounds.right
-            : 0;
-          const deltaY = bounds.top < margin
-            ? margin - bounds.top
-            : bounds.bottom > viewportHeight - margin
-            ? viewportHeight - margin - bounds.bottom
-            : 0;
-          if (Math.abs(deltaX) > .25) {
-            const next = shiftX + deltaX / svgScale;
-            label.dataset.shiftX = String(next);
-            label.style.setProperty("--label-shift-x", `${next}px`);
-          }
-          if (Math.abs(deltaY) > .25) {
-            const next = shiftY + deltaY / svgScale;
-            label.dataset.shiftY = String(next);
-            label.style.setProperty("--label-shift-y", `${next}px`);
+          let shiftX = Number(label.dataset.shiftX ?? 0);
+          let shiftY = Number(label.dataset.shiftY ?? 0);
+          for (let correction = 0; correction < 2; correction += 1) {
+            const bounds = label.getBoundingClientRect();
+            const deltaX = bounds.left < margin
+              ? margin - bounds.left
+              : bounds.right > viewportWidth - margin
+              ? viewportWidth - margin - bounds.right
+              : 0;
+            const deltaY = bounds.top < margin
+              ? margin - bounds.top
+              : bounds.bottom > viewportHeight - margin
+              ? viewportHeight - margin - bounds.bottom
+              : 0;
+            if (Math.abs(deltaX) > .25) {
+              shiftX += deltaX / svgScale;
+              label.dataset.shiftX = String(shiftX);
+              label.style.setProperty("--label-shift-x", `${shiftX}px`);
+            }
+            if (Math.abs(deltaY) > .25) {
+              shiftY += deltaY / svgScale;
+              label.dataset.shiftY = String(shiftY);
+              label.style.setProperty("--label-shift-y", `${shiftY}px`);
+            }
+            if (Math.abs(deltaX) <= .25 && Math.abs(deltaY) <= .25) break;
           }
         });
+        delete labelLayer.dataset.measuring;
+        delete svg.dataset.measuring;
       };
       const queueLabelBounds = () => {
         cancelAnimationFrame(labelFrame);
@@ -716,7 +911,9 @@ export function monter(
         });
       };
       const labelTransitionEnd = (event: TransitionEvent) => {
-        if (event.target instanceof SVGGElement && event.target.classList.contains("nom")) queueLabelBounds();
+        if (!(event.target instanceof SVGElement)) return;
+        if (event.target.classList.contains("nom")) queueLabelBounds();
+        if (event.target.classList.contains("lev")) queueLabelLayout();
       };
       svg.addEventListener("transitionend", labelTransitionEnd);
       cleanups.push(() => svg.removeEventListener("transitionend", labelTransitionEnd));
@@ -746,6 +943,60 @@ export function monter(
           routeMap.set(`r${index}`, { path, length: path.getTotalLength() });
         }
       }
+      const visitorLayer = select<SVGGElement>(".visitor-arrivals", svg);
+      const visitorRoute = select<SVGPathElement>(".visitor-route", svg);
+      const visitorBoats = selectAll<SVGGElement>(".visitor-boat", svg);
+      const visitorHalo = select<SVGCircleElement>(".halo-phare", svg);
+      let visitorLength = visitorRoute?.getTotalLength() ?? 0;
+      let visitorTime = 320;
+      const visitorArrival = (delta: number) => {
+        if (!visitorLayer || !visitorRoute || !visitorLength) return;
+        if (!reduced) visitorTime = (visitorTime + delta) % 10500;
+        const progress: number[] = [];
+        visitorBoats.forEach((boat, index) => {
+          if (reduced && index > 0) {
+            boat.style.opacity = "0";
+            boat.style.display = "none";
+            return;
+          }
+          const localTime = reduced ? 6160 : visitorTime - index * 3500;
+          if (localTime < 0 || localTime > 7000) {
+            boat.style.opacity = "0";
+            return;
+          }
+          const raw = clamp(localTime / 7000);
+          const eased = 1 - (1 - raw) * (1 - raw);
+          const point = visitorRoute.getPointAtLength(eased * visitorLength);
+          const next = visitorRoute.getPointAtLength(Math.min(visitorLength, eased * visitorLength + 1));
+          const angle = Math.atan2(next.y - point.y, next.x - point.x) * 180 / Math.PI;
+          boat.setAttribute("transform", `translate(${point.x} ${point.y}) rotate(${angle})`);
+          boat.style.display = "";
+          boat.style.opacity = String(reduced ? 1 : clamp((1 - raw) / .12));
+          progress.push(raw);
+        });
+        if (visitorHalo) {
+          const pulse = progress.reduce((largest, raw) => {
+            const phase = clamp((raw - .82) / .18);
+            return Math.max(largest, Math.sin(phase * Math.PI));
+          }, 0);
+          visitorHalo.classList.toggle("visitor-arrival", pulse > 0);
+          visitorHalo.style.transform = `scale(${1 + pulse * .85})`;
+          visitorHalo.style.opacity = String(.25 + pulse * .45);
+        }
+        visitorLayer.dataset.reduced = String(reduced);
+      };
+      visitorArrival(0);
+      cleanups.push(() => {
+        visitorBoats.forEach(boat => {
+          boat.style.removeProperty("display");
+          boat.style.removeProperty("opacity");
+        });
+        visitorHalo?.classList.remove("visitor-arrival");
+        visitorHalo?.style.removeProperty("transform");
+        visitorHalo?.style.removeProperty("opacity");
+        visitorLayer?.removeAttribute("data-reduced");
+        visitorLayer?.removeAttribute("data-running");
+      });
       const fineRoutes = selectAll<SVGPathElement>("[data-f]", svg).map((
         path,
         index,
@@ -827,7 +1078,10 @@ export function monter(
         previousTime = timestamp;
         if (!running || !islandVisible) return;
         if (playing && !hovered) stageTime += delta;
-        if (!reduced) sail(delta);
+        if (!reduced) {
+          sail(delta);
+          visitorArrival(delta);
+        }
         const route = routeNames[stage]
             ? routeMap.get(routeNames[stage] as string)
             : undefined,
@@ -944,20 +1198,52 @@ export function monter(
       const frameView = () => {
         const bounds = svg.getBoundingClientRect();
         if (!bounds.width || !bounds.height) return;
-        const margin = bounds.width <= 820 ? 55 : 4,
-          source = { x: 30, y: 127, width: 1094, height: 661 },
-          ratio = bounds.width / bounds.height,
+        const source = { x: 30, y: 127, width: 1094, height: 661 };
+        let viewX: number;
+        let viewY: number;
+        let width: number;
+        let height: number;
+        if (bounds.width <= 820) {
+          const margin = 55;
+          const ratio = bounds.width / bounds.height;
           width = Math.max(
             source.width + 2 * margin,
             (source.height + 2 * margin) * ratio,
-          ),
+          );
           height = width / ratio;
+          viewX = source.x + source.width / 2 - width / 2;
+          viewY = source.y + source.height / 2 - height / 2;
+        } else {
+          const isletBounds = allZones.flatMap((zone) => {
+            const island = select<SVGGraphicsElement>(".ilot", zone);
+            if (!island || zone.dataset.islandIndex === undefined) return [];
+            return [island.getBBox()];
+          });
+          const isletLabels = selectAll<SVGGElement>(".nom[data-label-kind='islet']", labelLayer);
+          const buttonBounds = select<HTMLElement>(".hero .rev-button.exec")?.getBoundingClientRect();
+          if (!isletBounds.length || !isletLabels.length || !buttonBounds) return;
+          const frame = calculateDesktopIslandFrame({
+            svgWidth: bounds.width,
+            svgHeight: bounds.height,
+            svgTop: bounds.top,
+            buttonBottom: buttonBounds.bottom,
+            labelHeight: Math.max(...isletLabels.map(label => label.getBoundingClientRect().height)),
+            topIslet: Math.min(...isletBounds.map(box => box.y)),
+            bottomIslet: Math.max(...isletBounds.map(box => box.y + box.height)),
+            contentLeft: source.x,
+            contentRight: source.x + source.width,
+          });
+          ({ viewX, viewY, viewWidth: width, viewHeight: height } = frame);
+          svg.dataset.frameScale = String(frame.scale);
+        }
         svg.setAttribute(
           "viewBox",
-          `${source.x + source.width / 2 - width / 2} ${
-            source.y + source.height / 2 - height / 2
-          } ${width} ${height}`,
+          `${viewX} ${viewY} ${width} ${height}`,
         );
+        if (visitorRoute) {
+          visitorRoute.setAttribute("d", `M${viewX - 20} 500 C96 500 145 480 185 450 C215 428 235 407 258 394`);
+          visitorLength = visitorRoute.getTotalLength();
+        }
         svg.style.setProperty(
           "--k",
           String(
@@ -976,13 +1262,19 @@ export function monter(
         cancelAnimationFrame(viewFrame);
         viewFrame = requestAnimationFrame(frameView);
       };
+      void document.fonts.ready.then(() => {
+        if (running) queueView();
+      });
       const resize = new ResizeObserver(queueView);
       resize.observe(svg);
+      const heroAction = select<HTMLElement>(".hero .rev-button.exec");
+      if (heroAction) resize.observe(heroAction);
       cleanups.push(() => resize.disconnect());
       frameView();
       setStage(0);
       if (reduced) {
         sail(0);
+        visitorArrival(0);
         fineRoutes.forEach((routeItem, routeIndex) =>
           [0, 1].forEach((copyIndex) => {
             const dot = fineDots[routeIndex * 2 + copyIndex];
@@ -1009,6 +1301,7 @@ export function monter(
           if (!entry) return;
           const wasVisible = islandVisible;
           islandVisible = entry.isIntersecting;
+          if (visitorLayer) visitorLayer.dataset.running = String(islandVisible);
           if (islandVisible && !wasVisible) {
             previousTime = 0;
             cancelAnimationFrame(islandFrameId);
@@ -1020,7 +1313,7 @@ export function monter(
         cleanups.push(() => observer.disconnect());
       }
     };
-    if (typeof IntersectionObserver === "undefined") {
+    if (reduced || typeof IntersectionObserver === "undefined") {
       mountIsland();
     } else {
       const mountObserver = new IntersectionObserver((entries) => {

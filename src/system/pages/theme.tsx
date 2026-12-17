@@ -14,7 +14,7 @@ import { BookingCall } from "@/system/components/BookingCall";
 import { BrandConnector } from "@/system/components/BrandConnector";
 import { CardGlyph, CheckMark } from "@/system/components/CardGlyph";
 import type { OntologyGlyphName } from "@/system/components/OntologyGlyph";
-import { BOOKING_COPY } from "@/system/booking";
+import { PROJECT_ACTION_COPY } from "@/system/booking";
 import { avecSource } from "@/lib/registry/cta";
 
 
@@ -68,7 +68,7 @@ export default async function JournalThemePage({ params }: Props, routeLocale?: 
     <header className="journal-theme-hero r2-dark" data-regime="ink"><div className="rev-wrap theme-hero-grid">
       <div className="theme-hero-text">
         <h1>{copy.title}.</h1><p>{copy.description}</p>
-        <Link className="rev-button exec large" href={avecSource(localizedPath("/rendez-vous", locale), `theme-${theme}-haut`)}>{BOOKING_COPY[locale].action}<BrandConnector /></Link>
+        <Link className="rev-button exec" href={avecSource(localizedPath("/rendez-vous", locale), `theme-${theme}-haut`)}>{PROJECT_ACTION_COPY[locale]}<BrandConnector /></Link>
       </div>
       {/* Le chemin avant la lecture : les quatre noms d'étape, en liste (aucun titre de plus). */}
       <ol className="theme-path" aria-hidden="true">{copy.steps.items.map(([name]) => <li key={name}>{name}</li>)}</ol>

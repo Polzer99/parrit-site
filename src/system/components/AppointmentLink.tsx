@@ -2,6 +2,7 @@
 
 import type { MouseEvent, ReactNode } from "react";
 import { avecSource, type AppointmentSource } from "@/lib/registry/cta";
+import { PROJECT_ACTION_COPY, PROJECT_ACTION_SHORT_COPY } from "@/system/booking";
 import { localizedPath, type Locale } from "@/system/locale";
 
 const DEFAULT_SOURCE_BY_PLACEMENT: Record<"nav" | "hero" | "parcours" | "fin", AppointmentSource> = {
@@ -35,6 +36,9 @@ export function AppointmentLink({ locale, placement, query = "", children, prima
     contact.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "start" });
     contact.focus({ preventScroll: true });
   };
-  // Grande taille au héros (audit 3.6), taille normale au parcours ; la barre reste un bouton secondaire.
-  return <a className={`btn rev-button ${primary ? (placement === "parcours" ? "exec" : "exec large") : "ghost"}`} href={href} onClick={navigate}>{label ?? (locale === "fr" ? "Prendre rendez-vous" : "Book a call")}{children}</a>;
+  const actionLabel = label ?? PROJECT_ACTION_COPY[locale];
+  const shortLabel = placement === "nav" && actionLabel === PROJECT_ACTION_COPY[locale]
+    ? PROJECT_ACTION_SHORT_COPY[locale]
+    : undefined;
+  return <a className={`btn rev-button ${primary ? "exec" : "ghost"}`} href={href} onClick={navigate} data-short-label={shortLabel} aria-label={shortLabel ? actionLabel : undefined}>{shortLabel ? <span className="action-label-long">{actionLabel}</span> : actionLabel}{children}</a>;
 }

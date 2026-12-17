@@ -27,27 +27,49 @@ const LAYER_ANCHORS = ["offres", "offers", "services", "technologies", "en-produ
 function Marked({ value }: { value: string }) {
   return <>{value.split(/(\*[^*]+\*)/).map((part, index) => part.startsWith("*") && part.endsWith("*") ? <em key={index}>{part.slice(1, -1)}</em> : part)}</>;
 }
-function HeroTitle({ locale, copy }: { locale: Locale; copy: Copy }) {
-  const lineLengths = locale === "fr" ? [[3, 2, 2], [2, 2, 2]] : [[3, 3], [2, 2, 3]];
-  return <>{copy.H1.map((phrase, phraseIndex) => {
-    const words: { fragments: { marked: boolean; value: string }[]; value: string }[] = [];
-    let startsWord = true;
-    phrase.split(/(\*[^*]+\*)/).forEach(part => {
-      const marked = part.startsWith("*") && part.endsWith("*");
-      const text = marked ? part.slice(1, -1) : part;
-      text.split(/(\s+)/).forEach(value => {
-        if (!value) return;
-        if (/^\s+$/.test(value)) {
-          startsWord = true;
-          return;
-        }
-        if (startsWord || words.length === 0) words.push({ fragments: [], value: "" });
+type MarkedWord = {
+  fragments: { marked: boolean; value: string }[];
+  marked: boolean;
+  value: string;
+};
+const DOUBLE_PUNCTUATION = /^[?!:;]+$/;
+
+export function splitMarkedWords(value: string): MarkedWord[] {
+  const words: MarkedWord[] = [];
+  let startsWord = true;
+  value.split(/(\*[^*]+\*)/).forEach(part => {
+    const marked = part.startsWith("*") && part.endsWith("*");
+    const text = marked ? part.slice(1, -1) : part;
+    text.split(/(\s+)/).forEach(fragment => {
+      if (!fragment) return;
+      if (/^\s+$/.test(fragment)) {
+        startsWord = true;
+        return;
+      }
+      if (startsWord && DOUBLE_PUNCTUATION.test(fragment) && words.length > 0) {
         const word = words.at(-1)!;
-        word.fragments.push({ marked, value });
-        word.value += value;
+        word.fragments.push({ marked, value: ` ${fragment}` });
+        word.value += ` ${fragment}`;
+        word.marked ||= marked;
         startsWord = false;
-      });
+        return;
+      }
+      if (startsWord || words.length === 0) {
+        words.push({ fragments: [], marked: false, value: "" });
+      }
+      const word = words.at(-1)!;
+      word.fragments.push({ marked, value: fragment });
+      word.value += fragment;
+      word.marked ||= marked;
+      startsWord = false;
     });
+  });
+  return words;
+}
+function HeroTitle({ locale, copy }: { locale: Locale; copy: Copy }) {
+  const lineLengths = locale === "fr" ? [[2, 3, 1], [3, 2]] : [[2, 3, 1], [3, 2]];
+  return <>{copy.H1.map((phrase, phraseIndex) => {
+    const words = splitMarkedWords(phrase);
     let offset = 0;
     const phraseLineLengths = lineLengths[phraseIndex];
     return <Fragment key={phrase}>{phraseIndex > 0 ? " " : null}<span className="hero-title-phrase"><span className="hero-title-lines">{phraseLineLengths.map((length, lineIndex) => {
@@ -60,15 +82,11 @@ function HeroTitle({ locale, copy }: { locale: Locale; copy: Copy }) {
 }
 function AnimatedTitle({ children }: { children: string }) {
   let letter = 0;
-  return <>{children.split(/(\s+)/).map((word, wordIndex) => !word ? null : /^\s+$/.test(word) ? word : <span className="word" aria-hidden="true" key={`${word}-${wordIndex}`}>{word.split("").map((character, characterIndex) => <i style={{ "--n": letter++ } as CSSProperties} key={`${character}-${characterIndex}`}>{character}</i>)}</span>)}</>;
+  return <>{splitMarkedWords(children).map((word, wordIndex) => <Fragment key={`${word.value}-${wordIndex}`}>{wordIndex > 0 ? " " : null}<span className="word" aria-hidden="true">{word.value.split("").map((character, characterIndex) => <i style={{ "--n": letter++ } as CSSProperties} key={`${character}-${characterIndex}`}>{character}</i>)}</span></Fragment>)}</>;
 }
 function AnimatedMarkedTitle({ value }: { value: string }) {
   let letter = 0;
-  return <>{value.split(/(\*[^*]+\*)/).flatMap((part, markedIndex) => {
-    const marked = part.startsWith("*") && part.endsWith("*");
-    const text = marked ? part.slice(1, -1) : part;
-    return text.split(/(\s+)/).map((word, wordIndex) => !word ? null : /^\s+$/.test(word) ? word : <span className={`word${marked ? " island-accent-word" : ""}`} aria-hidden="true" key={`${markedIndex}-${wordIndex}`}>{word.split("").map((character, characterIndex) => <i style={{ "--n": letter++ } as CSSProperties} key={`${character}-${characterIndex}`}>{character}</i>)}</span>);
-  })}</>;
+  return <>{splitMarkedWords(value).map((word, wordIndex) => <Fragment key={`${word.value}-${wordIndex}`}>{wordIndex > 0 ? " " : null}<span className={`word${word.marked ? " island-accent-word" : ""}`} aria-hidden="true">{word.fragments.flatMap((fragment, fragmentIndex) => fragment.value.split("").map((character, characterIndex) => <i style={{ "--n": letter++ } as CSSProperties} key={`${fragmentIndex}-${characterIndex}`}>{character}</i>))}</span></Fragment>)}</>;
 }
 function AliasAnchors({ ids }: { ids: readonly string[] }) { return <>{ids.map(id => <span className="alias" id={id} key={id}/>)}</>; }
 function logoFor(id: string) { const evidence = getSiteEvidence(id, "home"); return evidence ? publicationLogo(evidence.logo) : null; }
@@ -79,11 +97,11 @@ function HomeNavigation({ locale, copy, query }: { locale: Locale; copy: Copy; q
     <a className="wm" href={localizedPath("/", locale)} aria-label="Parrit.ai">PARRIT<i>.</i>AI</a>
     <a href="#references">{copy.MENU[0]}</a><a href="#chemin">{copy.MENU[1]}</a><a href="#presse">{copy.MENU[2]}</a><a href="#questions">{copy.MENU[3]}</a>
     <LanguageLinks locale={locale}/>
-    <AppointmentLink locale={locale} placement="nav" source="rdv-nav" query={query} label={copy.MENU[4]} primary={false}/>
+    <AppointmentLink locale={locale} placement="nav" source="rdv-nav" query={query} label={copy.BOUTON[0]} primary={false}/>
   </nav>;
 }
 function HeroSection({ locale, copy, query, clientCopy }: { locale: Locale; copy: Copy; query: string; clientCopy: HomeIslandClientCopy }) {
-  const islets = ["ENTREPRISE", "DOCUMENTS", "COURRIELS", "REUNIONS", "DEVIS", "COMMANDES", "STOCKS", "ACHATS", "FACTURES"] as const;
+  const islets = ["CONSULTANTS", "DEVELOPPEURS", "INGENIEURS", "STUDIOS", "INTERVENANTS", "MARQUE", "EXPERTS", "CABINETS", "CHERCHEURS"] as const;
   const svg = localizeIslandSvg({
     "Votre pilotage": copy.NOM_PILOTAGE[0],
     Rencontre: copy.ILE1[0],
@@ -95,7 +113,7 @@ function HeroSection({ locale, copy, query, clientCopy }: { locale: Locale; copy
   });
   const legendVariants = [...clientCopy.stages, ...clientCopy.islets, clientCopy.pilot];
   return <section className="hero" data-r="can" aria-labelledby="island-title"><AliasAnchors ids={["haut"]}/><div className="mot"><h1 id="island-title" aria-label={copy.H1.join(" ").replaceAll("*", "")}><HeroTitle locale={locale} copy={copy}/></h1><p aria-label={copy.LIGNE[0].replaceAll("*", "")}><Marked value={copy.LIGNE[0]}/></p><AppointmentLink locale={locale} placement="hero" source="accueil-hero" query={query} label={copy.BOUTON[0]}><BrandConnector open/></AppointmentLink></div>
-    <svg id="ile" role="group" aria-label={locale === "fr" ? "Une île où chaque lieu est une étape : rencontre, audit, fondations, agents, logiciel, adoption" : "An island where each place is a stage: first meeting, audit, foundations, AI agents, software and getting started"} viewBox="150 118 880 640"><g dangerouslySetInnerHTML={{ __html: svg }}/><g id="ronds"><ellipse/><ellipse/></g><g id="paq">{Array.from({ length: 17 }, (_, index) => <circle key={index}/>)}</g></svg>
+    <svg id="ile" role="group" aria-label={locale === "fr" ? "Une île où chaque lieu est une étape et où les îlots alentour représentent les métiers de nos partenaires" : "An island where each place is a stage and the surrounding islets represent our partners’ professions"} viewBox="150 105 880 710"><g dangerouslySetInnerHTML={{ __html: svg }}/><g className="visitor-arrivals" aria-hidden="true"><path className="mer-route visitor-route" d="M30 500 C96 500 145 480 185 450 C215 428 235 407 258 394"/>{[0, 1].map(index => <g className="visitor-boat" data-visitor-boat={index} transform="translate(30 500)" key={index}><path className="visitor-hull" d="M-13 0 H13 L8 6 H-8 Z"/><path className="visitor-sail" d="M0 -2 V-25 L14 -3 Z"/><g className="pers"><rect className="corps" x="-8" y="-10" width="5" height="10" rx="2.5"/><circle className="tete" cx="-5.5" cy="-13" r="3"/></g></g>)}</g><g id="ronds"><ellipse/><ellipse/></g><g id="paq">{Array.from({ length: 17 }, (_, index) => <circle key={index}/>)}</g></svg>
     <ul className="island-islets-fallback">{islets.map(name => <li key={name}><strong>{copy[`NOM_${name}`][0]}</strong><span>{copy[`ILOT_${name}`][0]}</span></li>)}</ul>
     <div className="leg" aria-live="polite"><p className="legend-variants">{legendVariants.map(([name, text], index) => <span className={`legend-variant${index === 0 ? " active" : ""}`} aria-hidden={index === 0 ? undefined : true} key={`${name}-${text}`}><b>{name}</b><span>{text}</span></span>)}</p></div><div className="pas" id="pas" aria-label={locale === "fr" ? "Étapes de l’île" : "Island stages"}>{Array.from({ length: 7 }, (_, index) => { const stage = copy[`ILE${index}` as keyof Copy]; return <button type="button" aria-label={`${stage[0]}. ${stage[1]}`} key={index}><i/></button>; })}</div>
   </section>;
@@ -155,7 +173,7 @@ function LayersSection({ locale, copy }: { locale: Locale; copy: Copy }) {
   return <section className="fix" id="etages" data-r="off"><AliasAnchors ids={LAYER_ANCHORS}/><div><h2 className="ti" aria-label={copy.ETAGES[0]}><AnimatedTitle>{copy.ETAGES[0]}</AnimatedTitle></h2><LayerDiagram locale={locale}/><ol>{[copy.ETAGE1, copy.ETAGE2, copy.ETAGE3].map(entry => <li key={entry[0]}><h3>{entry[0]}</h3><p className="s">{entry[1]}</p></li>)}</ol></div></section>;
 }
 function TargetAndFieldSections({ copy }: { copy: Copy }) {
-  return <><section className="cib" data-r="off"><p aria-label={copy.CIBLE[0].replaceAll("*", "")}><Marked value={copy.CIBLE[0]}/></p></section><section className="dit" data-r="ink"><p aria-label={copy.TERRAIN[0].replaceAll("*", "")}>{copy.TERRAIN[0].split(/(\s+)/).map((word, index) => /^\s+$/.test(word) ? word : <span className={word.includes("*") ? "island-accent-word" : undefined} key={index}>{word.replaceAll("*", "")}</span>)}</p></section></>;
+  return <><section className="cib" data-r="off"><p aria-label={copy.CIBLE[0].replaceAll("*", "")}><Marked value={copy.CIBLE[0]}/></p></section><section className="dit" data-r="ink"><p aria-label={copy.TERRAIN[0].replaceAll("*", "")}>{splitMarkedWords(copy.TERRAIN[0]).map((word, index) => <Fragment key={`${word.value}-${index}`}>{index > 0 ? " " : null}<span className={word.marked ? "island-accent-word" : undefined}>{word.fragments.map((fragment, fragmentIndex) => <Fragment key={fragmentIndex}>{fragment.value}</Fragment>)}</span></Fragment>)}</p></section></>;
 }
 function PathSection({ locale, copy, query }: { locale: Locale; copy: Copy; query: string }) {
   return <section id="chemin" data-r="ink"><AliasAnchors ids={["parcours", "path"]}/><h2 className="ti" aria-label={copy.CHEMIN[0].replaceAll("*", "")}><AnimatedMarkedTitle value={copy.CHEMIN[0]}/></h2><ol className="ch" id="ch">{[copy.ETAPE1, copy.ETAPE2, copy.ETAPE3, copy.ETAPE4, copy.ETAPE5].map((step, index) => <li style={{ "--i": index } as CSSProperties} key={step[0]}><header><h3>{step[0]}</h3><span className="s">{step[1]}</span></header><ul>{step.slice(2).map(item => <li key={item}>{item}</li>)}</ul></li>)}</ol><div className="agir path-action"><AppointmentLink locale={locale} placement="parcours" source="rdv-parcours" query={query} label={copy.BOUTON[0]}><BrandConnector open/></AppointmentLink></div></section>;
@@ -188,15 +206,15 @@ export function HomeIsland({ locale, contactQuery = "" }: { locale: Locale; cont
   const clientCopy: HomeIslandClientCopy = {
     stages: [copy.ILE0, copy.ILE1, copy.ILE2, copy.ILE3, copy.ILE4, copy.ILE5, copy.ILE6],
     islets: [
-      [copy.NOM_COURRIELS[0], copy.ILOT_COURRIELS[0]],
-      [copy.NOM_REUNIONS[0], copy.ILOT_REUNIONS[0]],
-      [copy.NOM_DOCUMENTS[0], copy.ILOT_DOCUMENTS[0]],
-      [copy.NOM_ENTREPRISE[0], copy.ILOT_ENTREPRISE[0]],
-      [copy.NOM_ACHATS[0], copy.ILOT_ACHATS[0]],
-      [copy.NOM_COMMANDES[0], copy.ILOT_COMMANDES[0]],
-      [copy.NOM_DEVIS[0], copy.ILOT_DEVIS[0]],
-      [copy.NOM_FACTURES[0], copy.ILOT_FACTURES[0]],
-      [copy.NOM_STOCKS[0], copy.ILOT_STOCKS[0]],
+      [copy.NOM_CABINETS[0], copy.ILOT_CABINETS[0]],
+      [copy.NOM_EXPERTS[0], copy.ILOT_EXPERTS[0]],
+      [copy.NOM_INTERVENANTS[0], copy.ILOT_INTERVENANTS[0]],
+      [copy.NOM_CHERCHEURS[0], copy.ILOT_CHERCHEURS[0]],
+      [copy.NOM_MARQUE[0], copy.ILOT_MARQUE[0]],
+      [copy.NOM_STUDIOS[0], copy.ILOT_STUDIOS[0]],
+      [copy.NOM_CONSULTANTS[0], copy.ILOT_CONSULTANTS[0]],
+      [copy.NOM_INGENIEURS[0], copy.ILOT_INGENIEURS[0]],
+      [copy.NOM_DEVELOPPEURS[0], copy.ILOT_DEVELOPPEURS[0]],
     ],
     pilot: [copy.NOM_PILOTAGE[0], copy.ETAGE3[1]],
   };

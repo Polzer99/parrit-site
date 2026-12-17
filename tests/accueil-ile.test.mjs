@@ -47,6 +47,15 @@ for (const locale of ["fr", "en"]) test(`the complete island mockup is server-re
   const headingMarkup = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1];
   assert.ok(headingMarkup, "the island heading is server-rendered");
   assert.equal(decodeHtml(headingMarkup.replace(/<[^>]+>/g, "")), copy.H1.join(" ").replaceAll("*", ""));
+  assert.match(html, locale === "fr" ? /les métiers de nos partenaires/ : /our partners’ professions/);
+  const fallback = html.match(/<ul class="island-islets-fallback">([\s\S]*?)<\/ul>/)?.[1] ?? "";
+  const fallbackNames = [...fallback.matchAll(/<strong>([^<]+)<\/strong>/g)].map(([, name]) => decodeHtml(name));
+  assert.deepEqual(fallbackNames, [
+    copy.NOM_CONSULTANTS[0], copy.NOM_DEVELOPPEURS[0], copy.NOM_INGENIEURS[0],
+    copy.NOM_STUDIOS[0], copy.NOM_INTERVENANTS[0], copy.NOM_MARQUE[0],
+    copy.NOM_EXPERTS[0], copy.NOM_CABINETS[0], copy.NOM_CHERCHEURS[0],
+  ]);
+  assert.doesNotMatch(fallback, /Courriels|Factures|Devis|Emails|Invoices|Quotes/);
   assert.match(html, /FAQPage/);
   assert.match(html, /data-booking-mock/);
   assert.equal(calendars.length, 1, "the real calendar mounts once");
@@ -89,6 +98,45 @@ test("generated island data is reproducible in memory and the client module owns
   assert.doesNotMatch(client, /HOME_ISLAND_TEXTS|HOME_ISLAND_PATHS/);
   assert.doesNotMatch(client, /\bany\b/);
   assert.match(client, /--label-shift-x|boundActiveLabels/);
+  assert.match(client, /ISLET_LABEL_SIDES/);
+  assert.match(client, /visitorArrival/);
+});
+
+test("desktop island framing reserves fixed screen pixels above and below the islets", () => {
+  const { calculateDesktopIslandFrame } = loader("fr")("src/system/components/HomeIslandClient.tsx");
+  const cases = [
+    { svgWidth: 1280, svgHeight: 398, svgTop: 310, buttonBottom: 302, scale: 298 / 641 },
+    { svgWidth: 1440, svgHeight: 531, svgTop: 357, buttonBottom: 349, scale: 431 / 641 },
+    { svgWidth: 1920, svgHeight: 651, svgTop: 417, buttonBottom: 409, scale: 551 / 641 },
+  ];
+  for (const sample of cases) {
+    const frame = calculateDesktopIslandFrame({
+      ...sample,
+      labelHeight: 26,
+      topIslet: 143,
+      bottomIslet: 784,
+      contentLeft: 30,
+      contentRight: 1124,
+    });
+    assert.ok(Math.abs(frame.scale - sample.scale) < 1e-12);
+    const topLabel = sample.svgTop + (143 - frame.viewY) * frame.scale - 14 - 26;
+    const bottomLabel = sample.svgTop + (784 - frame.viewY) * frame.scale + 14 + 26;
+    assert.ok(topLabel - sample.buttonBottom >= 16 - 1e-9);
+    assert.ok(sample.svgTop + sample.svgHeight - bottomLabel >= 12 - 1e-9);
+  }
+});
+
+test("a marked passage colors every word, including a three-word middle", () => {
+  const { splitMarkedWords } = loader("fr", navigationMock("fr"))("src/system/components/HomeIsland.tsx");
+  const words = splitMarkedWords("Nous travaillons *dans vos locaux* aujourd’hui.");
+  assert.deepEqual(words.map(({ value, marked }) => [value, marked]), [
+    ["Nous", false],
+    ["travaillons", false],
+    ["dans", true],
+    ["vos", true],
+    ["locaux", true],
+    ["aujourd’hui.", false],
+  ]);
 });
 
 test("SVG label localization rejects active content and changes text nodes only", () => {
@@ -113,10 +161,11 @@ test("the accepted mockup CSS keeps scroll registers, sticky scenes and bounded 
   assert.doesNotMatch(css, /\.island-home\.js (?:\.fix|#clients|#etages|\.ring|\.island-islets-fallback)/);
   assert.match(css, /\.island-home \.ring article h3::first-letter\{text-transform:uppercase\}/);
   assert.match(css, /@media\(max-width:820px\)\{[\s\S]*?\.island-home \.nav \.languages\{display:none\}/);
-  assert.match(css, /@media\(max-width:820px\)\{[\s\S]*?\.island-home a\.rev-button\.btn\{width:max-content;max-width:100%\}/);
+  assert.doesNotMatch(css, /\.island-home \.btn\{/);
   assert.match(css, /\.island-home \[data-r=ink\] \.island-accent-word\{color:var\(--home-rose\)\}/);
-  assert.match(css, /\.island-home #ile \.nom\[data-label-kind="islet"\] text\{fill:var\(--home-pale\)\}/);
-  assert.match(css, /\.island-home \.btn \.brand-connector\{width:16px;height:12px;margin:0 24px 0 7px/);
+  assert.match(css, /\.island-home #ile \.nom\[data-label-kind="islet"\] text\{fill:var\(--home-pale\);font-weight:600\}/);
+  assert.match(css, /\.island-home #ile \.visitor-arrivals\{pointer-events:none\}/);
+  assert.match(css, /\.island-home #ile \.visitor-sail\{fill:var\(--home-rose\)/);
   assert.match(css, /@media\(max-width:480px\)\{[\s\S]*?\.island-home \.mot h1 \.hero-title-line\{display:block;white-space:nowrap\}/);
   assert.match(css, /@media\(max-width:820px\)\{[\s\S]*?\.island-home \.pas\{position:static;flex:none;/);
   assert.match(css, /\.island-home #ile \.z\[role=button\]\{pointer-events:bounding-box;cursor:pointer\}/);

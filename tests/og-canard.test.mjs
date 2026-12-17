@@ -85,7 +85,7 @@ test("OG renders a stable 200 PNG while the island home keeps its current headli
     assert.equal(headline.props.children[1].props.style.fontWeight, 600);
     const home = await renderPage("fr");
     const homeHeadline = visibleText(home.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1] ?? "").replace(/\s+/g, " ").replace(/\s+([.,])/g, "$1").trim();
-    assert.equal(homeHeadline, "Vous suivez chaque commande jusqu’à la facturation. Vos équipes partagent les mêmes chiffres.");
+    assert.equal(homeHeadline, "Votre expertise est la matière première. Nous la mettons au travail.");
     assert.equal(textContent(headline.props.children[0]), "Votre expertise est la matière première.");
     assert.equal(textContent(headline.props.children[1]), "Nous la mettons au travail.");
     assert.equal(route.alt, `Parrit.ai · ${textContent(headline)}`);

@@ -3,6 +3,8 @@ import { expect, test } from "./network-deny.setup";
 import { PUBLIC_ROUTES } from "./public-routes";
 
 const BASE_URL = process.env.QA_BASE_URL ?? "http://127.0.0.1:3210";
+const PROJECT_ACTION = { fr: "Je soumets mon projet", en: "Submit my project" } as const;
+const PROJECT_ACTION_SHORT = { fr: "Mon projet", en: "My project" } as const;
 test.use({ serviceWorkers: "block" });
 test.beforeEach(async ({ page }) => {
   await page.setExtraHTTPHeaders({ "Accept-Language": "en" });
@@ -34,6 +36,14 @@ for (const path of PUBLIC_ROUTES) {
       await expect(button).toHaveCSS("font-weight", "600");
       await expect(button).toHaveCSS("text-transform", "none");
       await expect(button).toHaveCSS("letter-spacing", "normal");
+      await expect(button).toHaveCSS("border-radius", "99px");
+      const inBar = await button.evaluate(node => Boolean(node.closest(".single-header, .island-home > .nav")));
+      await expect(button).toHaveCSS("height", inBar ? "48px" : "56px");
+      await expect(button).toHaveCSS("font-size", inBar ? "16px" : "18px");
+      const appointment = await button.getAttribute("href");
+      if (appointment && /(?:rendez-vous|#contact)/.test(appointment) && !/\/rendez-vous(?:\?|#|$)/.test(path)) {
+        await expect(button).toHaveText(PROJECT_ACTION[path === "/fr" || path.startsWith("/fr/") ? "fr" : "en"]);
+      }
     }
     await page.setViewportSize({ width: 390, height: 844 });
     if (!home) await page.locator(".mobile-menu summary").click();
@@ -42,6 +52,9 @@ for (const path of PUBLIC_ROUTES) {
     await expect(mobile).toHaveAttribute("href", contact.replace("#contact", "?source=rdv-nav#contact"));
     await expect(mobile).toHaveCSS("font-family", /General Sans/);
     await expect(mobile).toHaveCSS("text-transform", "none");
+    await expect(mobile).toHaveAttribute("aria-label", PROJECT_ACTION[path === "/fr" || path.startsWith("/fr/") ? "fr" : "en"]);
+    await expect(mobile).toHaveAttribute("data-short-label", PROJECT_ACTION_SHORT[path === "/fr" || path.startsWith("/fr/") ? "fr" : "en"]);
+    expect(await mobile.evaluate(node => getComputedStyle(node, "::before").content.replace(/^['\"]|['\"]$/g, ""))).toBe(PROJECT_ACTION_SHORT[path === "/fr" || path.startsWith("/fr/") ? "fr" : "en"]);
     await expect(mobile).toBeVisible();
   });
 
@@ -53,6 +66,9 @@ for (const path of PUBLIC_ROUTES) {
       const home = path === "/" || path === "/fr";
       if (home) {
         await expect(page.locator(".island-home .nav .rev-button")).toHaveClass(/\bghost\b/);
+        await page.locator(".hero .rev-button").evaluate(node => node.scrollIntoView({ block: "start" }));
+        await page.evaluate(() => scrollBy({ top: innerHeight, behavior: "instant" }));
+        await expect(page.locator(".island-home .nav .rev-button")).toHaveClass(/\bexec\b/);
         await expect(page.locator(".island-home .fin")).toBeAttached();
         await expect(page.locator(".island-home [data-r=ink] .island-accent-word").first()).toHaveCSS("color", await page.locator(".island-home").evaluate(node => {
           const probe = document.createElement("span");
@@ -64,7 +80,12 @@ for (const path of PUBLIC_ROUTES) {
         }));
         return;
       }
-      await expect(page.locator(".single-header .rev-button")).toHaveClass([/\bghost\b/, /\bghost\b/]);
+      const contentActions = page.locator("main .rev-button.exec");
+      const visibleContentActions = await contentActions.evaluateAll(nodes => nodes.filter(node => {
+        const bounds = node.getBoundingClientRect();
+        return bounds.bottom > 0 && bounds.top < innerHeight && bounds.right > 0 && bounds.left < innerWidth;
+      }).length);
+      await expect(page.locator(".single-header .rev-button")).toHaveClass(visibleContentActions > 0 ? [/\bghost\b/, /\bghost\b/] : [/\bexec\b/, /\bexec\b/]);
       if (width < 760) await page.locator(".mobile-menu summary").click();
       for (const link of await page.locator("main a:not(.rev-button)").all()) {
         expect(await link.evaluate(el => {
@@ -116,7 +137,11 @@ for (const path of PUBLIC_ROUTES) {
         await expect(page.locator(".mobile-menu nav")).not.toBeVisible();
       }
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await expect(page.locator(".single-header .rev-button")).toHaveClass([/\bghost\b/, /\bghost\b/]);
+      const bottomActionVisible = await page.locator("main .rev-button.exec").evaluateAll(nodes => nodes.some(node => {
+        const bounds = node.getBoundingClientRect();
+        return bounds.bottom > 0 && bounds.top < innerHeight && bounds.right > 0 && bounds.left < innerWidth;
+      }));
+      await expect(page.locator(".single-header .rev-button")).toHaveClass(bottomActionVisible ? [/\bghost\b/, /\bghost\b/] : [/\bexec\b/, /\bexec\b/]);
     });
   }
 }

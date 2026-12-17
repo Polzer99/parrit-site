@@ -47,7 +47,7 @@ for (const locale of ["fr", "en"] as const) for (const javaScriptEnabled of [tru
         if (width <= 900) await page.locator(".mobile-menu summary").click();
         const action = page.locator(".single-header a.rev-button:visible");
         await expect(action).toHaveCount(1);
-        await expect(action).toHaveText(locale === "fr" ? "Prendre rendez-vous" : "Book a call");
+        await expect(action).toHaveText(locale === "fr" ? "Je soumets mon projet" : "Submit my project");
         const target = new URL((await action.getAttribute("href"))!, BASE);
         expect(target.pathname).toBe(prefix || "/");
         expect(target.hash).toBe("#contact");

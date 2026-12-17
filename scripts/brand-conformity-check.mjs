@@ -59,10 +59,9 @@ function report(file, line, rule, value) {
 }
 
 function isIslandMockupRadius(file, line, value) {
-  if (file !== "src/system/single-page.css") return false;
   const radius = value.trim();
-  return (radius === "99px" && line.startsWith(".island-home .btn{"))
-    || (radius === "20px" && line.includes(".island-home .cal{"));
+  return (file === "src/app/(rev01)/rev01.css" && radius === "99px" && line.includes("Spec accueil île 30.1"))
+    || (file === "src/system/single-page.css" && radius === "20px" && line.includes(".island-home .cal{"));
 }
 
 function isReddish([red, green, blue]) {

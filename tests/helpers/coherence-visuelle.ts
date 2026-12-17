@@ -87,7 +87,7 @@ export function releveCoherence(): CoherenceReleve {
     };
   });
   const barre = q("header.single-header .rev-button").map(el => arrondi(el.getBoundingClientRect().height));
-  for (const hauteur of barre) boutons.push({ texte: "(barre)", principal: false, grand: false, envoi: false, taille: 16, hauteur, filet: "1px", fond: "rgba(0, 0, 0, 0)", fleches: 0, x: 0, ecart: 0, largeur: 0, largeurConteneur: -1, champDroite: null, champEcart: null });
+  for (const hauteur of barre) boutons.push({ texte: "(barre)", principal: false, grand: false, envoi: false, taille: 16, hauteur, filet: "2px", fond: "rgba(0, 0, 0, 0)", fleches: 0, x: 0, ecart: 0, largeur: 0, largeurConteneur: -1, champDroite: null, champEcart: null });
 
   // Longueur de ligne : chaque mot est rangé sur sa ligne (haut de sa boîte), espaces compris.
   // Hors mesure : le code et les tableaux (largeur imposée par leur contenu), `.goal-result-sizer`
@@ -191,16 +191,17 @@ export function ecartsCoherence(releve: CoherenceReleve, page: CoherencePage, wi
     if (titre.ecart > 1) fautes.push(`titre « ${titre.texte} » à x = ${titre.x}, à ${titre.ecart} px de son bord`);
   }
 
-  // 4. Boutons : une hauteur par taille, un principal (rose, filet de 2 px, une flèche), un secondaire (contour de 1 px, sans flèche).
+  // 4. Boutons : pastille unique, 56/18 dans le contenu et 48/16 dans la barre.
   for (const bouton of releve.boutons) {
-    const hauteur = bouton.taille === 22 ? 78.8 : 48;
-    if (![16, 22].includes(bouton.taille)) fautes.push(`bouton « ${bouton.texte} » en ${bouton.taille} px`);
-    if (bouton.grand !== (bouton.taille === 22)) fautes.push(`bouton « ${bouton.texte} » : taille ${bouton.taille} px sans la classe de grande taille, ou l'inverse`);
+    const barre = bouton.texte === "(barre)";
+    const hauteur = barre ? 48 : 56;
+    const taille = barre ? 16 : 18;
+    if (bouton.taille !== taille) fautes.push(`bouton « ${bouton.texte} » en ${bouton.taille} px`);
     if (Math.abs(bouton.hauteur - hauteur) > 0.5) fautes.push(`bouton « ${bouton.texte} » haut de ${bouton.hauteur} px au lieu de ${hauteur}`);
-    if (bouton.texte === "(barre)") continue;
+    if (barre) continue;
     if (bouton.principal) {
       if (bouton.filet !== "2px" || bouton.fond !== releve.jetons.rose || bouton.fleches !== 1) fautes.push(`bouton principal « ${bouton.texte} » : filet ${bouton.filet}, fond ${bouton.fond}, ${bouton.fleches} flèche(s)`);
-    } else if (bouton.filet !== "1px" || bouton.fond !== "rgba(0, 0, 0, 0)" || bouton.fleches !== 0) fautes.push(`bouton secondaire « ${bouton.texte} » : filet ${bouton.filet}, fond ${bouton.fond}, ${bouton.fleches} flèche(s)`);
+    } else if (bouton.filet !== "2px" || bouton.fond !== "rgba(0, 0, 0, 0)" || bouton.fleches !== 0) fautes.push(`bouton secondaire « ${bouton.texte} » : filet ${bouton.filet}, fond ${bouton.fond}, ${bouton.fleches} flèche(s)`);
 
     // 5. Précision de Paul du 21/11/2026 (soir) : aucun bouton centré ni poussé à droite.
     if (bouton.envoi) {

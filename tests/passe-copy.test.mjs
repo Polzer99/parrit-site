@@ -10,11 +10,10 @@ const text = html => visibleText(html).replace(/\s+/g, " ").trim();
 for (const locale of ["fr", "en"]) {
   test(`island contact keeps the approved heading and calendar only (${locale})`, async () => {
     const html = await renderPage(locale);
+    const copy = loader(locale)("src/system/home-island-texts.generated.ts").HOME_ISLAND_TEXTS[locale];
     const contact = html.match(/<section id="contact" class="rdv"[\s\S]*?<\/section>/)[0];
     const heading = contact.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/)[1];
-    assert.equal(text(heading), locale === "fr"
-      ? "Parlez-nous de vos outils"
-      : "Tell us about your tools");
+    assert.equal(text(heading), copy.RDV[0].replaceAll("*", ""));
     assert.match(contact, /data-booking-mock/);
     assert.match(contact, /id="reservation"/);
     assert.doesNotMatch(contact, /<form|<img|<picture|href="mailto:|QuickCapture|founder|Paul Larmaraud/);

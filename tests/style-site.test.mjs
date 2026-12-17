@@ -13,10 +13,11 @@ import { ancestors, clean, cls, hiddenFrom, parseHtml, walk } from "./helpers/ht
 
 const INTERDITS = JSON.parse(readFileSync("tests/fixtures/style-interdits.json", "utf8"));
 const NOM = "Paul Larmaraud";
+const ACTION_PROJET = { fr: "Je soumets mon projet", en: "Submit my project" };
 const RENDEZ_VOUS = { fr: "Prendre rendez-vous", en: "Book a call" };
 const BOUTONS_ACCUEIL = {
-  fr: new Set(["Mon projet", "Je parle de mon projet"]),
-  en: new Set(["My project", "Discuss my project"]),
+  fr: new Set(["Mon projet", "Je soumets mon projet"]),
+  en: new Set(["My project", "Submit my project"]),
 };
 const THEMES = ["harness-engineering", "ai-sprints", "integration-developpement", "conseil-transformation"];
 
@@ -163,7 +164,8 @@ for (const locale of ["fr", "en"]) {
           continue;
         }
         const destination = node.attrs.href ?? "";
-        if (/rendez-vous|#contact|#reservation/.test(destination)) assert.equal(texte, RENDEZ_VOUS[locale], `${page} : bouton de rendez-vous « ${texte} »`);
+        if (nom === "rendez-vous" && /#reservation/.test(destination)) assert.equal(texte, RENDEZ_VOUS[locale], `${page} : lien du calendrier « ${texte} »`);
+        else if (/rendez-vous|#contact/.test(destination)) assert.equal(texte, ACTION_PROJET[locale], `${page} : bouton de projet « ${texte} »`);
       }
     });
   }

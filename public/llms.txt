@@ -7,44 +7,44 @@
 
 ### La page d'accueil
 - https://parrit.ai/fr
-- Dans l'ordre : Vous suivez chaque commande jusqu’à la facturation. Vos équipes partagent les mêmes chiffres. ; Je veux ; Les outils et programmes réalisés pour nos clients ; Comment vos logiciels utilisent vos données ; Nous travaillons avec des PME qui réalisent entre 10 et 90 millions d’euros de chiffre d’affaires. Nous adaptons leurs logiciels à la façon dont leurs équipes travaillent. ; Nous travaillons dans vos locaux, avec vos équipes, sur les outils et les documents qu’elles utilisent chaque jour. ; Du premier échange à la mise en service de vos outils ; Vos équipes décident de chaque envoi ; Parrit.ai dans la presse ; Parlez-nous de vos outils ; Vos questions sur nos logiciels ; Votre expertise est la matière première. Nous la mettons au travail.
-- Nous construisons pour les PME des logiciels sur mesure et des agents d’IA reliés à vos outils.
-- Nous travaillons avec des PME qui réalisent entre 10 et 90 millions d’euros de chiffre d’affaires. Nous adaptons leurs logiciels à la façon dont leurs équipes travaillent.
-- Nous travaillons dans vos locaux, avec vos équipes, sur les outils et les documents qu’elles utilisent chaque jour.
+- Dans l'ordre : Votre expertise est la matière première. Nous la mettons au travail. ; Je veux ; Les logiciels et les programmes que nous avons réalisés pour nos clients ; Vos agents d’IA suivent vos règles dans vos logiciels ; Nous adaptons vos logiciels à votre façon de travailler si votre PME réalise entre 10 et 90 millions d’euros de chiffre d’affaires. ; Nous travaillons dans vos locaux, aux côtés des personnes qui passent les commandes ou vérifient les factures. ; Du premier échange à la prise en main de votre logiciel ; Vos équipes décident de chaque envoi ; Parrit.ai dans la presse ; Parlez-nous de votre projet ; Vos questions sur nos logiciels et l’IA ; Vous ne savez pas par où commencer ? Décrivez-nous une tâche qui vous prend du temps.
+- Nous aidons les PME à adopter l’IA et créons pour elles des logiciels sur mesure et des agents d’IA.
+- Nous adaptons vos logiciels à votre façon de travailler si votre PME réalise entre 10 et 90 millions d’euros de chiffre d’affaires.
+- Nous travaillons dans vos locaux, aux côtés des personnes qui passent les commandes ou vérifient les factures.
 
 ### FAQ
 - Où seront stockées mes données et serviront-elles à entraîner une IA ?
-  Le lieu dépend de votre projet et de la sensibilité de vos données. Une facture peut être traitée par un service en ligne, dans un hébergement en Europe ou par une IA installée sur vos machines. Nous choisissons avec vous avant de commencer.
+  Le choix du lieu dépend du projet et de la sensibilité de vos données. Pour traiter une facture, nous pouvons utiliser un service en ligne, un hébergement en Europe ou une IA installée sur vos machines. Nous en décidons avec vous avant de commencer.
 
-  Nous vérifions que les conditions du fournisseur excluent tout entraînement sur vos données. Si vous retenez une installation dans votre entreprise, vos données y restent, mais l’IA peut être moins performante ou plus lente.
-- Est-ce que l’IA va remplacer mes équipes ?
-  L’IA prépare certaines tâches répétitives, puis vos équipes relisent, corrigent et décident. Elle peut, par exemple, préparer une relance de devis ou saisir une commande reçue par courriel. Les personnes concernées participent dès l’audit, car elles connaissent les règles et les exceptions du travail quotidien.
+  Nous vérifions que les conditions du fournisseur excluent tout entraînement sur vos données. Si vous installez l’IA chez vous, vos données y restent. L’IA peut alors être moins performante ou plus lente.
+- L’IA va-t-elle remplacer mes équipes ?
+  L’IA peut préparer une relance de devis ou saisir une commande reçue par courriel. Vos équipes relisent, corrigent et décident. Les personnes qui effectuent ces tâches répétitives participent dès l’audit. Elles en connaissent les règles et les exceptions.
 
-  Certaines tâches vont changer. Nous ne décidons ni de votre organisation ni de vos effectifs. À vous de mener tôt cette discussion avec vos équipes.
+  Certaines tâches vont changer. Vous décidez de votre organisation et de vos effectifs. Il vous revient d’en parler tôt avec vos équipes.
 - Et si l’IA se trompe ?
-  Elle peut se tromper et présenter une réponse fausse avec assurance. Nous la faisons travailler à partir de vos documents, nous écrivons clairement ce qu’elle peut faire et nous gardons une validation humaine pour chaque action qui engage l’entreprise. Pour un courriel adressé à un client, l’agent prépare le brouillon et une personne décide de l’envoyer.
+  L’IA peut donner une réponse fausse avec assurance. Nous lui indiquons sur quels documents s’appuyer et fixons par écrit les limites de son intervention. Une personne valide chaque action qui engage l’entreprise. Pour un courriel à un client, l’agent rédige le brouillon. Vous décidez de l’envoyer.
 
-  Le logiciel enregistre chaque action. Au départ, l’agent peut seulement consulter les données nécessaires. Vous pouvez lui retirer ses accès à tout moment.
-- Comment savoir si mes équipes vont vraiment s’en servir ?
-  Elles apprennent sur leurs propres outils, avec leurs dossiers et leurs habitudes de travail. Nous commençons par une tâche qu’elles trouvent pénible, comme retrouver une information dans une boîte mail ou recopier les données d’une facture. Elles voient ainsi ce que l’outil fait et peuvent signaler ce qui ne correspond pas à la réalité.
+  Le logiciel enregistre chaque action. Au départ, l’agent peut seulement lire les données nécessaires. Vous pouvez lui retirer ses accès à tout moment.
+- Comment savoir si mes équipes vont s’en servir ?
+  Elles apprennent sur leurs propres dossiers, dans les logiciels qu’elles utilisent chaque jour. Nous partons d’une tâche qu’elles trouvent pénible, comme retrouver un courriel ou recopier les chiffres d’une facture. Elles voient le résultat et nous indiquent ce qui ne correspond pas à leurs habitudes de travail.
 
-  Nous avançons service par service. L’usage dépend de la place réelle que l’outil trouve dans le travail quotidien.
-- Nous avons déjà un assistant d’IA. Qu’est-ce que vous apportez de plus ?
-  Votre assistant actuel peut continuer à aider chaque personne dans son travail. Nous relions les informations dont l’entreprise a besoin, comme les clients, les commandes et les stocks. Nous écrivons aussi les règles à suivre et faisons travailler les agents dans vos logiciels. Une commande reçue dans une boîte mail peut ainsi être rapprochée du bon dossier client et du stock disponible.
+  Nous avançons service par service. L’usage dépend de la place que l’outil trouve dans le travail quotidien.
+- Nous avons déjà un assistant d’IA. Que proposez-vous de plus ?
+  Chacun peut continuer à utiliser son assistant. Nous relions les fiches des clients aux commandes et aux stocks. Nous écrivons les règles que les agents doivent suivre dans vos logiciels. Un agent peut ainsi rattacher une commande reçue par courriel au dossier du bon client et vérifier le stock disponible.
 
-  Vos abonnements existants peuvent être conservés lorsqu’ils conviennent au travail demandé.
-- Est-ce qu’il faut changer notre logiciel de gestion ?
-  Non, nous partons de vos outils actuels. L’audit recense vos données, vos logiciels et vos règles de travail. Il indique ce qui peut être relié et ce qui bloque. Par exemple, nous vérifions si une commande reçue par courriel peut rejoindre votre logiciel de gestion sans nouvelle saisie.
+  Vous pouvez garder vos abonnements s’ils conviennent au travail demandé.
+- Faut-il changer notre logiciel de gestion ?
+  Non. L’audit porte d’abord sur vos logiciels, vos données et vos règles de travail. Nous repérons ce que nous pouvons relier et ce qui nous en empêche. Nous vérifions par exemple si une commande reçue par courriel peut entrer dans votre logiciel de gestion sans nouvelle saisie.
 
-  Nous proposons un outil de gestion sur mesure seulement lorsque l’existant ne suffit pas. Cette décision vient après l’examen de vos outils et de vos besoins.
-- Combien cela va coûter, et comment savoir si cela vaut la peine ?
-  Toute mission commence par un audit. Nous estimons le temps consacré à chaque tâche et le gain possible pour chaque idée. Une relance de devis, le traitement d’une facture ou la saisie d’une commande sont examinés séparément. L’audit indique aussi les idées qu’il vaut mieux abandonner.
+  Nous ne proposons un outil de gestion sur mesure qu’après avoir vérifié que vos logiciels actuels ne suffisent pas à vos besoins.
+- Combien cela coûte-t-il et comment savoir si cela en vaut la peine ?
+  Toute mission commence par un audit. Nous estimons le temps que prend chaque tâche et le gain possible pour chaque idée. Nous examinons séparément la relance d’un devis, le traitement d’une facture ou la saisie d’une commande. Nous indiquons aussi les idées à écarter.
 
-  Chaque étape reçoit ensuite son propre devis, et vous choisissez celles qui vous sont utiles. Les coûts mensuels liés à l’IA et à l’hébergement sont estimés avant les travaux.
-- À qui appartient le code et que se passe-t-il si nous arrêtons de travailler ensemble ?
-  La propriété du code et les conditions d’arrêt sont fixées par écrit avant les travaux. Selon votre projet et votre choix, le contrat précise qui reçoit le code, la documentation remise et la reprise par un autre prestataire.
+  Nous établissons ensuite un devis par étape. Vous choisissez celles qui vous sont utiles. Avant les travaux, nous estimons les coûts mensuels de l’IA et de l’hébergement.
+- À qui appartient le code si nous arrêtons de travailler ensemble ?
+  Avant les travaux, nous fixons par écrit la propriété du code et les conditions d’arrêt. Selon votre projet et vos choix, le contrat précise qui reçoit le code, la documentation que nous remettons et comment un autre prestataire peut prendre la suite.
 
-  Par exemple, si un outil classe les messages de votre boîte mail, vous savez avant de signer qui détient le code et comment le transmettre. La maintenance fait l’objet d’un contrat séparé. Si elle s’arrête, les clauses prévues s’appliquent.
+  Pour un outil qui trie vos courriels, par exemple, vous savez avant de signer qui détient le code et comment le transmettre. Un contrat distinct couvre la maintenance. Si elle s’arrête, les clauses de ce contrat s’appliquent.
 
 ### Thèmes du Journal
 - https://parrit.ai/fr/journal/themes/harness-engineering : Contrôler vos assistants IA.
@@ -94,44 +94,44 @@
 
 ### The home page
 - https://parrit.ai/
-- In order: Track every order through to invoicing. Your teams work from the same figures. ; I want to ; Tools and programmes we’ve developed for our clients ; How your software uses your data ; We adapt your software to the way your teams work. We work with SMEs with an annual turnover of €10 million to €90 million. ; We work alongside your teams on your premises, using the tools and documents they work with every day. ; From our first conversation to getting your tools up and running ; Your teams decide what gets sent ; Parrit.ai in the press ; Tell us about your tools ; Your questions about our software ; Your expertise is the starting point. We put it to work.
-- We build bespoke software and AI agents for SMEs, connecting them to the tools you already use.
-- We adapt your software to the way your teams work. We work with SMEs with an annual turnover of €10 million to €90 million.
-- We work alongside your teams on your premises, using the tools and documents they work with every day.
+- In order: Your expertise is the starting point. We put it to work. ; I want to ; Software and programmes we’ve developed for our clients ; AI agents follow your rules across your systems ; We work with SMEs with annual revenues of €10 million to €90 million, tailoring your software to the way you work. ; We work on your premises alongside the people who place orders or check invoices. ; From our first conversation to using your software at work ; Your teams decide what gets sent ; Parrit.ai in the press ; Tell us about your project ; Your questions about our software and AI ; Not sure where to start? Tell us about a task that takes up your time.
+- We help SMEs adopt AI by building bespoke software and AI agents for their day-to-day work.
+- We work with SMEs with annual revenues of €10 million to €90 million, tailoring your software to the way you work.
+- We work on your premises alongside the people who place orders or check invoices.
 
 ### FAQ
 - Where will you store my data, and will anyone use it to train AI?
-  Where we store your data depends on your project and how sensitive the information is. An online service, a system hosted in Europe or an AI model running on your own machines could process an invoice. We agree on the arrangements with you before we start.
+  Where we store your data depends on the project and how sensitive the information is. We could process an invoice using an online service, a system hosted in Europe or AI running on your own machines. We agree on the arrangements with you before we start.
 
-  We check that the provider’s terms rule out using your data to train AI models. If you choose to run the AI on your premises, your data stays there. The AI may be slower or less capable.
+  We check that the provider’s terms rule out using your data to train AI models. If you run AI on your premises, your data stays there. The AI may be slower or less capable.
 - Will AI replace my teams?
-  AI handles the preparatory work for some repetitive tasks. Your teams review the results, make corrections and decide what to do. For example, AI can draft a follow-up email about a quote or enter an order received by email. The people who do the work take part from the audit onwards because they know the rules and the exceptions.
+  AI can take on some of the routine work, such as drafting a follow-up email about a quote or entering an order from an email. Your teams check the results, make corrections and decide what to do. The people who do the work take part from the audit onwards. They know the rules and the exceptions.
 
-  Some tasks will change. Decisions about how you organise your business and how many people you employ are yours. It’s worth discussing them with your teams early on.
+  Some tasks will change. You decide how to organise your business and how many people to employ. It’s worth discussing this with your teams early on.
 - What if the AI gets something wrong?
-  AI can give a wrong answer with complete confidence. We make sure it works from your documents and set clear limits on what it can do. A person must approve any action that commits your business. For a customer email, the agent prepares a draft and someone on your team decides whether to send it.
+  AI can give a wrong answer with complete confidence. We make sure it works from your documents and set out what it can do. A person must approve any action that commits your business. An agent can draft an email to a customer. Someone on your team decides whether to send it.
 
-  The system keeps a record of every action. We give the agent only the access it needs, starting with read-only access. You can revoke it at any time.
-- How do I know my teams will actually use it?
-  Your teams learn using their own tools and files, following their usual working practices. We start with a task they find frustrating, such as finding information in an inbox or copying figures from an invoice. They can see what the tool does and tell us where it falls short.
+  The system records every action. Agents start with read-only access to the information they need. You can revoke access at any time.
+- How do I know my teams will use it?
+  Your teams learn on the systems they use every day, working with their own files in the usual way. We start with a task they find frustrating, such as searching an inbox or copying figures from an invoice. They can see the results and tell us what doesn’t work for them.
 
-  We work with one department at a time. Whether people use the tool depends on how well it fits into their daily work.
+  We work with one department at a time. Whether people use the software depends on how well it fits their daily work.
 - We already have an AI assistant. What do you add?
-  Your current assistant can continue to help people with their individual tasks. We connect the information your business relies on, such as customer records, orders and stock levels. We also set out the rules the agents must follow and connect them to your software. An agent can then match an order received by email to the right customer record and check available stock.
+  People can keep using their current assistant for individual tasks. We link customer records to orders and stock levels. We set out the rules agents must follow and connect them to your software. An agent can then match an order from an email to the right customer and check whether the items are in stock.
 
-  You can keep your existing subscriptions if they suit the work involved.
-- Do we need to replace our business management software?
-  No. We start with the tools you already use. The audit covers your data, software and working practices. It identifies which systems we can connect and what stands in the way. For example, we check whether an order received by email can go straight into your management software without anyone having to enter it again.
+  You can keep your current subscriptions if they suit the work involved.
+- Do we need to replace our management software?
+  No. We start by reviewing your data, software and working practices. The audit tells us which systems we can connect and what might prevent us from doing so. For instance, we check whether an order can go straight from an email into your management software without anyone having to retype it.
 
-  We only recommend bespoke management software if your existing tools fall short. We make that assessment after reviewing your tools and what you need them to do.
-- How much will it cost, and how do I know it’s worth it?
-  Every project starts with an audit. We estimate how much time each task takes and what you could save with each idea. We look separately at tasks such as following up on a quote, processing an invoice or entering an order. The audit also identifies ideas worth dropping.
+  We only recommend bespoke management software once we’ve reviewed what you need and established that your existing systems fall short.
+- What will it cost, and how do I know it’s worth it?
+  Every project starts with an audit. We estimate the time each task takes and what each idea could save you. We look at following up on quotes, processing invoices and entering orders separately. We also flag ideas worth dropping.
 
-  We then quote separately for each stage, and you choose which ones to go ahead with. We estimate monthly AI and hosting costs before work begins.
-- Who owns the code, and what happens if we stop working together?
-  We agree in writing who owns the code and how you can end the arrangement before work begins. Depending on the project and your preferences, the contract sets out what you own, what documentation you receive and how another provider can take over.
+  We quote for each stage separately. You choose which ones to go ahead with. Before work starts, we estimate monthly AI and hosting costs.
+- Who owns the code, and what if we stop working together?
+  Before work starts, we agree in writing who owns the code and how you can end the arrangement. The contract reflects your project and preferences. It specifies who receives the code, what documentation you get and how another provider can take over.
 
-  For example, if a tool sorts the emails in your inbox, you’ll know before you sign who owns the code and how to transfer it. A separate contract covers maintenance. If maintenance ends, the terms of that contract apply.
+  For an email sorting tool, for instance, you’ll know before signing who owns the code and how to transfer it. A separate contract covers maintenance. If maintenance ends, its terms apply.
 
 ### Journal themes
 - https://parrit.ai/journal/themes/harness-engineering: Control your AI assistants.

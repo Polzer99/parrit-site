@@ -471,3 +471,177 @@ centre de la fenêtre, sans animation, avant la mesure. Aucune autre modificatio
 6. **`quality-measurements.test.mjs`.** Ajouter les cas vrais : écart égal au seuil accepté, boîtes contiguës sans recouvrement ; un ensemble vide est refusé.
 
 Si une protection locale bloque une commande, ne pas chercher un autre chemin pour l'exécuter : l'écrire dans le compte rendu et continuer.
+
+## 28. Le chemin d'une transformation IA, îlots partenaires et nouveaux textes (17/12/2026)
+
+Prime sur les sections précédentes pour les textes, le titre et le sens des îlots. Le dessin de l'île, les mouvements, les couleurs et l'ordre des sections ne changent pas.
+
+1. **Textes.** `TEXTES-FR.txt`, `TEXTES-EN.txt` et `textes.json` sont à jour. Régénérer les modules avec `scripts/generate-home-island-data.mjs`, sans retoucher une phrase. `llms.txt` suit.
+2. **Îlots = métiers des partenaires.** Les anciennes clés `ILOT_*` et `NOM_*` (sauf `NOM_PILOTAGE`) n'existent plus. Correspondance par position du dessin, dans l'ordre de `destinations` :
+
+   | Position | Clé |
+   |---|---|
+   | 393,166 | CABINETS |
+   | 700,162 | EXPERTS |
+   | 986,206 | INTERVENANTS |
+   | 150,236 | CHERCHEURS |
+   | 1030,334 | MARQUE |
+   | 1046,600 | STUDIOS |
+   | 182,648 | CONSULTANTS |
+   | 800,748 | INGENIEURS |
+   | 470,758 | DEVELOPPEURS |
+
+   Liste sans script dans l'ordre : CONSULTANTS, DEVELOPPEURS, INGENIEURS, STUDIOS, INTERVENANTS, MARQUE, EXPERTS, CABINETS, CHERCHEURS. L'`aria-label` du dessin dit aussi que les îlots autour sont
+   les métiers des partenaires (FR et EN). Aucun nom, aucune étiquette ne recouvre un autre nom, un bâtiment ou un bateau à 1024, 1440 et 1920 px, FR et EN : les noms sont plus longs qu'avant.
+3. **Titre.** `H1` est la phrase de marque. Sur téléphone (480 px et moins), lignes exactes, identiques avec les deux polices de 320 à 430 px :
+   - français : « Votre expertise » / « est la matière » / « première. » / « Nous la mettons » / « au travail. » ;
+   - anglais : « Your expertise » / « is the starting » / « point. » / « We put it » / « to work. ».
+   Au-delà, un bloc par phrase, comme aujourd'hui. Le dernier titre de la page a un texte nouveau, plus long : pas de débordement ni de mot coupé de 320 à 1920 px.
+4. **Bouton.** « Je soumets mon projet » / « Submit my project ». Sources et `utm_content` inchangés.
+5. **Tests.** Mettre à jour les valeurs attendues (libellés de bouton, îlots, lignes du titre), sans retirer un contrôle ni baisser un seuil. `langue-metier` : « matière première » est désormais le titre choisi ;
+   l'autoriser pour `H1` seulement. Ajouter un test : les neuf îlots portent les neuf noms de `textes.json` à la position du tableau, et aucun ancien nom (Courriels, Factures, Devis…) ne figure dans l'île.
+6. **Géométrie.** Les textes des étages, étapes, usages et questions ont changé de longueur : revérifier hauteurs réservées, cartes et colonnes aux largeurs habituelles.
+
+Si une protection locale bloque une commande, ne pas chercher un autre chemin pour l'exécuter : l'écrire dans le compte rendu et continuer.
+
+## 29. Retouches après lecture de la page (17/12/2026)
+
+1. **Textes.** `TEXTES-*.txt` et `textes.json` ont changé (NOM_MARQUE, ILOT_CONSULTANTS, accent de TERRAIN) : régénérer les modules et `llms.txt`.
+2. **Accent de plusieurs mots.** Dans la phrase « Nous travaillons dans vos locaux… », un mot placé au milieu du passage entre astérisques restait sans couleur. Tout le passage marqué
+   prend la couleur, quel que soit son nombre de mots. Test avec un passage de trois mots.
+3. **Ponctuation française.** À 390 px, le « ? » de « Vous ne savez pas par où commencer ? » passe seul à la ligne. Dans les titres animés et le titre du haut, un signe double (? ! : ;)
+   reste avec le mot qui le précède, sans changer le texte lu. Test de 320 à 1920 px : aucune ligne d'un titre ne commence par un signe de ponctuation.
+4. **Noms des îlots.** Aucun nom n'est coupé par le bord de l'île ni par le halo clair, à 1024, 1440 et 1920 px, FR et EN : « Marque et contenu » l'était au bord droit et le test ne
+   l'a pas vu. Le test mesure l'intersection de chaque nom d'îlot avec le contour réel de la grande île (`isPointInFill` sur des points du nom), et doit échouer avec ce nom long.
+   Corriger la position si un nom actuel touche l'île.
+
+Si une protection locale bloque une commande, ne pas chercher un autre chemin pour l'exécuter : l'écrire dans le compte rendu et continuer.
+
+## 30. Boutons, noms des îlots, arrivée des rencontres (17/12/2026)
+
+Le dessin d'origine (`source/ile.svg`) ne change pas. Tout ce qui suit s'ajoute autour ou se règle en CSS et en JavaScript.
+
+### 30.1 Un seul bouton d'action sur tout le site
+Aujourd'hui : cinq formes (pastille blanche en 50, 64 et 68 px, pastille encre de la barre, rectangle rose de 48 ou 79 px, contour rectangulaire). Après : un modèle, deux états.
+- **Principal** : pastille (rayon 99 px), fond `--brand-core-rose`, texte `--brand-accessible-ink` en General Sans 600, flèche du Brand OS, sans filet. Une seule taille dans le contenu : hauteur
+  56 px, texte 18 px, marges internes 28 px ; largeur intrinsèque au-dessus de 760 px. Survol : fond `--brand-accessible-warm`, flèche qui avance de 4 px. Contraste du texte d'au moins 4,5:1.
+- **Barre du haut** : même pastille, hauteur 44 px, texte 16 px, sans flèche. Tant que le bouton du premier écran est visible, celui de la barre est en contour (2 px, couleur du texte de la barre, fond
+  transparent) : un seul bouton plein à l'écran. Dès que le bouton du premier écran est sorti de la vue, la barre passe au rose plein. Sur les pages sans bouton de premier écran : rose plein.
+  Sans JavaScript : contour.
+- Les boutons secondaires (`ghost`) prennent la même pastille, en contour. Les boutons de formulaire, désactivés compris, aussi.
+- **Mêmes mots partout** : « Je soumets mon projet » / « Submit my project » (clé BOUTON) sur l'accueil, les pages du Journal, les thèmes et la page légale. La barre garde sa forme courte
+  sous 760 px si la longue ne tient pas. La page de rendez-vous garde « Prendre rendez-vous » pour son lien vers le calendrier. Liens, paramètres `source` et mesure d'audience inchangés.
+- Le bouton du premier écran reste entre la phrase de présentation et l'île, entièrement dans la moitié haute de l'écran à 1440 x 900 et visible sans défiler à 390 x 844.
+- Mettre à jour en un seul endroit (`rev01.css`), supprimer les surcharges de `.island-home .btn` devenues inutiles.
+
+### 30.2 Polices
+General Sans partout (IBM Plex Mono seulement pour les dates du Journal). Sur l'accueil, trois graisses : 400, 500, 600. Neuf noms de l'île sortent en 700 : les ramener à 600. Test qui lit la police et
+la graisse calculées de chaque texte visible de l'accueil FR et EN, île comprise.
+
+### 30.3 Noms des neuf îlots
+- Même police, 600, même taille, même couleur `--home-pale`, pour les neuf.
+- Chaque nom est du côté LARGE de son îlot, à l'opposé du centre de l'île (au-dessus pour les îlots du haut, à gauche pour ceux de gauche, à droite pour ceux de droite, à côté ou dessous pour ceux du bas),
+  à distance constante de la terre (8 à 14 px à l'écran).
+- Un nom ne touche jamais : son propre îlot (terre et lagon), un autre îlot, la grande île, une route de bateau, un autre nom, le bouton, la légende. Contrôle à 1024 x 768, 1440 x 900, 1920 x 1080, FR et EN,
+  avec un cas adverse. L'algorithme de la section 29 évite la grande île mais posait « Cabinets » et « Experts » sur leur propre îlot : une table de positions par îlot est acceptée si elle est plus simple
+  et passe ces contrôles. La carte n'est jamais coupée.
+
+### 30.4 On voit les rencontres arriver du large
+- Une route en pointillés (style `mer-route`) part du bord gauche de l'écran, hors du cadre de l'île, passe entre l'îlot Chercheurs et l'îlot Consultants et accoste au pied du phare, au lieu « Rencontre »,
+  sans passer sous son nom ni sous la légende.
+- Des bateaux à la silhouette des bateaux existants, avec un personnage à bord, voile pleine `--home-rose`, arrivent l'un après l'autre : environ 7 s de traversée, deux bateaux décalés au plus, ralentissement à
+  l'accostage. À l'arrivée, le halo du phare s'ouvre une fois, puis le bateau s'efface. Ils ne reviennent jamais en arrière : on ne voit que des arrivées.
+- Les huit bateaux des partenaires gardent leur va-et-vient et leur voile blanche : le rose distingue le visiteur.
+- Au premier affichage, un bateau est déjà visible en moins d'une seconde. Ce nouveau calque est `aria-hidden`, ne capte pas le pointeur et s'arrête quand l'île sort de l'écran. Mouvement réduit : un seul
+  bateau, immobile, près de l'arrivée. Téléphone : il entre par le bord gauche, sans débordement horizontal.
+
+### 30.5 Contrôles
+Mettre à jour les tests que 30.1 rend faux (dire lesquels), sans en retirer. Un test par point. Toutes les pages FR et EN qui portent un bouton sont couvertes par le test du modèle unique.
+
+### 30.6 Résultat de la suite navigateur avant cette section : 460 réussis, 4 échecs
+- `accueil-ile.spec.ts:516` à 1920 px FR et EN (noms des îlots) : réglé par 30.3.
+- `accueil-ile.spec.ts:845` à 1440 px FR : largeur attendue de 277 px écrite pour l'ancien libellé. Mesurer une largeur intrinsèque (texte + flèche + marges), sans nombre propre à un libellé.
+- `anti-slop-copy.spec.ts` sur `/fr` : USAGE10 contenait « prêtes à partir de celles » ; la phrase est revenue à sa version précédente dans les textes. Régénérer, ne pas toucher au motif du contrôle.
+
+## 31. Noms des îlots : une règle unique (17/12/2026, remplace 30.3)
+
+Constat mesuré dans Chrome à 1440 × 900, six secondes après le chargement : le nom « Chercheurs » finit à x = 332 alors que son île commence à x = 312 (recouvrement de 20 px) ; « Consultants » est 42 px sous son île et décalé de 88 px ; « Développeurs » et « Ingénieurs en IA » descendent à y = 909 et 904 alors que la carte finit à y = 888 ; « Experts » et « Marque » recouvrent leur île (bord du nom à 4 et 11 px à l'intérieur). Deux causes : la boîte du nom est mesurée avant l'application de son échelle, et la place manque autour de la carte.
+
+### 31.1 Placement
+- Cabinets, Experts, Intervenants, Chercheurs, Marque : nom centré **au-dessus** de l'île. Studios, Ingénieurs en IA, Développeurs, Consultants : nom centré **en dessous**. Plus aucun nom à gauche ou à droite.
+- Écart réel entre le bord du nom et le bord de l'île : 6 à 14 px, mesuré avec l'échelle finale du nom. Centre du nom à moins de 24 px du centre de l'île.
+- Le placement se recalcule après l'application de l'échelle, après le chargement des polices et à chaque changement de taille. Une fois placé, le nom est vérifié avec sa boîte réelle ; un écart se corrige dans la même image.
+- Le léger flottement des îles ne doit pas faire sortir le nom de la plage : le nom suit son île ou l'écart en tient compte.
+
+### 31.2 Place autour de la carte
+- Au-dessus de 820 px, la carte est réduite juste ce qu'il faut pour que les neuf noms tiennent dans le premier écran : au moins 16 px entre le bouton et le nom le plus haut, au moins 12 px entre le nom le plus bas et le bord bas de la carte, la barre de progression comprise. Vérifié à 1280 × 720, 1440 × 900 et 1920 × 1080.
+- Les bateaux visiteurs partent toujours du bord gauche réel de l'écran.
+- Le texte de l'étape, en bas à gauche, ne touche aucun nom ni aucune île.
+
+### 31.3 Contrôles
+Dans `tests/accueil-ile.spec.ts`, aux trois tailles, en français et en anglais, cinq secondes après le chargement, avec les boîtes réelles (`getBoundingClientRect`) : chaque nom apparié à son île par son texte ; côté, écart, centrage ; aucun nom sur une île, sur le bouton, sur le texte de l'étape ou sur un autre nom ; aucun nom hors de la carte. Les contrôles du placement précédent sont remplacés par ceux-ci.
+
+## 32. Suite navigateur du 17/12 : 357 réussis, 111 échecs, douze causes
+
+### 32.1 Défauts du code
+1. **Barre des pages hors accueil** : le bouton reste en contour alors qu'il doit être plein (`/journal`, `/legal`). La classe est posée à la main sur des éléments que React remplace quand `QueryAppointment` sort de `Suspense`. Porter l'état dans React (état dans `RevHeader`, transmis à `AppointmentLink`), sans `classList`.
+2. **Règle de la barre, généralisée à tout le site** : en contour tant qu'un bouton principal du contenu est visible à l'écran, pleine sinon. Elle remplace « premier écran » du 30.1. Jamais deux boutons pleins ensemble.
+3. **Hauteur de la barre : 48 px** au lieu de 44, accueil compris, pour garder le seuil de 48 px des contrôles existants. Texte 16 px, marges internes 20 px.
+4. **Contraste du bouton rose sur fond bleu** : 2,45:1 entre le rose et le bleu, il faut 3:1 au bord. Sur fond bleu, le bouton principal reçoit un filet de 2 px `--brand-accessible-warm` (4,51:1 sur le bleu). Sur fond clair ou encre, filet de la couleur du fond du bouton : même dimension partout.
+5. **Noms des îlots en graisse 700** : ils doivent être en 600.
+6. **Mouvement réduit** : après défilement jusqu'à `.man` puis rechargement avec `prefers-reduced-motion: reduce`, `data-reduced` n'est jamais posé sur `.visitor-arrivals` (position de défilement restaurée, île hors champ). L'état statique se pose au montage, que l'île soit visible ou non.
+7. **Largeur intrinsèque du bouton** : 2 px d'écart mesurés pour 1 px permis, à 1440 px. Trouver la cause (filet ou arrondi), ne pas changer la tolérance.
+
+### 32.2 Contrôles qui décrivent l'ancien bouton, à aligner sur 30.1 et 32.1
+- `accueil-ile.spec.ts` (lignes 43 et 1085) : les 227 tracés se comptent hors `.visitor-arrivals` ; le nombre 227 ne change pas, il prouve que le dessin d'origine est intact.
+- `audit-readability.spec.ts` : taille 18 px dans le contenu, marges internes `0 20px` dans la barre ; seuil de 48 px inchangé.
+- `coherence-visuelle.spec.ts` : bouton du contenu 56 px et 18 px, barre 48 px et 16 px, fond rose, une flèche.
+- `conformity-journal.spec.ts` : la pastille du bouton partagé est admise, et elle seule ; les lignes de liste restent carrées et sans ombre.
+- `doctrine-visible.spec.ts` : états de la barre selon 32.1.2 ; le contrôle d'un seul accent rose par écran garde son intervalle de 844 px.
+- `intentions.spec.ts` : « Je soumets mon projet » / « Submit my project ».
+- Aucun autre seuil ne bouge. Chercher dans tout `tests/` les autres mentions de l'ancien bouton.
+
+## 33. Cadrage de la carte : 31.2 n'est pas fait (17/12/2026)
+
+Mesuré dans Chrome après la section 31 : côtés, écarts et centrages sont bons, mais `viewBox` vaut toujours 661 + 2 × 4 = 669 unités de haut. La carte n'a donc pas été réduite. À 1440 × 900 : « Experts » (y 338 à 364) passe sous le bouton (bas à 349) ; « Développeurs » (893 à 920) et « Ingénieurs en IA » (890 à 916) sortent de la carte (bas à 888) et de l'écran. Mêmes défauts à 1280 × 720 (bas des noms à 741, carte à 708) et à 1920 × 1080 (1099 pour 1068).
+
+### 33.1 Calcul à faire dans `frameView`, au-dessus de 820 px
+- Les réserves s'expriment en pixels d'écran, pas en unités du dessin : le nom garde sa taille quand la carte rétrécit.
+- `haut` = (bas du bouton + 16 + hauteur du nom + 14) − haut du SVG, jamais moins de 0. `bas` = hauteur du nom + 14 + 12.
+- `echelle` = (hauteur du SVG − haut − bas) / (bas de l'îlot le plus bas − haut de l'îlot le plus haut), les deux en unités du dessin, lus avec `getBBox` sur les îlots au montage (environ 143 et 784).
+- Hauteur du `viewBox` = hauteur du SVG / `echelle` ; largeur = largeur du SVG / `echelle` ; `viewY` = haut de l'îlot le plus haut − `haut` / `echelle` ; `viewX` centré comme aujourd'hui. Si la largeur ne suffit pas pour la carte et les noms des côtés, prendre l'échelle la plus petite des deux.
+- Le recadrage se refait quand le bouton bouge (polices chargées, changement de taille). Sous 820 px, rien ne change.
+
+### 33.2 Preuve
+Le calcul vit dans une fonction pure exportée, testée sans navigateur pour 1280 × 720 (SVG 310 à 708, bouton 302), 1440 × 900 (357 à 888, bouton 349) et 1920 × 1080 (417 à 1068, bouton 409) : nom le plus haut à 16 px au moins sous le bouton, nom le plus bas à 12 px au moins du bas du SVG. Le compte rendu donne les trois échelles calculées.
+
+## 34. Suite navigateur du 17/12, deuxième passage : 430 réussis, 38 échecs
+
+### 34.1 Défauts du code
+1. **Graisse 700 avant le montage de l'île** (`accueil-ile:130`). Une fois l'île montée, les neuf noms sont bien en 600. Juste après le chargement, la règle `[data-label-kind="islet"]` ne s'applique pas encore et ils sortent en 700. Poser la graisse 600 par une règle qui vaut aussi avant le montage.
+2. **Mouvement réduit, île hors champ** (`accueil-ile:176`). Mesuré à `scrollY` 1083 : `data-reduced` absent, bateau à `translate(30 500)`. `mountIsland` attend l'`IntersectionObserver`. En mouvement réduit, monter l'île tout de suite, sans attendre qu'elle soit visible.
+3. **Nom actif sur téléphone** (`accueil-ile:583`, 360 et 390 px). « Rencontre » commence à 2 px du bord gauche, il en faut 8. Borner le nom actif entre 8 px et la largeur de l'écran moins 8 px, après la mise à l'échelle.
+4. **Filet du bouton rose de la barre** (`brand-os:81`, 1440 et 390 px). Quand la barre passe au rose plein sur fond bleu, son filet reste rose : 2,45:1. Vérifier l'ordre et la portée des règles de `rev01.css` (lignes 483 à 488) : le filet `--brand-accessible-warm` vaut aussi pour la barre et pour tout bouton rose dont le fond réel est bleu, y compris quand le fond de la page change au défilement.
+5. **Noms et bouton** (`accueil-ile:654`, `aeration:700`) : section 33.
+
+### 34.2 Contrôles à aligner, sans changer de seuil
+- `coherence-visuelle` : comparer le filet à la chaîne « 2px » ; l'élément de contrôle ne sert plus.
+- `aeration`, table des tailles à 390 px : les boutons du contenu sont à 18 px (30.1) au lieu de 19, 17 et 22.
+- `audit-readability:56` : sur une page sans bouton principal visible, la barre est pleine (32.1.2). Vérifier les deux états : plein (fond rose, texte encre) sans bouton principal à l'écran, contour blanc transparent sinon.
+- `booking:97` : compter les boutons principaux du contenu (`main`), pas ceux de la barre et du menu. Le nombre attendu ne change pas.
+
+## 35. Suite navigateur du 17/12, troisième passage : 456 réussis, 12 échecs, cinq causes mesurées
+
+1. **Filet des boutons : 2 px partout** (`brand-os:81`). Le contrôle ne compte un contour que s'il fait au moins 2 px ; Chrome rend 1,5 px en 1 px. Remplace « 1,5 px » dans 30.1, 32.1.4 et 34.2. Même filet de 2 px pour l'état plein et l'état contour, pour que la barre ne bouge pas en changeant d'état. Dans `coherence-visuelle`, revenir à la chaîne « 2px » : l'élément de contrôle de 34.2 ne sert plus.
+2. **Écart entre un nom et son îlot** (`accueil-ile:656`, de 5,4 à 14 px mesurés). L'îlot flotte (`island-bob`, de +3 à -4 px) et le nom, posé à 10 px, est mesuré à un moment quelconque de ce mouvement : l'erreur s'ajoute. Mesurer l'îlot au repos, sans le flottement, pendant la pose des noms (`data-measuring`), sur ordinateur et téléphone. L'animation reprend ensuite sans saut visible.
+3. **Deux noms qui se touchent à 1280 × 720 en anglais** (`accueil-ile:654`) : « Consultancies » (x 484,8 à 603,2 ; y 323,5 à 347,9) et « Researchers » (x 382,0 à 487,2 ; y 346,8 à 371,2). Quand deux noms d'îlots se recouvrent, les écarter à l'horizontale, à parts égales, jusqu'à 4 px d'écart, sans dépasser les 24 px de décalage permis par le contrôle.
+4. **Nom actif sur téléphone** (`accueil-ile:583`) : le bord gauche tombe à 7,9999986 px pour 8 exigés. Viser 9 px de marge dans `boundActiveLabels`.
+5. **Contour de sélection au clavier du bouton de la barre** (`aeration:692`, `/fr/journal`) : encre sur fond bleu. Sur fond bleu, `--focus-color` vaut `--brand-accessible-warm`, pour la barre des pages hors accueil comme pour celle de l'accueil.
+
+Aucun seuil ne change.
+
+## 36. Dernier échec de la suite navigateur (467 réussis, 1 échec)
+
+`aeration:692`, `/fr/journal` à 1440 px : au clavier, le contour du bouton de la barre est en encre, rgb(6, 38, 46). Mesuré dans Chrome : le bouton reçoit bien `--focus-color` = #faddda, mais `.single-header :focus-visible` (`src/system/single-page.css`, ligne 58) impose `currentColor` et gagne, à spécificité égale, parce qu'elle vient après `.rev-button:focus-visible`.
+
+Juste après cette ligne, ajouter une règle `.single-header .rev-button:focus-visible` qui reprend `outline-color: var(--focus-color)`. Les liens de la barre gardent `currentColor`. Rien d'autre ne change.
