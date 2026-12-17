@@ -23,6 +23,30 @@ const decodeHtml = html => html
   .replace(/&#(\d+);/g, (_, value) => String.fromCodePoint(Number(value)))
   .replace(/&([a-z]+);/gi, (entity, name) => decodeNamedCharacterReference(name) || entity);
 
+const operationalCopyKeys = [
+  "EQUIPES",
+  "ETAGE1", "ETAGE2", "ETAGE3",
+  "ETAPE1", "ETAPE2", "ETAPE3", "ETAPE4", "ETAPE5",
+  "ILE0", "ILE1", "ILE2", "ILE3", "ILE4", "ILE5", "ILE6",
+  "USAGE1", "USAGE2", "USAGE3", "USAGE5", "USAGE6", "USAGE7", "USAGE8", "USAGE9", "USAGE10",
+];
+const messagingTerms = /\b(?:messages?|courriels?|relances?|brouillons?|envois?|e-mails?|emails?|repl(?:y|ies)|drafts?|follow-ups?)\b/i;
+
+const assertOperationsCopy = copy => {
+  for (const key of operationalCopyKeys) {
+    assert.doesNotMatch(copy[key].join(" "), messagingTerms, key);
+  }
+};
+
+test("operational copy is not framed around messaging", () => {
+  for (const locale of ["fr", "en"]) assertOperationsCopy(sourceTexts[locale]);
+  assert.throws(
+    () => assertOperationsCopy({ ...sourceTexts.fr, USAGE2: ["Pour chaque devis sans réponse, un courriel de relance est prêt."] }),
+    /USAGE2/,
+    "the guard rejects the previous messaging copy in memory",
+  );
+});
+
 for (const locale of ["fr", "en"]) test(`the complete island mockup is server-rendered from canonical sources (${locale})`, () => {
   const calendars = [];
   const renderLoad = loader(locale, { ...navigationMock(locale), "./CalInline": { ParritCalInline: props => { calendars.push(props); return React.createElement("div", { "data-booking-mock": true }); } } });

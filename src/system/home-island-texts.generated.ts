@@ -21,7 +21,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "ETAGE3": [
       "Agents d’IA",
-      "Les agents utilisent ces informations et suivent vos règles pour préparer une commande ou une réponse."
+      "Ils préparent les commandes, les achats et les contrôles directement dans vos logiciels."
     ],
     "CIBLE": [
       "Nous adaptons *vos logiciels* à votre façon de travailler si votre PME réalise entre 10 et 90 millions d’euros de chiffre d’affaires."
@@ -37,28 +37,28 @@ export const HOME_ISLAND_TEXTS = {
       "La réponse indique dans quel document vous pouvez la vérifier."
     ],
     "USAGE2": [
-      "relancer un client",
-      "Pour chaque devis sans réponse, un courriel de relance est prêt."
+      "préparer les achats",
+      "Le logiciel compare le stock aux commandes à livrer."
     ],
     "USAGE3": [
-      "trier mes courriels",
-      "Chaque courriel arrive dans le dossier qui lui correspond."
+      "suivre toute l’activité",
+      "Commandes, achats et livraisons apparaissent sur un seul écran."
     ],
     "USAGE4": [
       "saisir une commande",
       "L’outil reprend les articles et les quantités du courriel. Vous confirmez la commande."
     ],
     "USAGE5": [
-      "rédiger un compte rendu",
-      "Vous retrouvez les décisions prises en réunion et les actions prévues."
+      "planifier la production",
+      "Le logiciel croise les livraisons prévues et les matières disponibles."
     ],
     "USAGE6": [
-      "répondre aux clients",
-      "Vous pouvez relire la réponse proposée pour chaque demande avant l’envoi."
+      "chiffrer un devis",
+      "Le logiciel utilise vos tarifs et les quantités demandées."
     ],
     "USAGE7": [
-      "qualifier un prospect",
-      "L’outil classe chaque prospect selon vos critères."
+      "suivre les marges",
+      "Le logiciel rapproche le prix de vente et le coût d’achat."
     ],
     "USAGE8": [
       "vérifier les factures",
@@ -111,8 +111,8 @@ export const HOME_ISLAND_TEXTS = {
       "Agents",
       "Selon vos besoins",
       "Nous les relions à vos logiciels",
-      "Ils préparent les réponses et les relances",
-      "Vous les relisez avant l’envoi"
+      "Ils préparent les commandes et les achats",
+      "Une personne valide chaque achat"
     ],
     "ETAPE4": [
       "Logiciel",
@@ -129,8 +129,8 @@ export const HOME_ISLAND_TEXTS = {
       "Vous gérez les ventes et les factures"
     ],
     "EQUIPES": [
-      "*Vos équipes* décident de chaque envoi",
-      "Les agents rédigent les messages. *Une personne* relit et valide chacun d’eux avant l’envoi."
+      "Vous gardez *la décision*",
+      "L’IA prépare la commande, l’achat ou le contrôle de facture. *Une personne de votre entreprise* valide."
     ],
     "PRESSE": [
       "Parrit.ai dans la presse"
@@ -159,7 +159,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "ILE4": [
       "Agents",
-      "Les agents préparent les relances et les comptes rendus que vous relirez."
+      "Les agents préparent les commandes et les achats dans vos logiciels."
     ],
     "ILE5": [
       "Logiciel",
@@ -257,12 +257,12 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "FAQ2": [
       "L’IA va-t-elle remplacer mes équipes ?",
-      "L’IA peut préparer une relance de devis ou saisir une commande reçue par courriel. Vos équipes relisent, corrigent et décident. Les personnes qui effectuent ces tâches répétitives participent dès l’audit. Elles en connaissent les règles et les exceptions.",
+      "L’IA peut préparer un achat ou saisir une commande. Vos équipes relisent, corrigent et décident. Les personnes qui effectuent ces tâches répétitives participent dès l’audit. Elles en connaissent les règles et les exceptions.",
       "Certaines tâches vont changer. Vous décidez de votre organisation et de vos effectifs. Il vous revient d’en parler tôt avec vos équipes."
     ],
     "FAQ3": [
       "Et si l’IA se trompe ?",
-      "L’IA peut donner une réponse fausse avec assurance. Nous lui indiquons sur quels documents s’appuyer et fixons par écrit les limites de son intervention. Une personne valide chaque action qui engage l’entreprise. Pour un courriel à un client, l’agent rédige le brouillon. Vous décidez de l’envoyer.",
+      "L’IA peut donner une réponse fausse avec assurance. Nous lui indiquons sur quels documents s’appuyer et fixons par écrit les limites de son intervention. Une personne valide chaque action qui engage l’entreprise. Par exemple, l’agent contrôle une facture et une personne décide de la valider.",
       "Le logiciel enregistre chaque action. Au départ, l’agent peut seulement lire les données nécessaires. Vous pouvez lui retirer ses accès à tout moment."
     ],
     "FAQ4": [
@@ -282,13 +282,13 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "FAQ7": [
       "Combien cela coûte-t-il et comment savoir si cela en vaut la peine ?",
-      "Toute mission commence par un audit. Nous estimons le temps que prend chaque tâche et le gain possible pour chaque idée. Nous examinons séparément la relance d’un devis, le traitement d’une facture ou la saisie d’une commande. Nous indiquons aussi les idées à écarter.",
+      "Toute mission commence par un audit. Nous estimons le temps que prend chaque tâche et le gain possible pour chaque idée. Nous examinons séparément la préparation d’un achat, le traitement d’une facture ou la saisie d’une commande. Nous indiquons aussi les idées à écarter.",
       "Nous établissons ensuite un devis par étape. Vous choisissez celles qui vous sont utiles. Avant les travaux, nous estimons les coûts mensuels de l’IA et de l’hébergement."
     ],
     "FAQ8": [
       "À qui appartient le code si nous arrêtons de travailler ensemble ?",
       "Avant les travaux, nous fixons par écrit la propriété du code et les conditions d’arrêt. Selon votre projet et vos choix, le contrat précise qui reçoit le code, la documentation que nous remettons et comment un autre prestataire peut prendre la suite.",
-      "Pour un outil qui trie vos courriels, par exemple, vous savez avant de signer qui détient le code et comment le transmettre. Un contrat distinct couvre la maintenance. Si elle s’arrête, les clauses de ce contrat s’appliquent."
+      "Pour un outil qui suit vos stocks, par exemple, vous savez avant de signer qui détient le code et comment le transmettre. Un contrat distinct couvre la maintenance. Si elle s’arrête, les clauses de ce contrat s’appliquent."
     ],
     "ECRAN1": [
       "Délai de retour ?",
@@ -296,20 +296,20 @@ export const HOME_ISLAND_TEXTS = {
       "Source : conditions de vente"
     ],
     "ECRAN2": [
-      "Devis 1042",
-      "9 jours",
-      "Sans réponse",
-      "Le message est prêt.",
-      "Valider l’envoi"
+      "Profilé alu",
+      "120 barres",
+      "À valider",
+      "Livraison jeudi.",
+      "Valider l’achat"
     ],
     "ECRAN3": [
       "Commandes",
+      "18",
+      "Achats",
+      "7",
+      "Livraisons",
       "12",
-      "Réclamations",
-      "3",
-      "Factures",
-      "8",
-      "2 à lire en premier"
+      "2 à vérifier"
     ],
     "ECRAN4": [
       "Reçue par mail",
@@ -321,21 +321,21 @@ export const HOME_ISLAND_TEXTS = {
       "Confirmer"
     ],
     "ECRAN5": [
-      "Point atelier",
-      "14 h",
-      "3 décisions, 2 actions.",
-      "Envoyer à l’équipe"
+      "Production",
+      "18 décembre",
+      "Lot 42 prêt à lancer.",
+      "Lancer le lot"
     ],
     "ECRAN6": [
-      "Où est ma commande ?",
-      "Elle part demain matin.",
-      "Relire la réponse"
+      "Devis 2481",
+      "120 profilés alu",
+      "Valider le devis"
     ],
     "ECRAN7": [
-      "Demande du site",
-      "10:40",
-      "200 supports, pose comprise.",
-      "À rappeler aujourd’hui"
+      "Marge par commande",
+      "Cette semaine",
+      "3 écarts à vérifier.",
+      "Voir les écarts"
     ],
     "ECRAN8": [
       "Facture 881",
@@ -382,7 +382,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "ETAGE3": [
       "AI agents",
-      "Agents use that information and follow your rules to prepare an order or draft a reply."
+      "They prepare orders, purchases and checks directly inside your software."
     ],
     "CIBLE": [
       "We work with SMEs with annual revenues of €10 million to €90 million, tailoring *your software* to the way you work."
@@ -398,28 +398,28 @@ export const HOME_ISLAND_TEXTS = {
       "Each answer points you to the document where you can check it."
     ],
     "USAGE2": [
-      "follow up on quotes",
-      "You have a draft email for every quote that’s gone unanswered."
+      "prepare purchases",
+      "The software compares stock with orders due for delivery."
     ],
     "USAGE3": [
-      "sort my emails",
-      "Each email goes into the right folder."
+      "see the whole business",
+      "Orders, purchases and deliveries appear on one screen."
     ],
     "USAGE4": [
       "enter incoming orders",
       "The software reads the items and quantities in the email. You confirm the order."
     ],
     "USAGE5": [
-      "write up meeting notes",
-      "You can see what everyone agreed and what happens next."
+      "plan production",
+      "The software uses delivery dates and available materials."
     ],
     "USAGE6": [
-      "reply to customers",
-      "Each enquiry comes with a draft reply for you to review before sending."
+      "price a quote",
+      "The software uses your prices and the quantities requested."
     ],
     "USAGE7": [
-      "qualify a sales lead",
-      "The software classifies each lead using your criteria."
+      "track margins",
+      "The software compares each order’s sale price with its purchase cost."
     ],
     "USAGE8": [
       "check invoices",
@@ -472,8 +472,8 @@ export const HOME_ISLAND_TEXTS = {
       "AI agents",
       "Where needed",
       "We connect them to your systems",
-      "They draft replies and follow-up emails",
-      "You review them before sending"
+      "They prepare orders and purchases",
+      "A team member approves each purchase"
     ],
     "ETAPE4": [
       "Bespoke software",
@@ -490,8 +490,8 @@ export const HOME_ISLAND_TEXTS = {
       "You handle sales and invoicing"
     ],
     "EQUIPES": [
-      "*Your teams* decide what gets sent",
-      "The agents draft the messages. *A member of your team* reviews and approves each one before it goes out."
+      "Your team makes *the decision*",
+      "AI prepares the order, purchase or invoice check. *Someone in your company* approves it."
     ],
     "PRESSE": [
       "Parrit.ai in the press"
@@ -520,7 +520,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "ILE4": [
       "AI agents",
-      "The agents draft follow-up emails and write up meeting notes for you to review."
+      "Agents prepare orders and purchases in your business software."
     ],
     "ILE5": [
       "Software",
@@ -618,12 +618,12 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "FAQ2": [
       "Will AI replace my teams?",
-      "AI can take on some of the routine work, such as drafting a follow-up email about a quote or entering an order from an email. Your teams check the results, make corrections and decide what to do. The people who do the work take part from the audit onwards. They know the rules and the exceptions.",
+      "AI can take on some of the routine work, such as preparing a purchase or entering an order. Your teams check the results, make corrections and decide what to do. The people who do the work take part from the audit onwards. They know the rules and the exceptions.",
       "Some tasks will change. You decide how to organise your business and how many people to employ. It’s worth discussing this with your teams early on."
     ],
     "FAQ3": [
       "What if the AI gets something wrong?",
-      "AI can give a wrong answer with complete confidence. We make sure it works from your documents and set out what it can do. A person must approve any action that commits your business. An agent can draft an email to a customer. Someone on your team decides whether to send it.",
+      "AI can give a wrong answer with complete confidence. We make sure it works from your documents and set out what it can do. A person must approve any action that commits your business. For example, the agent checks an invoice and someone in your company decides whether to approve it.",
       "The system records every action. Agents start with read-only access to the information they need. You can revoke access at any time."
     ],
     "FAQ4": [
@@ -643,13 +643,13 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "FAQ7": [
       "What will it cost, and how do I know it’s worth it?",
-      "Every project starts with an audit. We estimate the time each task takes and what each idea could save you. We look at following up on quotes, processing invoices and entering orders separately. We also flag ideas worth dropping.",
+      "Every project starts with an audit. We estimate the time each task takes and what each idea could save you. We look at preparing purchases, processing invoices and entering orders separately. We also flag ideas worth dropping.",
       "We quote for each stage separately. You choose which ones to go ahead with. Before work starts, we estimate monthly AI and hosting costs."
     ],
     "FAQ8": [
       "Who owns the code, and what if we stop working together?",
       "Before work starts, we agree in writing who owns the code and how you can end the arrangement. The contract reflects your project and preferences. It specifies who receives the code, what documentation you get and how another provider can take over.",
-      "For an email sorting tool, for instance, you’ll know before signing who owns the code and how to transfer it. A separate contract covers maintenance. If maintenance ends, its terms apply."
+      "For a stock management tool, for instance, you’ll know before signing who owns the code and how to transfer it. A separate contract covers maintenance. If maintenance ends, its terms apply."
     ],
     "ECRAN1": [
       "How long do I have to return an item?",
@@ -657,20 +657,20 @@ export const HOME_ISLAND_TEXTS = {
       "Source: Terms of sale"
     ],
     "ECRAN2": [
-      "Quote 1042",
-      "9 days",
-      "No reply",
-      "Your message is ready.",
-      "Approve and send"
+      "Aluminium profile",
+      "120 bars",
+      "Awaiting approval",
+      "Delivery on Thursday.",
+      "Approve purchase"
     ],
     "ECRAN3": [
       "Orders",
+      "18",
+      "Purchases",
+      "7",
+      "Deliveries",
       "12",
-      "Complaints",
-      "3",
-      "Invoices",
-      "8",
-      "2 to read first"
+      "2 to check"
     ],
     "ECRAN4": [
       "Received by email",
@@ -682,21 +682,21 @@ export const HOME_ISLAND_TEXTS = {
       "Confirm"
     ],
     "ECRAN5": [
-      "Workshop meeting",
-      "14:00",
-      "3 decisions, 2 actions.",
-      "Send to the team"
+      "Production",
+      "18 December",
+      "Batch 42 ready.",
+      "Start batch"
     ],
     "ECRAN6": [
-      "Where’s my order?",
-      "It’s due to leave tomorrow morning.",
-      "Review reply"
+      "Quote 2481",
+      "120 aluminium profiles",
+      "Approve quote"
     ],
     "ECRAN7": [
-      "Website enquiry",
-      "10:40",
-      "200 brackets, including installation.",
-      "Call back today"
+      "Margin by order",
+      "This week",
+      "3 variances to check.",
+      "Review variances"
     ],
     "ECRAN8": [
       "Invoice 881",
