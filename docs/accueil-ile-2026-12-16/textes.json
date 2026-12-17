@@ -257,7 +257,7 @@
   "FAQ2": [
    "Est-ce que l’IA va remplacer mes équipes ?",
    "L’IA prépare certaines tâches répétitives, puis vos équipes relisent, corrigent et décident. Elle peut, par exemple, préparer une relance de devis ou saisir une commande reçue par courriel. Les personnes concernées participent dès l’audit, car elles connaissent les règles et les exceptions du travail quotidien.",
-   "Certaines tâches vont changer. Nous ne décidons ni de votre organisation ni de vos effectifs. Cette discussion vous appartient et gagne à être menée tôt avec vos équipes."
+   "Certaines tâches vont changer. Nous ne décidons ni de votre organisation ni de vos effectifs. À vous de mener tôt cette discussion avec vos équipes."
   ],
   "FAQ3": [
    "Et si l’IA se trompe ?",
@@ -286,7 +286,7 @@
   ],
   "FAQ8": [
    "À qui appartient le code et que se passe-t-il si nous arrêtons de travailler ensemble ?",
-   "La propriété du code et les conditions d’arrêt sont fixées par écrit avant les travaux. Selon le projet et votre choix, le contrat précise ce qui vous appartient, la documentation remise et les conditions de reprise par un autre prestataire.",
+   "La propriété du code et les conditions d’arrêt sont fixées par écrit avant les travaux. Selon votre projet et votre choix, le contrat précise qui reçoit le code, la documentation remise et la reprise par un autre prestataire.",
    "Par exemple, si un outil classe les messages de votre boîte mail, vous savez avant de signer qui détient le code et comment le transmettre. La maintenance fait l’objet d’un contrat séparé. Si elle s’arrête, les clauses prévues s’appliquent."
   ],
   "ECRAN1": [

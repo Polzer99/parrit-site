@@ -1,7 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 
-import type { CSSProperties } from "react";
-import { isAppointmentSource } from "@/lib/registry/cta";
+import { Fragment, type CSSProperties } from "react";
 import { getSiteEvidence, publicationLogo } from "@/lib/registry/preuves";
 import { bookingParameters } from "@/system/booking";
 import { localizeIslandSvg } from "@/system/home-island-svg";
@@ -22,11 +21,40 @@ const CLIENTS = [
   ["laparra", "Laparra", "LAPARRA"], ["clevery", "Clevery", "CLEVERY"],
   ["forexpert", "Forexpert", "FOREXPERT"], ["joone", "Joone", "JOONE"], ["sncf", "SNCF", "SNCF"],
 ] as const;
-const REALISATION_ANCHORS = ["references", "partenaires", "team", "terrain"] as const;
+const REALISATION_ANCHORS = ["references", "partenaires", "team", "terrain", "in-the-field"] as const;
 const LAYER_ANCHORS = ["offres", "offers", "services", "technologies", "en-production", "in-production", "ce-qui-change", "what-changes"] as const;
 
 function Marked({ value }: { value: string }) {
   return <>{value.split(/(\*[^*]+\*)/).map((part, index) => part.startsWith("*") && part.endsWith("*") ? <em key={index}>{part.slice(1, -1)}</em> : part)}</>;
+}
+function HeroTitle({ locale, copy }: { locale: Locale; copy: Copy }) {
+  const lineLengths = locale === "fr" ? [[3, 2, 2], [2, 2, 2]] : [[3, 3], [2, 2, 3]];
+  return <>{copy.H1.map((phrase, phraseIndex) => {
+    const words: { fragments: { marked: boolean; value: string }[]; value: string }[] = [];
+    let startsWord = true;
+    phrase.split(/(\*[^*]+\*)/).forEach(part => {
+      const marked = part.startsWith("*") && part.endsWith("*");
+      const text = marked ? part.slice(1, -1) : part;
+      text.split(/(\s+)/).forEach(value => {
+        if (!value) return;
+        if (/^\s+$/.test(value)) {
+          startsWord = true;
+          return;
+        }
+        if (startsWord || words.length === 0) words.push({ fragments: [], value: "" });
+        const word = words.at(-1)!;
+        word.fragments.push({ marked, value });
+        word.value += value;
+        startsWord = false;
+      });
+    });
+    let offset = 0;
+    return <Fragment key={phrase}>{phraseIndex > 0 ? " " : null}<span className="hero-title-phrase"><span className="hero-title-lines">{lineLengths[phraseIndex].map((length, lineIndex) => {
+      const line = words.slice(offset, offset + length);
+      offset += length;
+      return <span className="hero-title-line" key={line.map(word => word.value).join(" ")}>{lineIndex > 0 ? " " : null}{line.map((word, wordIndex) => <span className="hero-title-word" key={`${word.value}-${wordIndex}`}>{wordIndex > 0 ? " " : null}{word.fragments.map((fragment, fragmentIndex) => fragment.marked ? <em key={fragmentIndex}>{fragment.value}</em> : <Fragment key={fragmentIndex}>{fragment.value}</Fragment>)}</span>)}</span>;
+    })}</span></span></Fragment>;
+  })}</>;
 }
 function AnimatedTitle({ children }: { children: string }) {
   let letter = 0;
@@ -52,7 +80,7 @@ function HomeNavigation({ locale, copy, query }: { locale: Locale; copy: Copy; q
     <AppointmentLink locale={locale} placement="nav" source="rdv-nav" query={query} label={copy.MENU[4]} primary={false}/>
   </nav>;
 }
-function HeroSection({ locale, copy, query }: { locale: Locale; copy: Copy; query: string }) {
+function HeroSection({ locale, copy, query, clientCopy }: { locale: Locale; copy: Copy; query: string; clientCopy: HomeIslandClientCopy }) {
   const islets = ["ENTREPRISE", "DOCUMENTS", "COURRIELS", "REUNIONS", "DEVIS", "COMMANDES", "STOCKS", "ACHATS", "FACTURES"] as const;
   const svg = localizeIslandSvg({
     "Votre pilotage": copy.NOM_PILOTAGE[0],
@@ -63,10 +91,11 @@ function HeroSection({ locale, copy, query }: { locale: Locale; copy: Copy; quer
     Logiciel: copy.ILE5[0],
     Adoption: copy.ILE6[0],
   });
-  return <section className="hero" data-r="can" aria-labelledby="island-title"><div className="mot"><h1 id="island-title" aria-label={copy.H1.join(" ").replaceAll("*", "")}><span><Marked value={copy.H1[0]}/></span> <span><Marked value={copy.H1[1]}/></span></h1><p aria-label={copy.LIGNE[0].replaceAll("*", "")}><Marked value={copy.LIGNE[0]}/></p><AppointmentLink locale={locale} placement="hero" source="accueil-hero" query={query} label={copy.BOUTON[0]}><BrandConnector open/></AppointmentLink></div>
+  const legendVariants = [...clientCopy.stages, ...clientCopy.islets, clientCopy.pilot];
+  return <section className="hero" data-r="can" aria-labelledby="island-title"><AliasAnchors ids={["haut"]}/><div className="mot"><h1 id="island-title" aria-label={copy.H1.join(" ").replaceAll("*", "")}><HeroTitle locale={locale} copy={copy}/></h1><p aria-label={copy.LIGNE[0].replaceAll("*", "")}><Marked value={copy.LIGNE[0]}/></p><AppointmentLink locale={locale} placement="hero" source="accueil-hero" query={query} label={copy.BOUTON[0]}><BrandConnector open/></AppointmentLink></div>
     <svg id="ile" role="group" aria-label={locale === "fr" ? "Une île où chaque lieu est une étape : rencontre, audit, fondations, agents, logiciel, adoption" : "An island where each place is a stage: first meeting, audit, foundations, AI agents, software and getting started"} viewBox="150 118 880 640"><g dangerouslySetInnerHTML={{ __html: svg }}/><g id="ronds"><ellipse/><ellipse/></g><g id="paq">{Array.from({ length: 17 }, (_, index) => <circle key={index}/>)}</g></svg>
     <ul className="island-islets-fallback">{islets.map(name => <li key={name}><strong>{copy[`NOM_${name}`][0]}</strong><span>{copy[`ILOT_${name}`][0]}</span></li>)}</ul>
-    <div className="leg" aria-live="polite"><p><b id="ln">{copy.ILE0[0]}</b><span id="lt">{copy.ILE0[1]}</span></p></div><div className="pas" id="pas" aria-label={locale === "fr" ? "Étapes de l’île" : "Island stages"}>{Array.from({ length: 7 }, (_, index) => { const stage = copy[`ILE${index}` as keyof Copy]; return <button type="button" aria-label={`${stage[0]}. ${stage[1]}`} key={index}><i/></button>; })}</div>
+    <div className="leg" aria-live="polite"><p className="legend-variants">{legendVariants.map(([name, text], index) => <span className={`legend-variant${index === 0 ? " active" : ""}`} aria-hidden={index === 0 ? undefined : true} key={`${name}-${text}`}><b>{name}</b><span>{text}</span></span>)}</p></div><div className="pas" id="pas" aria-label={locale === "fr" ? "Étapes de l’île" : "Island stages"}>{Array.from({ length: 7 }, (_, index) => { const stage = copy[`ILE${index}` as keyof Copy]; return <button type="button" aria-label={`${stage[0]}. ${stage[1]}`} key={index}><i/></button>; })}</div>
   </section>;
 }
 function LogoBand({ locale }: { locale: Locale }) {
@@ -132,12 +161,15 @@ function PathSection({ locale, copy, query }: { locale: Locale; copy: Copy; quer
 function TeamsSection({ copy }: { copy: Copy }) { return <section className="eq" data-r="ink"><div><h2 className="ti" aria-label={copy.EQUIPES[0].replaceAll("*", "")}><AnimatedMarkedTitle value={copy.EQUIPES[0]}/></h2><p aria-label={copy.EQUIPES[1].replaceAll("*", "")}><Marked value={copy.EQUIPES[1]}/></p></div></section>; }
 function formatPressDate(locale: Locale, value: string) { return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`)); }
 function PressSection({ locale, copy }: { locale: Locale; copy: Copy }) {
-  return <section id="presse" className="pr" data-r="sky"><AliasAnchors ids={["mesures"]}/><div><h2 className="ti" aria-label={copy.PRESSE[0]}><AnimatedTitle>{copy.PRESSE[0]}</AnimatedTitle></h2><p className="agir"><a className="lien" href={localizedPath("/journal", locale)}>{copy.TOUSARTICLES[0]}</a></p></div><div id="pr">{HOME_PRESS.slice(0, 5).map(item => <a href={item.href} key={item.href}><strong>{item.title}</strong><span aria-hidden="true">↗</span><span className="s">{item.medium[locale]} · {formatPressDate(locale, item.date)}</span></a>)}</div></section>;
+  return <section id="presse" className="pr" data-r="sky"><AliasAnchors ids={["mesures", "measurements"]}/><div><h2 className="ti" aria-label={copy.PRESSE[0]}><AnimatedTitle>{copy.PRESSE[0]}</AnimatedTitle></h2><p className="agir"><a className="lien" href={localizedPath("/journal", locale)}>{copy.TOUSARTICLES[0]}</a></p></div><div id="pr">{HOME_PRESS.slice(0, 5).map(item => <a href={item.href} key={item.href}><strong>{item.title}</strong><span aria-hidden="true">↗</span><span className="s">{item.medium[locale]} · {formatPressDate(locale, item.date)}</span></a>)}</div></section>;
 }
 function BookingSection({ locale, copy, query }: { locale: Locale; copy: Copy; query: string }) {
   const params: Record<string, string> = {}; new URLSearchParams(query).forEach((value, key) => { params[key] = value; });
-  params.source = isAppointmentSource(params.source) ? params.source : "accueil-hero";
-  return <section id="contact" className="rdv" data-r="can" tabIndex={-1}><AliasAnchors ids={["reservation"]}/><h2 aria-label={copy.RDV[0].replaceAll("*", "")}><Marked value={copy.RDV[0]}/></h2><div><div className="cal"><ParritCalInline locale={locale} bookingParams={bookingParameters(params)} theme="light"/></div></div></section>;
+  const arrivalParameters = bookingParameters(params);
+  const calendarParameters = arrivalParameters["metadata[source]"]
+    ? arrivalParameters
+    : bookingParameters({ ...params, source: "accueil-hero" });
+  return <section id="contact" className="rdv" data-r="can" tabIndex={-1}><AliasAnchors ids={["reservation"]}/><h2 aria-label={copy.RDV[0].replaceAll("*", "")}><Marked value={copy.RDV[0]}/></h2><div><div className="cal"><ParritCalInline locale={locale} bookingParams={calendarParameters} theme="light"/></div></div></section>;
 }
 function FaqSection({ locale, copy }: { locale: Locale; copy: Copy }) {
   const faq = Array.from({ length: 8 }, (_, index) => copy[`FAQ${index + 1}` as keyof Copy]);
@@ -165,5 +197,5 @@ export function HomeIsland({ locale, contactQuery = "" }: { locale: Locale; cont
     ],
     pilot: [copy.NOM_PILOTAGE[0], copy.ETAGE3[1]],
   };
-  return <main className="island-home" data-brand-mode="accessible" data-r="can"><HomeNavigation locale={locale} copy={copy} query={contactQuery}/><HeroSection locale={locale} copy={copy} query={contactQuery}/><LogoBand locale={locale}/><UsesSection locale={locale} copy={copy}/><RealisationsSection copy={copy}/><LayersSection locale={locale} copy={copy}/><TargetAndFieldSections copy={copy}/><PathSection locale={locale} copy={copy} query={contactQuery}/><TeamsSection copy={copy}/><PressSection locale={locale} copy={copy}/><BookingSection locale={locale} copy={copy} query={contactQuery}/><FaqSection locale={locale} copy={copy}/><FinalSection locale={locale} copy={copy} query={contactQuery}/><HomeIslandClient copy={clientCopy}/></main>;
+  return <main className="island-home" data-brand-mode="accessible" data-r="can"><HomeNavigation locale={locale} copy={copy} query={contactQuery}/><HeroSection locale={locale} copy={copy} query={contactQuery} clientCopy={clientCopy}/><LogoBand locale={locale}/><UsesSection locale={locale} copy={copy}/><RealisationsSection copy={copy}/><LayersSection locale={locale} copy={copy}/><TargetAndFieldSections copy={copy}/><PathSection locale={locale} copy={copy} query={contactQuery}/><TeamsSection copy={copy}/><PressSection locale={locale} copy={copy}/><BookingSection locale={locale} copy={copy} query={contactQuery}/><FaqSection locale={locale} copy={copy}/><FinalSection locale={locale} copy={copy} query={contactQuery}/><HomeIslandClient copy={clientCopy}/></main>;
 }

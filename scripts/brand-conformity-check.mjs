@@ -269,7 +269,7 @@ for (const root of NO_RED_ROOTS) {
           if (file !== VENDOR && !isIslandSvgColor(file, match[0])) report(file, index + 1, "hex outside brand-os.tokens.css", match[0]);
         }
         // No alternative literal spelling may bypass the single palette source.
-        if (file !== VENDOR && file !== GENERATED_ISLAND_SVG && !isChatColor(file, line)) {
+        if (file !== VENDOR && !isChatColor(file, line)) {
           const literal = line.match(/\b(?:rgba?|hsla?|hwb|oklch|oklab|lab|lch|color)\(\s*[^)]+\)/i);
           if (literal) report(file, index + 1, "literal color outside brand-os.tokens.css", literal[0]);
           for (const context of colorValueContexts(line)) {

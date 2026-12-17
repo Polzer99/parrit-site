@@ -764,8 +764,16 @@ export function monter(
       });
       const waves = selectAll<SVGEllipseElement>("#ronds ellipse", svg),
         bars = selectAll<HTMLElement>("#pas i"),
-        legendName = select<HTMLElement>("#ln"),
-        legendText = select<HTMLElement>("#lt");
+        legendVariants = selectAll<HTMLElement>(".legend-variant");
+      const showLegend = (words: readonly string[]) => {
+        legendVariants.forEach((variant) => {
+          const active = variant.querySelector("b")?.textContent === words[0] &&
+            variant.querySelector("span")?.textContent === words[1];
+          variant.classList.toggle("active", active);
+          if (active) variant.removeAttribute("aria-hidden");
+          else variant.setAttribute("aria-hidden", "true");
+        });
+      };
       const routeNames = [null, null, "r0", "r1", "r2", "r3", "r4"] as const;
       const focusPoints = [
         null,
@@ -785,8 +793,7 @@ export function monter(
       const setStage = (index: number) => {
         stage = index;
         stageTime = 0;
-        if (legendName) legendName.textContent = film[index][0];
-        if (legendText) legendText.textContent = film[index][1];
+        showLegend(film[index]);
         stagePlaces.forEach((place) =>
           place.classList.toggle("vif", Number(place.dataset.z) === index)
         );
@@ -895,8 +902,7 @@ export function monter(
         stagePlaces.forEach((place) => place.classList.remove("vif"));
         zone.classList.add("vif");
         const words = wordsFor(zone);
-        if (legendName) legendName.textContent = words[0];
-        if (legendText) legendText.textContent = words[1];
+        showLegend(words);
         syncLabelStates();
         queueLabelBounds();
       };

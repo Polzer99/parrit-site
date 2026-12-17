@@ -70,20 +70,14 @@ export function ParritCalInline({
   const stageRef = useRef<HTMLDivElement>(null);
   const [mount, setMount] = useState(false);
   const [ready, setReady] = useState(false);
-  const [pendingBookingParams, setPendingBookingParams] = useState(bookingParams);
+  const [clickedSource, setClickedSource] = useState<string>();
 
   useEffect(() => {
     if (mount) return;
     const updateSource = (event: Event) => {
       const source = (event as CustomEvent<unknown>).detail;
       if (typeof source !== "string" || !isAppointmentSource(source)) return;
-      setPendingBookingParams(current => ({
-        ...current,
-        "metadata[source]": source,
-        utm_source: current?.utm_source ?? "parrit.ai",
-        utm_medium: current?.utm_medium ?? "website",
-        utm_content: source,
-      }));
+      setClickedSource(source);
     };
     window.addEventListener("parrit:appointment-source", updateSource);
     return () => window.removeEventListener("parrit:appointment-source", updateSource);
@@ -158,6 +152,14 @@ export function ParritCalInline({
     );
   }
 
+  const resolvedBookingParams = clickedSource ? {
+    ...bookingParams,
+    "metadata[source]": clickedSource,
+    utm_source: bookingParams?.utm_source ?? "parrit.ai",
+    utm_medium: bookingParams?.utm_medium ?? "website",
+    utm_content: bookingParams?.utm_content ?? clickedSource,
+  } : bookingParams;
+
   return (
     <div className="cal-stage" ref={stageRef}>
       <div className="cal-instrument">
@@ -175,7 +177,7 @@ export function ParritCalInline({
                 namespace="commission"
                 calLink={resolvedCalLink}
                 className="cal-embed"
-                config={{ ...pendingBookingParams, layout: "month_view", theme }}
+                config={{ ...resolvedBookingParams, layout: "month_view", theme }}
               />
             ) : null}
           </div>

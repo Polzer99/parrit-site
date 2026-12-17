@@ -391,3 +391,68 @@ factures passe sur le « s » d'« Agents » ; celle des devis et des stocks fr�
 3. Contrôle à 1024, 1440 et 1920 px, FR et EN : intersections vides entre les rectangles des noms et des points échantillonnés sur
    le pont et les trajets des bateaux (4 px de marge), et entre les noms.
 Rien d'autre ne change. Sur téléphone, comportement de la section 20.
+
+## 23. Contrôle des allégations et second tour de relecture
+
+1. `npm run qa:claims:rev01` refuse deux réponses. Reporter dans `TEXTES-FR.txt` et `textes.json`, puis régénérer ; la règle ne change pas :
+   - « Cette discussion vous appartient et gagne à être menée tôt avec vos équipes. » → « À vous de mener tôt cette discussion avec vos équipes. »
+   - « Selon le projet et votre choix, le contrat précise ce qui vous appartient, la documentation remise et les conditions de reprise par un autre prestataire. » → « Selon votre projet et votre choix, le contrat précise qui reçoit le code, la documentation remise et la reprise par un autre prestataire. »
+   Ajouter `npm run qa:claims:rev01` et `npm run test:brand-os` aux contrôles finaux.
+2. **Source d'arrivée.** Une `source` valide au sens de `booking.ts` (par exemple `linkedin`) est gardée tant qu'aucun bouton n'est cliqué ; `accueil-hero`
+   seulement en son absence. Au clic, `utm_content` d'une campagne n'est jamais écrasé. `CalInline` garde en état la seule source du clic et la
+   fusionne avec ses paramètres au rendu. Contrôle sur l'adresse de l'iframe pour les trois cas.
+3. **Ancres.** Rétablir `in-the-field`, `measurements` et `haut` ; les ajouter au contrôle des anciennes ancres.
+4. **`stabilite.spec.ts`**, au niveau de `git show origin/main:tests/stabilite.spec.ts` :
+   - au premier affichage (FCP) : `document.fonts.check` vrai pour chaque graisse du titre, pas seulement la famille déclarée ;
+   - polices lentes : requêtes des woff2 comptées ; `check` faux avant libération, vrai après ; titre échantillonné en continu, 1 px, CLS 0,01 ;
+   - aux quatre largeurs : hauteur de chaque section et du document échantillonnée image par image, écart de 1 px au plus, mêmes nœuds ; aucune
+     requête au calendrier avant défilement, une seule après ; redimensionnement à 1 500 ms conservé.
+   Si la page ne tient pas une de ces garanties, corriger la page.
+5. **`aeration.spec.ts`.** La liste nommée est la seule source des exemptions : chaque entrée est lue par le contrôle, aucun sélecteur en dur à
+   côté. L'en-tête n'est exempté que face au contenu qui défile dessous ; deux textes de l'en-tête qui se recouvrent échouent. Le logo géant, que face
+   au pied de page. Un texte qui ne relève que de la règle générique de taille est refusé s'il n'est pas nommé.
+6. **`brand-conformity-check`.** Dans le fichier généré de l'île, refuser aussi `rgb()`, `hsl()`, `oklch()` et les noms de couleurs. Test avec un fichier
+   factice : les quatre couleurs passent, une couleur hors liste et une couleur retirée échouent.
+7. **Preuve des contrôles.** Pour les points 4 à 6, une fonction de mesure partagée est testée sur un cas faux (police absente, bloc qui change de
+   hauteur, deux textes d'en-tête superposés) : le contrôle doit échouer sur ce cas.
+8. Liens morts vers les composants supprimés dans `DESIGN.md`, `AI_CONTEXT.md`, `AGENTS.md`, `TRUTH.md` : les retirer. `ConversationMotion` : retirer la cible `.single-page`.
+9. Une ligne de commentaire pour le passage de 15 à 16 px dans `audit-readability.spec.ts`.
+
+## 24. Sauts révélés par les tests de la section 23
+
+Mesures à 390 × 844, page réelle. Les seuils des tests ne changent pas ; la page est corrigée.
+
+1. **Légende de l'île** (`.hero .leg`). En français, « Du premier appel à l'outil en service » tient sur deux lignes (56 px), « Rencontre » sur une (28 px) : le premier
+   écran passe de 973,3 à 962,7 px puis revient. La légende réserve la hauteur de sa variante la plus haute, à toute largeur, dans les deux langues, sans hauteur
+   en dur : par exemple, variantes superposées dans une même cellule de grille, la seule active étant visible et lue par les lecteurs d'écran. Le texte affiché reste
+   aligné en haut. Contrôle : les dix états, aux largeurs 320, 360, 390, 430, 800 et 1440, même hauteur à 1 px près.
+2. **Titre anglais.** « Your teams work from the same figures. » tient sur deux lignes avec la police de repli et trois avec General Sans à 390 px ; même écart sur la
+   première phrase à 360 px. Les retours à la ligne du titre doivent être les mêmes avec les deux polices, de 320 à 430 px par pas de 10, en français et en
+   anglais. Piste : lignes explicites insécables sur téléphone, sans mot coupé ni débordement à 320 px, taille du titre inchangée à 390 px. Le nom
+   accessible du titre ne change pas. Contrôle sur toutes ces largeurs.
+3. **Texte d'attente du calendrier.** Il est rendu en 17 px, la taille du texte courant ; l'entrée `.cal-loading` de l'échelle attend 16. Corriger l'entrée, pas la page.
+
+## 25. Reprise de la section 24 (remplace son point 2)
+
+Constat sur la page réelle : 15 échecs sur 458. Les sauts ont disparu, mais le titre est haché et un défaut tactile apparaît.
+
+1. **Titre, téléphone seulement** (480 px et moins). Retours à la ligne exacts, les mêmes avec les deux polices de 320 à 430 px :
+   - français, six lignes : « Vous suivez chaque » / « commande jusqu'à » / « la facturation. » / « Vos équipes » / « partagent les » / « mêmes chiffres. » ;
+   - anglais, cinq lignes : « Track every order » / « through to invoicing. » / « Your teams » / « work from » / « the same figures. ».
+   Le passage coloré peut traverser deux lignes ; il garde sa couleur sur les deux. Au-delà de 480 px, retour à la composition naturelle de la maquette, deux blocs,
+   un par phrase ; aujourd'hui, à 800 px, sept lignes : refusé. Taille de police inchangée.
+2. **Espace entre les deux phrases.** Le texte du titre est « …la facturation.Vos équipes… » : rétablir l'espace dans le HTML. Le test exact reste.
+3. **Boutons d'étapes (`#pas`).** De 320 à 800 px, `.leg` les recouvre et intercepte le toucher (`.leg intercepts pointer events`). La légende ne recouvre ni les boutons ni
+   les îlots. Les boutons restent visibles et touchables, sans `force` dans les tests ni simple `pointer-events:none` si les zones se superposent à l'œil.
+   Contrôle : à 320, 390, 800 et 1440 px, `elementFromPoint` au centre de chaque bouton rend ce bouton.
+4. **Survol à 390 px (fr).** `îlots à la souris et au clavier` échoue : `[data-z='1']` ne prend pas `vif`. Chercher la cause dans la page (zone recouverte, défilement ou
+   hauteur du premier écran) et la corriger.
+5. **Recouvrement des lignes du titre.** `aeration.spec.ts` compare les boîtes de deux lignes d'un même titre à interligne 1. Deux lignes d'un même `h1` forment un seul
+   texte : les regrouper par titre dans la mesure. Deux textes de titres ou blocs différents continuent d'échouer.
+6. **`.cal-loading`.** La page rend 17 px, le contrôle attend encore 16 : l'entrée passe à 17, la page ne change pas.
+
+## 26. Mesure des boutons d'étapes
+
+`les étapes de l'île restent les cibles tactiles visibles` échoue à 320 px : les boutons sont sous le bas de l'écran (écran de 900 px, premier écran plus haut) et
+`elementFromPoint` rend `null` hors de la fenêtre. Sur la page, défilement fait, les sept boutons répondent à 320, 390 et 800 px. Dans ce seul test, faire défiler `#pas` au
+centre de la fenêtre, sans animation, avant la mesure. Aucune autre modification, ni page ni seuil.

@@ -11,7 +11,7 @@ import { generateHomeIslandModules } from "../scripts/generate-home-island-data.
 const sourceSvg = readFileSync("docs/accueil-ile-2026-12-16/source/ile.svg", "utf8");
 const sourcePaths = [...sourceSvg.matchAll(/\bd="([^"]*)"/g)].map(([, value]) => value);
 const sourceTexts = JSON.parse(readFileSync("docs/accueil-ile-2026-12-16/textes.json", "utf8"));
-const requiredAnchors = ["references", "partenaires", "team", "terrain", "offres", "offers", "services", "technologies", "en-production", "in-production", "ce-qui-change", "what-changes", "parcours", "path", "mesures", "contact", "reservation", "questions"];
+const requiredAnchors = ["haut", "references", "partenaires", "team", "terrain", "in-the-field", "offres", "offers", "services", "technologies", "en-production", "in-production", "ce-qui-change", "what-changes", "parcours", "path", "mesures", "measurements", "contact", "reservation", "questions"];
 const navigationMock = locale => ({
   "next/navigation": {
     usePathname: () => locale === "fr" ? "/fr" : "/",
@@ -44,12 +44,16 @@ for (const locale of ["fr", "en"]) test(`the complete island mockup is server-re
   assert.equal((html.match(/<details/g) ?? []).length, 8);
   assert.equal((html.match(/class="screen-line"/g) ?? []).length, 9);
   assert.equal((html.match(/<details open=""/g) ?? []).length, 1);
+  const headingMarkup = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1];
+  assert.ok(headingMarkup, "the island heading is server-rendered");
+  assert.equal(decodeHtml(headingMarkup.replace(/<[^>]+>/g, "")), copy.H1.join(" ").replaceAll("*", ""));
   assert.match(html, /FAQPage/);
   assert.match(html, /data-booking-mock/);
   assert.equal(calendars.length, 1, "the real calendar mounts once");
   assert.equal(calendars[0].theme, "light");
   assert.equal(calendars[0].bookingParams.utm_campaign, "field");
-  assert.equal(calendars[0].bookingParams["metadata[source]"], "accueil-hero");
+  assert.equal(calendars[0].bookingParams["metadata[source]"], "old");
+  assert.equal(calendars[0].bookingParams.utm_content, "old");
   assert.doesNotMatch(html, /Maquette :|9 h 30|11 h 00|QuickCapture|photos\/session|Tourcoing and Paris|Tourcoing et Paris/);
   for (const id of requiredAnchors) assert.equal((html.match(new RegExp(`id="${id}"`, "g")) ?? []).length, 1, id);
   for (const source of ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"]) {
@@ -108,6 +112,9 @@ test("the accepted mockup CSS keeps scroll registers, sticky scenes and bounded 
   assert.match(css, /\.island-home \[data-r=ink\] \.island-accent-word\{color:var\(--home-rose\)\}/);
   assert.match(css, /\.island-home #ile \.nom\[data-label-kind="islet"\] text\{fill:var\(--home-pale\)\}/);
   assert.match(css, /\.island-home \.btn \.brand-connector\{width:16px;height:12px;margin:0 24px 0 7px/);
+  assert.match(css, /@media\(max-width:480px\)\{[\s\S]*?\.island-home \.mot h1 \.hero-title-line\{display:block;white-space:nowrap\}/);
+  assert.match(css, /@media\(max-width:820px\)\{[\s\S]*?\.island-home \.pas\{position:static;flex:none;/);
+  assert.match(css, /\.island-home #ile \.z\[role=button\]\{pointer-events:bounding-box;cursor:pointer\}/);
   assert.match(css, /\.island-home \.cal \.cal-embed-stage\{height:clamp\(570px,72svh,720px\);min-height:570px;max-height:720px;overflow:auto;background:var\(--home-white\);overflow-anchor:none\}/);
   assert.match(css, /\(scripting:enabled\) and \(max-height:619px\)/);
 });

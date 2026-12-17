@@ -5,7 +5,7 @@ import { test, expect } from "./network-deny.setup";
 
 const BASE = process.env.QA_BASE_URL ?? "http://127.0.0.1:3210";
 const local = (path: string) => new URL(path, BASE).href;
-const ANCHORS = ["references", "partenaires", "team", "terrain", "offres", "offers", "services", "technologies", "en-production", "in-production", "ce-qui-change", "what-changes", "parcours", "path", "mesures", "contact", "reservation", "questions"];
+const ANCHORS = ["haut", "references", "partenaires", "team", "terrain", "in-the-field", "offres", "offers", "services", "technologies", "en-production", "in-production", "ce-qui-change", "what-changes", "parcours", "path", "mesures", "measurements", "contact", "reservation", "questions"];
 const SECTION_ORDER = ["hero", "man", "clients", "etages", "cib", "dit", "chemin", "eq", "presse", "contact", "questions", "fin"];
 
 test.use({ serviceWorkers: "block" });
@@ -53,6 +53,7 @@ for (const locale of ["fr", "en"] as const) {
     for (const id of ANCHORS) await expect(page.locator(`#${id}`), id).toHaveCount(1);
 
     await expect(page.locator("h1")).toHaveText(copy.H1.join(" ").replaceAll("*", ""));
+    expect(await page.locator("h1").evaluate(node => node.textContent)).toBe(copy.H1.join(" ").replaceAll("*", ""));
     await expect(page.locator(".hero > .mot > p")).toHaveText(copy.LIGNE[0].replaceAll("*", ""));
     for (const text of [copy.JEVEUX[0], copy.CLIENTS[0], copy.ETAGES[0], copy.CHEMIN[0].replaceAll("*", ""), copy.PRESSE[0], copy.RDV[0].replaceAll("*", ""), copy.QUESTIONS[0]]) {
       await expect(page.getByText(text, { exact: true }).first()).toBeAttached();
@@ -86,10 +87,124 @@ for (const locale of ["fr", "en"] as const) {
     })));
   });
 
+  test(`retours du titre identiques avec la fonte de repli et General Sans (${locale})`, async ({ page }) => {
+    await page.goto(local(home));
+    await page.evaluate(() => document.fonts.load('500 42px "General Sans"'));
+    const expectedLines = locale === "fr"
+      ? ["Vous suivez chaque", "commande jusqu’à", "la facturation.", "Vos équipes", "partagent les", "mêmes chiffres."]
+      : ["Track every order", "through to invoicing.", "Your teams", "work from", "the same figures."];
+    for (let width = 320; width <= 430; width += 10) {
+      await page.setViewportSize({ width, height: 900 });
+      const measure = async (family: string) => page.locator("#island-title").evaluate((title, fontFamily) => {
+        const element = title as HTMLElement;
+        element.style.fontFamily = fontFamily;
+        const lines = [...element.querySelectorAll<HTMLElement>(".hero-title-line")];
+        const topsFor = (line: HTMLElement) => {
+          const range = document.createRange();
+          range.selectNodeContents(line);
+          return new Set([...range.getClientRects()].map(rect => Math.round(rect.top * 10) / 10));
+        };
+        return {
+          lineCount: new Set(lines.flatMap(line => [...topsFor(line)])).size,
+          lines: lines.map(line => line.textContent?.trim()),
+          wrappedSegments: lines.filter(line => topsFor(line).size !== 1).map(line => line.textContent?.trim()),
+          overflowingSegments: lines.filter(line => line.scrollWidth > line.clientWidth + 1).map(line => line.textContent?.trim()),
+          accentColors: [...element.querySelectorAll("em")].map(mark => getComputedStyle(mark).color),
+          fontSize: getComputedStyle(element).fontSize,
+        };
+      }, family);
+      const fallback = await measure('"General Sans Fallback", Arial, sans-serif');
+      const general = await measure('"General Sans", sans-serif');
+      expect(fallback.lines, `fallback at ${width}px`).toEqual(expectedLines);
+      expect(general.lines, `General Sans at ${width}px`).toEqual(expectedLines);
+      expect(fallback.lineCount, `fallback at ${width}px`).toBe(expectedLines.length);
+      expect(general.lineCount, `General Sans at ${width}px`).toBe(expectedLines.length);
+      expect(fallback.wrappedSegments, `fallback at ${width}px`).toEqual([]);
+      expect(general.wrappedSegments, `General Sans at ${width}px`).toEqual([]);
+      expect(fallback.overflowingSegments, `fallback at ${width}px`).toEqual([]);
+      expect(general.overflowingSegments, `General Sans at ${width}px`).toEqual([]);
+      expect(new Set(general.accentColors).size, `accent at ${width}px`).toBe(1);
+      if (width === 390) expect(Number.parseFloat(general.fontSize)).toBeCloseTo(37.44, 1);
+    }
+    await page.setViewportSize({ width: 800, height: 900 });
+    const natural = await page.locator("#island-title").evaluate(title => {
+      const phrases = [...title.querySelectorAll<HTMLElement>(".hero-title-phrase")];
+      const lineSegments = [...title.querySelectorAll<HTMLElement>(".hero-title-line")];
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const lineTops = new Set([...range.getClientRects()].map(rect => Math.round(rect.top)));
+      return {
+        phraseCount: phrases.length,
+        phraseDisplays: phrases.map(phrase => getComputedStyle(phrase).display),
+        segmentDisplays: lineSegments.map(line => getComputedStyle(line).display),
+        lineCount: lineTops.size,
+      };
+    });
+    expect(natural.phraseCount).toBe(2);
+    expect(natural.phraseDisplays).toEqual(["block", "block"]);
+    expect(new Set(natural.segmentDisplays)).toEqual(new Set(["inline"]));
+    expect(natural.lineCount, "800px revient à la composition naturelle de la maquette").toBeLessThan(7);
+  });
+
+  test(`les étapes de l’île restent les cibles tactiles visibles (${locale})`, async ({ page }) => {
+    for (const width of [320, 390, 800, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(local(home));
+      await page.locator("#pas").evaluate(node => node.scrollIntoView({ block: "center", behavior: "auto" }));
+      for (const button of await page.locator("#pas button").all()) {
+        expect(await button.evaluate(node => {
+          const box = node.getBoundingClientRect();
+          const target = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          return target === node || node.contains(target);
+        }), `${width}px: le centre de chaque étape touche son bouton`).toBe(true);
+      }
+      const geometry = await page.locator(".hero").evaluate(hero => {
+        const legend = hero.querySelector<HTMLElement>(".leg")?.getBoundingClientRect();
+        const steps = hero.querySelector<HTMLElement>("#pas")?.getBoundingClientRect();
+        if (!legend || !steps) throw new Error("Légende ou étapes absentes");
+        const overlap = (first: DOMRect, second: DOMRect) =>
+          Math.min(first.right, second.right) - Math.max(first.left, second.left) > .5 &&
+          Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top) > .5;
+        return {
+          legendBottom: legend.bottom,
+          stepsTop: steps.top,
+          coveredIslands: [...hero.querySelectorAll<SVGGElement>("#ile .z[role='button']")]
+            .filter(zone => overlap(legend, zone.getBoundingClientRect()))
+            .map(zone => zone.getAttribute("aria-label")),
+        };
+      });
+      expect(geometry.legendBottom, `${width}px: la légende finit avant les étapes`).toBeLessThanOrEqual(geometry.stepsTop + .5);
+      expect(geometry.coveredIslands, `${width}px: la légende ne recouvre aucun lieu ni îlot`).toEqual([]);
+    }
+  });
+
+  for (const width of [320, 360, 390, 430, 800, 1440]) test(`la légende réserve sa variante la plus haute à ${width}px (${locale})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(local(home));
+    const legend = page.locator(".hero .leg");
+    const heights: number[] = [];
+    const record = async () => {
+      await expect(page.locator(".legend-variant.active:not([aria-hidden='true'])")).toHaveCount(1);
+      heights.push((await legend.boundingBox())?.height ?? 0);
+    };
+    await record();
+    for (const button of await page.locator("#pas button").all()) {
+      await button.click();
+      await record();
+    }
+    for (const zone of await page.locator("#ile .z[role='button']").all()) {
+      await zone.focus();
+      await record();
+    }
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+    expect(Math.min(...heights)).toBeGreaterThan(0);
+  });
+
   test(`la dernière source connue atteint Cal.com avant son montage (${locale})`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 800 });
     for (const source of ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"] as const) {
-      await page.goto(local(`${home}?utm_campaign=qa&utm_custom=kept`));
+      await page.goto(local(`${home}?utm_campaign=qa&utm_content=campaign-card&utm_custom=kept`));
       await page.locator(`a[href*="source=${source}"]:visible`).first().click();
       await expect(page.locator("#contact")).toBeInViewport();
       const frame = page.locator("#contact iframe");
@@ -98,6 +213,7 @@ for (const locale of ["fr", "en"] as const) {
       const url = new URL(sourceUrl ?? "", BASE);
       expect(url.searchParams.get("metadata[source]")).toBe(source);
       expect(url.searchParams.get("utm_campaign")).toBe("qa");
+      expect(url.searchParams.get("utm_content")).toBe("campaign-card");
       const nextSource = source === "rdv-nav" ? "rdv-fin" : "rdv-nav";
       await page.locator(`a[href*="source=${nextSource}"]:visible`).first().click();
       await expect(frame).toHaveAttribute("src", sourceUrl ?? "");
@@ -106,6 +222,13 @@ for (const locale of ["fr", "en"] as const) {
     await page.locator("#contact").scrollIntoViewIfNeeded();
     const defaultUrl = new URL(await page.locator("#contact iframe").getAttribute("src") ?? "", BASE);
     expect(defaultUrl.searchParams.get("metadata[source]")).toBe("accueil-hero");
+
+    await page.goto(local(`${home}?source=linkedin&utm_campaign=qa&utm_content=arrival-card`));
+    await page.locator("#contact").scrollIntoViewIfNeeded();
+    const arrivalUrl = new URL(await page.locator("#contact iframe").getAttribute("src") ?? "", BASE);
+    expect(arrivalUrl.searchParams.get("metadata[source]")).toBe("linkedin");
+    expect(arrivalUrl.searchParams.get("utm_campaign")).toBe("qa");
+    expect(arrivalUrl.searchParams.get("utm_content")).toBe("arrival-card");
   });
 
   for (const width of [390, 800, 1440]) test(`la classe JavaScript ne change aucune hauteur de scène à ${width}px (${locale})`, async ({ page }) => {
@@ -509,12 +632,12 @@ for (const locale of ["fr", "en"] as const) {
     const firstPlace = page.locator("#ile [data-z='1']");
     await firstPlace.hover();
     await expect(firstPlace).toHaveClass(/vif/);
-    await expect(page.locator("#ln")).toContainText(copy.ILE1[0]);
+    await expect(page.locator(".legend-variant.active b")).toContainText(copy.ILE1[0]);
     await page.mouse.move(0, 0);
     await firstPlace.focus();
     await expect(firstPlace).toHaveClass(/vif/);
     await page.keyboard.press("Enter");
-    await expect(page.locator("#ln")).toContainText(copy.ILE1[0]);
+    await expect(page.locator(".legend-variant.active b")).toContainText(copy.ILE1[0]);
 
     await page.mouse.move(0, 0);
     await page.locator(".nav .wm").focus();

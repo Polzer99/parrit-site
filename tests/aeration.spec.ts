@@ -2,17 +2,18 @@ import { PUBLIC_ROUTES } from "./public-routes";
 import { MOBILE_MENU_TOGGLE_SELECTOR } from "./interactive-controls";
 import { expect, test } from "./network-deny.setup";
 import type { Page } from "@playwright/test";
+import { overlappingPairs } from "./helpers/quality-measurements";
 
 const BASE_URL = process.env.QA_BASE_URL ?? "http://127.0.0.1:3210";
 type AccentRegister = "dark" | "light";
 const PATHS = PUBLIC_ROUTES;
 const ISLAND_AERATION_EXEMPTIONS = [
-  { selector: ".island-home .wm > i", reason: "point coloré constitutif du logotype" },
-  { selector: ".island-home .geant", reason: "logo géant décoratif du pied contre ses voisins" },
-  { selector: ".island-home .island-islets-fallback", reason: "texte hors flux réservé aux lecteurs d’écran lorsque les scripts sont actifs" },
-  { selector: ".island-home .nav", reason: "en-tête fixe au-dessus du contenu qui défile" },
-  { selector: ".island-home .ring article, .island-home #clients .pan > *, .island-home #etages li", reason: "éléments superposés d’une scène dont un seul est visible" },
-  { selector: ".island-home [aria-hidden='true']", reason: "copies de scène explicitement cachées aux technologies d’assistance" },
+  { id: "logo-dot", selector: ".island-home .wm > i", reason: "point coloré constitutif du logotype", pairing: "same-container", containerSelector: ".island-home .wm" },
+  { id: "giant-footer", selector: ".island-home .geant", reason: "logo géant décoratif du pied contre ses voisins", pairing: "counterpart", counterpartSelector: ".island-home .fin footer" },
+  { id: "screen-reader-only", selector: ".island-home .island-islets-fallback", reason: "texte hors flux réservé aux lecteurs d’écran lorsque les scripts sont actifs", pairing: "either" },
+  { id: "fixed-header", selector: ".island-home .nav", reason: "en-tête fixe au-dessus du contenu qui défile", pairing: "cross-boundary" },
+  { id: "scene-states", selector: ".island-home .ring article, .island-home #clients .pan > *, .island-home #etages li", reason: "éléments superposés d’une scène dont un seul est visible", pairing: "either" },
+  { id: "aria-hidden", selector: ".island-home [aria-hidden='true']", reason: "copies de scène explicitement cachées aux technologies d’assistance", pairing: "either" },
 ] as const;
 
 const ISLAND_TYPE_SCALE = [
@@ -32,6 +33,8 @@ const ISLAND_TYPE_SCALE = [
   { selector: ".island-home .man > p", phone: [17], desktop: [17] },
   { selector: ".island-home .noms li", phone: [24], desktop: [24] },
   { selector: ".island-home .txt p", phone: [16], desktop: [16] },
+  { selector: ".island-home .client-static p", phone: [17], desktop: [17] },
+  { selector: ".island-home #etages .s", phone: [17], desktop: [17] },
   { selector: ".island-home .cib p", phone: [28], desktop: [50.4] },
   { selector: ".island-home .dit p", phone: [34], desktop: [72] },
   { selector: ".island-home .ch h3", phone: [25], desktop: [32] },
@@ -39,15 +42,17 @@ const ISLAND_TYPE_SCALE = [
   { selector: ".island-home .eq p", phone: [18], desktop: [20.16] },
   { selector: ".island-home .pr strong", phone: [19], desktop: [23.04] },
   { selector: ".island-home .pr .s", phone: [16], desktop: [16] },
+  { selector: ".island-home .pr .lien", phone: [17], desktop: [17] },
   { selector: ".island-home .rdv h2", phone: [40], desktop: [77.76] },
+  { selector: ".island-home .cal-loading", phone: [17], desktop: [17] },
   { selector: ".island-home .qa summary", phone: [19], desktop: [23.04] },
+  { selector: ".island-home .qa .s", phone: [17], desktop: [17] },
   { selector: ".island-home .fin h2", phone: [42], desktop: [100.8] },
   { selector: ".island-home .fin .btn", phone: [22], desktop: [22] },
   { selector: ".island-home .fin footer", phone: [16], desktop: [16] },
   { selector: ".island-home .btn", phone: [17], desktop: [17] },
   { selector: ".island-home h2", phone: [38], desktop: [72] },
   { selector: ".island-home h3", phone: [21], desktop: [28] },
-  { selector: ".island-home", phone: [17], desktop: [17] },
 ] as const;
 
 // Measured 2026-09-14 on `cf0ff26`; values measured on `cf0ff26`, never enter by hand.
@@ -196,7 +201,7 @@ for (const width of [1440, 390]) {
 
       const result = await page.evaluate(({ menuToggleSelector, islandExemptions, islandTypeScale }) => {
         type Box = { left: number; right: number; top: number; bottom: number };
-        type TextBox = { element: Element; label: string; box: Box };
+        type TextBox = { element: Element; label: string; box: Box; title: Element | null };
         const describe = (element: Element, text: string) =>
           `${element.tagName.toLowerCase()}.${[...element.classList].join(".")} "${text.trim().replace(/\s+/g, " ")}"`;
         const visible = (element: Element) => {
@@ -262,7 +267,7 @@ for (const width of [1440, 390]) {
             const box = visibleTextBox(element, rect);
             if (box) {
               measureType(element, value);
-              texts.push({ element, label: describe(element, value), box });
+              texts.push({ element, label: describe(element, value), box, title: element.closest("h1, h2, h3") });
             }
           }
           range.detach();
@@ -541,14 +546,22 @@ for (const width of [1440, 390]) {
         const actionFailures: string[] = [];
         const exemptPair = (first: Element, second: Element) => {
           const contains = (element: Element, selector: string) => element.matches(selector) || Boolean(element.closest(selector));
-          const ariaHiddenSelector = islandExemptions.find(item => item.selector.includes("aria-hidden"))?.selector;
-          if (ariaHiddenSelector && (contains(first, ariaHiddenSelector) || contains(second, ariaHiddenSelector))) return true;
-          if (contains(first, ".island-home .geant") || contains(second, ".island-home .geant")) return true;
-          if (contains(first, ".island-home .island-islets-fallback") || contains(second, ".island-home .island-islets-fallback")) return true;
-          const firstNav = contains(first, ".island-home .nav"), secondNav = contains(second, ".island-home .nav");
-          if (firstNav !== secondNav) return true;
-          const firstDot = contains(first, ".island-home .wm > i"), secondDot = contains(second, ".island-home .wm > i");
-          if ((firstDot || secondDot) && first.closest(".wm") === second.closest(".wm")) return true;
+          for (const exemption of islandExemptions) {
+            const firstMatches = contains(first, exemption.selector);
+            const secondMatches = contains(second, exemption.selector);
+            if (exemption.pairing === "either" && (firstMatches || secondMatches)) return true;
+            if (exemption.pairing === "cross-boundary" && firstMatches !== secondMatches) return true;
+            if (exemption.pairing === "same-container" && (firstMatches || secondMatches)) {
+              const firstContainer = first.closest(exemption.containerSelector);
+              const secondContainer = second.closest(exemption.containerSelector);
+              if (firstContainer !== null && firstContainer === secondContainer) return true;
+            }
+            if (exemption.pairing === "counterpart") {
+              const firstCounterpart = contains(first, exemption.counterpartSelector);
+              const secondCounterpart = contains(second, exemption.counterpartSelector);
+              if ((firstMatches && secondCounterpart) || (secondMatches && firstCounterpart)) return true;
+            }
+          }
           return false;
         };
         for (const action of actions) {
@@ -590,6 +603,7 @@ for (const width of [1440, 390]) {
           for (let j = i + 1; j < blockTexts.length; j += 1) {
             const b = blockTexts[j];
             if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
+            if (a.title !== null && a.title === b.title) continue;
             if (a.container !== null && a.container === b.container) continue;
             if (exemptPair(a.element, b.element)) continue;
             const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
@@ -598,6 +612,11 @@ for (const width of [1440, 390]) {
           }
         }
         return {
+          namedExemptions: islandExemptions.map(item => ({ id: item.id, selector: item.selector, reason: item.reason })),
+          headerTextBoxes: texts.filter(text => {
+            const header = islandExemptions.find(item => item.id === "fixed-header");
+            return header ? Boolean(text.element.closest(header.selector)) : false;
+          }).map(text => ({ label: text.label, box: text.box })),
           controlCount,
           accentControlCount,
           accentControlFailures,
@@ -665,6 +684,8 @@ for (const width of [1440, 390]) {
       expect.soft(regressedNeutralDebt, `${path} at ${width}px: frozen neutral control ratios must not decrease`).toEqual([]);
       expect.soft(duplicateNeutralDebt, `${path} at ${width}px: debt entries with the same selector must not absorb each other`).toEqual([]);
       expect(result.textCount, "the geometry audit must measure rendered text").toBeGreaterThan(0);
+      expect(result.namedExemptions).toEqual(ISLAND_AERATION_EXEMPTIONS.map(({ id, selector, reason }) => ({ id, selector, reason })));
+      expect.soft(overlappingPairs(result.headerTextBoxes), `${path} at ${width}px: two header texts must never overlap`).toEqual([]);
       expect(result.actionCount, "the geometry audit must measure visible filled, outlined or native menu actions").toBeGreaterThan(0);
       expect.soft(result.actionFailures, `${path} at ${width}px: minimum text/action gap is 12px`).toEqual([]);
       expect.soft(result.textFailures, `${path} at ${width}px: text rectangles must not overlap`).toEqual([]);

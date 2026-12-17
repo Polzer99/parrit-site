@@ -393,8 +393,9 @@ Avertissements Next metadataBase et Node MODULE_TYPELESS_PACKAGE_JSON préexista
 ## llms.txt et articles, 08/11/2026
 
 Source : spec locale autorisée `docs/CODEX-SPEC-2026-11-08-llms-txt-articles.md`,
-baseline demandée `4490653`. Ordre des 13 sections et titres existants partagés
-via `home-layers.ts`, utilisés par SinglePage et le générateur prebuild.
+baseline demandée `4490653`. Ordre des 13 sections et titres alors partagés par
+l’ancien accueil et le générateur prebuild. Ce registre historique a été retiré ;
+la source actuelle est `HOME_ISLAND_TEXTS`.
 FAQ exacte FR/EN ; 31 articles indexables par langue, titres/descriptions anglais
 conservés, dates et thèmes du registre. Noms clients refusés avant écriture.
 `journal.ts` reste la façade server-only ; lecteur partagé dans `journal-data.ts`,
@@ -463,7 +464,7 @@ Limites : serveur EPERM et Chromium MachPortRendezvous/SIGTRAP ; 489 tests
 navigateur recensés, validation rendu/CLS non acquise. Traces hôte : l'échec
 articles est une lecture de l'index avant son chargement ; timeout hero dans
 la boucle de styles, cause non établie. Tests point 7 conservés, aucun correctif
-produit spéculatif. SectionEntrance exclut déjà hero/contact, sans boucle/timer.
+produit spéculatif. L’ancien composant d’apparition a depuis été retiré avec cet accueil.
 Cadrages calculés préservent visages/mains ; vérifier visuellement sur hôte.
 Rapport : `docs/REPORT-2026-11-08-parcours-accueil-couches.md`, correctif passe 2.
 Les mentions de limites couleur et d'ancien ordre ci-dessous sont historiques.
@@ -1066,7 +1067,7 @@ Un commit sur feat/passe-3-page, sans push ni déploiement.
 Spec : `docs/site-v1/page-unique/PASSE-3-PAGE-RACONTEE.md` ; maquette copiée
 sans MP4 dans `passe-3/maquette/`. Neuf sections FR/EN, architecture remplace
 les garde-fous ; navigation Services et redirections standard/systems actualisées.
-OntologyHero (trois histoires), PathWalker, douze services, équipe, bandeau
+OntologyHero (trois histoires), parcours, douze services, équipe, bandeau
 local des cinq logos, trajet de donnée et repli QuickCapture toujours visible.
 Décision de logos Paul sans accord écrit client conservée explicitement dans
 le registre et SOURCES.md ; permission client et contrat publicationLogo intacts.
@@ -1104,7 +1105,7 @@ Demande explicite de Paul : contraste des boutons opaques mesuré par le meilleu
 contraste entre fond et contour complet plein >= 2 px ; seuil 3:1 conservé.
 La mesure partagée de brand-os.spec.ts conserve toutes les assertions antérieures ;
 fixtures négatives sans bordure, fine, discontinue, incomplète ou transparente.
-ServiceGrid partenaires : septième case « Chercheurs du MIT » / « MIT researchers »,
+Grille partenaires historique : septième case « Chercheurs du MIT » / « MIT researchers »,
 textes FR/EN fournis par Paul, rangée complète sur ordinateur et pile sur mobile.
 Aucun nom de personne ni logo ajouté ; registre MIT inchangé et éteint.
 Les anciennes interdictions textuelles globales MIT sont remplacées par des

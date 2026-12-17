@@ -47,6 +47,7 @@ for (const width of [375, 390, 1440]) {
       if (width < 760 && home) {
         const mobileAction = page.locator(".island-home .nav .rev-button");
         await expect(mobileAction).toBeVisible();
+        // Accueil île, section 19.5 : le bouton de navigation est passé de 15 à 16 px pour rester lisible.
         await expect(mobileAction).toHaveCSS("font-size", "16px");
         expect((await mobileAction.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
