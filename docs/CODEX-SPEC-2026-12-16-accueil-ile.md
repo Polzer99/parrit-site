@@ -262,3 +262,132 @@ Mêmes contrôles de fin, rien de committé.
    pour `.eq` (sommet juste avant la moitié) ; les autres gardent le placement actuel. Supprimer le cas particulier `.eq`.
 Puis remettre à l'état de `origin/main` les six captures `.codex-handoffs/brand-os-p1/after/*.png`, réécrites par les tests.
 Mêmes contrôles de fin, rien de committé.
+
+## 18. Constats de la relecture indépendante
+
+A. Page, à corriger
+1. Attribution. L'ancien accueil passait toujours une `source` au calendrier ; le nouveau ne transmet que celle de l'adresse d'arrivée.
+   Le calendrier reçoit `accueil-hero` par défaut, puis la `source` du dernier bouton cliqué (`rdv-nav`, `accueil-hero`, `rdv-parcours`,
+   `rdv-fin`) si le clic précède son chargement ; après chargement, ne pas le recharger si le visiteur a commencé. `utm_*` inchangés.
+   Contrôle : l'adresse de l'iframe porte la bonne `metadata[source]`, pas seulement l'adresse de la page.
+2. Sans JavaScript : les états masqués ou empilés ne valent que sous `.island-home.js`. Sans script, à 1440 et 390 px, les dix usages
+   (une seule copie), les cinq clients avec logo et phrase, les trois étages et les titres se lisent sans superposition ; pas de hauteur
+   fixe de 300 svh. Contrôle par visibilité réelle (`toBeVisible`, boîtes qui ne se recouvrent pas), plus par comptage.
+3. Mouvement réduit : aucune boucle `requestAnimationFrame` ; les points des routes fines sont posés une fois. Écouter le changement de
+   préférence (démonter puis remonter). Contrôle : deux lectures à 1 s d'écart identiques en mode réduit, différentes en mode normal.
+4. Boucles : un identifiant de rAF par boucle, annulé avant relance ; lire la dernière entrée de l'observateur.
+5. Performance, sans changement visible : `getTotalLength` mis en cache ; bornes des routes des bateaux calculées à la génération ou
+   différées après le premier affichage ; défilement : lectures puis écritures, `wires` réécrit seulement si ses valeurs changent,
+   sections hors écran ignorées, `resize` par la même file ; barre d'étapes en `transform`. Le client ne reçoit que les textes de sa
+   langue dont il se sert. Retirer `HOME_ISLAND_PATHS` et les types générés sans usage.
+6. Les 30 copies des cartes et les copies du bandeau sont ajoutées par le module, pas par le serveur.
+7. Îlots rendus par le serveur (nom et phrase accessibles sans script) ; supprimer `.island-server-copy`.
+8. `home-press.ts` : toutes les entrées de la source, tri par date, cinq affichées ; lien du 10/09 en `donnees-ia/` ; « réservé aux
+   abonnés » devient « subscribers only » en anglais.
+9. `llms.txt` : positionnement, ordre des sections et huit questions lus dans `HOME_ISLAND_TEXTS` ; test d'égalité avec la FAQ de la page.
+10. Remplacement de libellés dans le SVG par une fonction, pas par une chaîne. Test : le SVG injecté ne contient ni `<script`, ni
+    gestionnaire `on…=`, ni `foreignObject`, ni `javascript:`, ni `href`.
+11. `AppointmentLink` : type `source` restreint aux sources connues.
+
+B. Code mort : supprimer les composants et modules sans consommateur (`HomeGoals`, `home-goals`, `HomeEvidence`, `HomeAnchorRedirect`,
+   `SectionEntrance`, `TechnologyBand`, `PathWalker`, parties mortes de `PublicEvidence`, `home-layers` une fois le point 9 fait) et les
+   règles CSS `.single-page …` sans nœud. Garder `QuickCapture` et sa route (chantier parallèle). Vérifier chaque usage avant retrait.
+   `HomeIslandClient` : une fonction par comportement, une instruction par ligne.
+
+C. Garanties à rétablir (ancien contenu : `git show origin/main:tests/<fichier>`)
+1. `stabilite.spec.ts`, adapté au nouvel accueil, dans `qa:network:rev01` : General Sans au premier affichage, titre stable pendant des
+   polices lentes (1 px, CLS 0,01, mesuré avant `fonts.ready`), page stable à 1440, 1280, 800 et 390 px, calendrier redimensionné 1 500 ms
+   plus tard.
+2. De l'ancien `single-page.spec.ts`, ce qui ne dépend pas de l'ancien accueil : redirections 308 en un saut avec `source` et `utm_*`,
+   auto-contrôle du blocage réseau, `/legal` et 404 sans JavaScript, chaque adresse du plan du site répond 200.
+3. Anciennes ancres : ouvrir `/fr?source=x&utm_campaign=y#ce-qui-change` et les autres amène la section à l'écran, paramètres gardés.
+4. `aeration.spec` : l'accueil repasse dans l'audit générique ; chaque exemption est nommée, avec sa raison, élément par élément.
+5. Interception du calendrier : vérifier l'hôte `app.cal.com` et le chemin attendu.
+6. `brand-conformity-check` : liste blanche des couleurs présentes dans l'île au lieu d'une exemption du fichier ; palette retirée
+   toujours refusée.
+7. Données générées : régénérer en mémoire et comparer au fichier déposé.
+
+D. Textes (relecture Astra 6.3). Reporter mot pour mot dans `TEXTES-FR.txt`, `TEXTES-EN.txt`, `textes.json`, puis régénérer.
+FR :
+- « Les commandes reçues par courriel sont prêtes à saisir. » → « L’outil reprend les articles et les quantités du courriel. Vous confirmez la commande. »
+- « Vous retrouvez ensemble les factures à comparer. » → « Vous voyez les écarts entre les factures et les achats correspondants. »
+- « Vous disposez de toutes les informations utiles pour chaque livraison. » → « Vous voyez quelles commandes sont prêtes et lesquelles restent à vérifier avant le départ. »
+- « Nous adaptons vos logiciels au travail de vos équipes dans les PME de 10 à 90 millions d’euros de chiffre d’affaires. » → « Nous travaillons avec des PME qui réalisent entre 10 et 90 millions d’euros de chiffre d’affaires. Nous adaptons *leurs logiciels* à la façon dont leurs équipes travaillent. »
+- « Nous estimons le gain possible par idée » → « Nous estimons ce que chaque changement peut vous faire gagner »
+- « Chaque action garde une trace. L’agent reçoit seulement les accès nécessaires, commence par lire et peut perdre son accès à tout moment. » → « Le logiciel enregistre chaque action. Au départ, l’agent peut seulement consulter les données nécessaires. Vous pouvez lui retirer ses accès à tout moment. »
+EN :
+- « Orders received by email are ready to enter into your system. » → « The software extracts the items and quantities from the email. You confirm the order. »
+- « You’ll find the invoices you need to compare side by side. » → « You can see where invoices differ from the corresponding purchases. »
+- « You have all the information you need for each delivery. » → « You can see which orders are ready and which still need checking before dispatch. »
+La phrase de fin ne change pas. Les cartes restent sans débordement à 390 et 1440 px.
+
+Le rendu avec JavaScript reste identique à la maquette. Compte rendu : une ligne par point, fait ou non fait avec la raison. Rien de committé.
+
+## 19. Après la section 18 : mesures dans Chrome
+
+1. **Flash du repli.** Avant le module, tout visiteur voit la mise en page sans script : à 390 et 800 px la liste des îlots occupe 846 px entre la
+   carte et la légende, puis disparaît (légende de 1659 à 813 px, CLS 0,033). Toute mise en page « sans script » (liste des îlots, cartes en
+   grille, clients en colonnes, étages empilés, hauteurs des scènes) passe sous `@media (scripting: none)`. La mise en page avec script est
+   celle du premier affichage, avant même la classe `.js` : mêmes hauteurs de sections avant et après le module, à 390, 800 et 1440 px. `.js`
+   ne commande plus que les états animés. Hors `scripting: none`, la liste reste lisible par un lecteur d'écran, hors du flux.
+2. **Île au téléphone** (820 px et moins). Les étiquettes au repos mesurent 5,5 px à l'écran. Comme dans la maquette, elles sont masquées au
+   repos ; seule l'étiquette active s'affiche, au moins 13 px à l'écran, entière dans le cadre à 360, 390 et 800 px. La légende donne le nom et la phrase.
+3. **Clients au téléphone.** Reprendre l'ordre de la maquette : titre, noms sur toute la largeur (rangée 2), puis logo à gauche et phrase à
+   droite (rangée 3). Aujourd'hui le logo est en rangée 2 à droite et la phrase seule dessous. Contrôle par positions.
+4. **Contraste.** `#etages li` au repos a une opacité de 0,72 sur `--home-muted` : 3,34:1. Retirer l'opacité, distinguer l'état actif par la couleur et
+   le trait ; au moins 4,5:1 partout.
+5. **Texte de 15 px** (navigation, langues, bouton de navigation, pied de page) : 16 px. Étiquettes de l'île au grand écran : au moins 16 px à l'écran à 1440 px.
+6. **Audit d'aération.** Exemptions permises, par sélecteur et avec la raison : point coloré du logo (élément de logotype) ; logo géant
+   décoratif du pied contre ses voisins ; textes hors flux réservés aux lecteurs d'écran ; en-tête fixe au-dessus du contenu qui défile ;
+   éléments superposés d'une scène dont un seul est visible (opacité 0) ; copies `aria-hidden`. Échelle typographique : liste fermée des tailles
+   de l'accueil, par élément. Un vrai recouvrement de textes visibles reste un échec.
+7. **Attribution** (`accueil-ile.spec.ts:91`) : le sélecteur vise trois liens ; prendre le lien visible. Les quatre sources restent contrôlées.
+8. La hauteur de la flèche et la longueur du bouton restent celles de la maquette (flèche aujourd'hui plus courte et plus épaisse).
+
+Le rendu à 1440 px ne change pas, hors points 4 et 5.
+
+## 20. Après la section 19 : 397 contrôles verts sur 410, mesures dans Chrome
+
+1. **Étiquette coupée.** À 390 px, l'étiquette active « Rencontre » va de -24 à 82 px, à 360 px de -22 à 76 px. Toute étiquette active reste
+   entière dans l'écran avec 8 px de marge, à 360, 390, 800 et 1440 px : borner sa position dans le module après l'agrandissement, pas par un
+   réglage propre à un lieu. Taille affichée : 13 à 14 px (aujourd'hui 17,6 px). Le contrôle lit la taille de police calculée multipliée
+   par l'échelle de `getScreenCTM()`, pas la hauteur de boîte, et borne sur la fenêtre. Il couvre aussi le film automatique, sans focus.
+2. **Mouvement réduit au téléphone.** À 390 px, `#clients` superpose titre, noms et phrases : les rangées fixes de la mise en page animée
+   restent actives. En mouvement réduit, à 820 px et moins, cinq blocs à la suite : nom, logo, phrase. Aucune superposition, aucune hauteur
+   fixe. Même vérification pour `#etages` et les cartes.
+3. **Écrans bas** (844 × 390, 1280 × 600, 360 × 640). Les scènes collantes coupent leur contenu. Sous 620 px de hauteur, `#clients` et
+   `#etages` prennent la même mise en page que le mouvement réduit (contenu à la suite, non collant). Entre 620 et 760 px, le titre ne passe
+   pas sous l'en-tête et le logo n'est pas coupé.
+4. **Étages à 800 × 1100.** Le dessin dépasse sous le titre et son haut est coupé. Il tient entier entre le titre et la liste, à toute largeur.
+5. **Calendrier.** À l'annonce de hauteur, l'iframe passe de 720 à la hauteur reçue et se recentre : elle se déplace (CLS 0,027 à 800 px).
+   L'aligner en haut du cadre ; le cadre garde sa hauteur.
+6. **Flèche du bouton.** Reprendre le dessin de la maquette : flèche fine (trait 1,5 px, pointe ouverte), 16 px de large, 24 px de
+   marge à droite au moins. Largeur du bouton du héros : 277 px à 2 px près.
+7. **Contrôles à aligner** sur la section 19, point 5 : `audit-readability.spec.ts` attend encore 15 px pour le bouton de navigation ; attendu 16 px.
+8. **Aération.** Un texte rogné par un ancêtre `overflow: hidden` se mesure par sa partie visible, pas par sa boîte entière.
+
+Ajouter un contrôle des deux scènes (contenu entier, sans recouvrement) à 360 × 640, 390 × 664, 390 × 844, 800 × 1100, 844 × 390 et 1280 × 600, avec
+et sans mouvement réduit. Le rendu à 1440 × 900 ne change pas, hors point 6.
+
+## 21. Derniers écarts (433 contrôles verts sur 438)
+
+1. `accueil-ile.spec.ts`, « chaque étiquette active… à 1440px » : au grand écran, les seize étiquettes restent visibles au repos. L'attente « une seule
+   visible » ne vaut qu'à 820 px et moins ; à 1440 px, vérifier que l'étiquette de la zone active porte le fond actif, seule de son espèce.
+2. Bouton du héros : 273,5 px en français à 1440 px ; 277 px à 2 px près. Corriger la page, pas le contrôle.
+3. « CLS et contraste » : le défilement amène le milieu de chaque section au milieu de la fenêtre (la section cible mesure 475 px et
+   l'ancien calcul visait la suivante).
+4. Phrases des clients en mouvement réduit au téléphone : 17 px, comme en mouvement normal.
+5. `#etages` à 800 × 1100 : l'amplitude d'arrivée des étages 2 et 3 est bornée pour que le dessin ne touche jamais le titre (8 px au moins).
+
+## 22. Noms de l'île dégagés au grand écran
+
+Constat à 1440 × 900 : le pont traverse la fin de « Votre entreprise » ; un bateau et sa route touchent le « R » de « Réunions » ; la route des
+factures passe sur le « s » d'« Agents » ; celle des devis et des stocks frôlent leurs noms.
+
+1. Les étiquettes se dessinent au-dessus des routes, des points, des bateaux et du pont, en français et en anglais.
+2. Au repos, le rectangle de chaque nom ne coupe ni le pont, ni un bateau à aucun moment de son trajet, ni une autre étiquette, ni un bâtiment.
+   Décaler le nom (à gauche pour « Votre entreprise », à droite pour « Réunions »), ou raccourcir le trajet du bateau près du nom. Les îlots,
+   l'île, le pont et les routes ne bougent pas.
+3. Contrôle à 1024, 1440 et 1920 px, FR et EN : intersections vides entre les rectangles des noms et des points échantillonnés sur
+   le pont et les trajets des bateaux (4 px de marge), et entre les noms.
+Rien d'autre ne change. Sur téléphone, comportement de la section 20.

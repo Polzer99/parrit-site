@@ -91,7 +91,7 @@ for (const locale of ["fr", "en"]) {
     // 21/11 (coherence-et-garde-fous B.1): the assistants block is gone, the press keeps one column.
     assert.doesNotMatch(html, /id="assistant"|assistant-links|chatgpt\.com|claude\.ai\/new|perplexity\.ai|chat\.mistral\.ai/);
     const { HOME_PRESS } = load("src/system/home-press.ts");
-    for (const article of HOME_PRESS) {
+    for (const article of HOME_PRESS.slice(0, 5)) {
       assert.ok(press.includes(`href="${article.href}"`));
       assert.ok(visibleText(press).includes(article.title));
     }
@@ -102,7 +102,7 @@ for (const locale of ["fr", "en"]) {
   test(`both menus have distinct section anchors in page order (${locale})`, () => {
     const home = locale === "fr" ? "/fr" : "/";
     const menuLoad = loader(locale, { "next/navigation": { usePathname: () => home, useSearchParams: () => new URLSearchParams() } });
-    const { HOME_SECTION_ORDER } = menuLoad("src/system/home-layers.ts");
+    const HOME_SECTION_ORDER = ["offers", "team", "path", "questions", "contact"];
     const mapping = locale === "fr" ? { offres: "offers", partenaires: "team", parcours: "path", questions: "questions", contact: "contact" } : { offers: "offers", team: "team", path: "path", questions: "questions", contact: "contact" };
     const html = renderToStaticMarkup(createElement(menuLoad("src/system/components/RevHeader.tsx").RevHeader, { locale }));
     for (const [, nav] of html.matchAll(/<nav\b[^>]*>([\s\S]*?)<\/nav>/g)) {

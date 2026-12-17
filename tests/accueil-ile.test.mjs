@@ -6,6 +6,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { loader } from "./helpers/site-v1-render.mjs";
 import { visibleText } from "../scripts/brand-os-contracts.mjs";
+import { generateHomeIslandModules } from "../scripts/generate-home-island-data.mjs";
 
 const sourceSvg = readFileSync("docs/accueil-ile-2026-12-16/source/ile.svg", "utf8");
 const sourcePaths = [...sourceSvg.matchAll(/\bd="([^"]*)"/g)].map(([, value]) => value);
@@ -38,7 +39,8 @@ for (const locale of ["fr", "en"]) test(`the complete island mockup is server-re
   }
 
   assert.equal((html.match(/<section\b/g) ?? []).length, 12);
-  assert.equal((html.match(/<article class="c[0-4]"/g) ?? []).length, 40);
+  assert.equal((html.match(/<article class="c[0-4]"/g) ?? []).length, 15);
+  assert.equal((html.match(/<div class="client-static" hidden="">/g) ?? []).length, 1);
   assert.equal((html.match(/<details/g) ?? []).length, 8);
   assert.equal((html.match(/class="screen-line"/g) ?? []).length, 9);
   assert.equal((html.match(/<details open=""/g) ?? []).length, 1);
@@ -47,6 +49,7 @@ for (const locale of ["fr", "en"]) test(`the complete island mockup is server-re
   assert.equal(calendars.length, 1, "the real calendar mounts once");
   assert.equal(calendars[0].theme, "light");
   assert.equal(calendars[0].bookingParams.utm_campaign, "field");
+  assert.equal(calendars[0].bookingParams["metadata[source]"], "accueil-hero");
   assert.doesNotMatch(html, /Maquette :|9 h 30|11 h 00|QuickCapture|photos\/session|Tourcoing and Paris|Tourcoing et Paris/);
   for (const id of requiredAnchors) assert.equal((html.match(new RegExp(`id="${id}"`, "g")) ?? []).length, 1, id);
   for (const source of ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"]) {
@@ -58,20 +61,35 @@ for (const locale of ["fr", "en"]) test(`the complete island mockup is server-re
   }
   assert.doesNotMatch(visibleText(html), /Paul Larmaraud|avec Paul|with Paul/i);
   assert.doesNotMatch(html, /Toyotomi|Hiolle|Carte Noire/i);
-  assert.equal((html.match(/<div class="logo c[0-4]"><span><img/g) ?? []).length, 5);
+  assert.equal((html.match(/<div class="logo c[0-4](?: on)?"><span><img/g) ?? []).length, 5);
   assert.doesNotMatch(html, /class="[^"]*\bk\b/);
   assert.doesNotMatch(html, /<span class="word(?: island-accent-word)?"[^>]*><\/span>/);
 });
 
-test("generated island data is reproducible and the client module owns cleanup", () => {
+test("generated island data is reproducible in memory and the client module owns cleanup", () => {
   const textModule = readFileSync("src/system/home-island-texts.generated.ts", "utf8");
   const svgModule = readFileSync("src/system/home-island-svg.generated.ts", "utf8");
   const client = readFileSync("src/system/components/HomeIslandClient.tsx", "utf8");
+  const generated = generateHomeIslandModules(sourceTexts, sourceSvg);
+  assert.equal(textModule, generated.texts);
+  assert.equal(svgModule, generated.svg);
   assert.match(textModule, /Generated from docs\/accueil-ile-2026-12-16\/textes\.json/);
   assert.match(svgModule, /Generated from docs\/accueil-ile-2026-12-16\/source\/ile\.svg/);
-  assert.match(client, /export function monter\(root: HTMLElement, locale: Locale\): Cleanup/);
-  assert.match(client, /return \(\) => \{ cleanups\.reverse\(\)\.forEach\(cleanup => cleanup\(\)\); \}/);
+  assert.match(client, /export function monter\([\s\S]*?root: HTMLElement,[\s\S]*?copy: HomeIslandClientCopy,[\s\S]*?reduced: boolean,[\s\S]*?\): Cleanup/);
+  assert.match(client, /return \(\) => \{[\s\S]*?cleanups\.reverse\(\)\.forEach\(\(cleanup\) => cleanup\(\)\);[\s\S]*?\}/);
+  assert.doesNotMatch(client, /HOME_ISLAND_TEXTS|HOME_ISLAND_PATHS/);
   assert.doesNotMatch(client, /\bany\b/);
+  assert.match(client, /--label-shift-x|boundActiveLabels/);
+});
+
+test("SVG label localization rejects active content and changes text nodes only", () => {
+  const { assertSafeIslandSvg, localizeIslandSvg } = loader("fr")("src/system/home-island-svg.ts");
+  const localized = localizeIslandSvg({ Rencontre: "Première rencontre" });
+  assert.match(localized, />Première rencontre<\/text>/);
+  assert.doesNotMatch(localized, />Rencontre<\/text>/);
+  for (const payload of ["<script/>", "<path onclick='x'/>", "<foreignObject/>", "<a href='javascript:x'/>", "<use href='#x'/>"]) {
+    assert.throws(() => assertSafeIslandSvg(payload), /Unsafe construct/);
+  }
 });
 
 test("the accepted mockup CSS keeps scroll registers, sticky scenes and bounded light booking", () => {
@@ -81,20 +99,26 @@ test("the accepted mockup CSS keeps scroll registers, sticky scenes and bounded 
   assert.match(css, /\.island-home\{[^}]*overflow-x:clip/);
   assert.doesNotMatch(css, /\.island-home\{[^}]*overflow:(?:hidden|clip)/);
   assert.match(css, /\.island-home \.fix>div\{position:sticky/);
+  assert.doesNotMatch(css, /\.island-home \.island-server-copy/);
+  assert.match(css, /@media\(scripting:none\)\{[\s\S]*?\.island-home \.island-islets-fallback\{position:static/);
+  assert.doesNotMatch(css, /\.island-home\.js (?:\.fix|#clients|#etages|\.ring|\.island-islets-fallback)/);
   assert.match(css, /\.island-home \.ring article h3::first-letter\{text-transform:uppercase\}/);
   assert.match(css, /@media\(max-width:820px\)\{[\s\S]*?\.island-home \.nav \.languages\{display:none\}/);
   assert.match(css, /@media\(max-width:820px\)\{[\s\S]*?\.island-home a\.rev-button\.btn\{width:max-content;max-width:100%\}/);
   assert.match(css, /\.island-home \[data-r=ink\] \.island-accent-word\{color:var\(--home-rose\)\}/);
-  assert.match(css, /\.island-home #ile \.isle \.nom text\{fill:var\(--home-pale\)\}/);
-  assert.match(css, /\.island-home \.btn \.brand-connector\{width:15px;height:auto;margin:0 22px 0 10px/);
-  assert.match(css, /\.island-home \.cal \.cal-embed-stage\{height:clamp\(570px,72svh,720px\);min-height:570px;max-height:720px;overflow:auto;background:var\(--home-white\)\}/);
+  assert.match(css, /\.island-home #ile \.nom\[data-label-kind="islet"\] text\{fill:var\(--home-pale\)\}/);
+  assert.match(css, /\.island-home \.btn \.brand-connector\{width:16px;height:12px;margin:0 24px 0 7px/);
+  assert.match(css, /\.island-home \.cal \.cal-embed-stage\{height:clamp\(570px,72svh,720px\);min-height:570px;max-height:720px;overflow:auto;background:var\(--home-white\);overflow-anchor:none\}/);
+  assert.match(css, /\(scripting:enabled\) and \(max-height:619px\)/);
 });
 
 test("the public press register is typed, dated and newest-first", () => {
   const { HOME_PRESS } = loader("fr")("src/system/home-press.ts");
-  assert.equal(HOME_PRESS.length, 5);
+  assert.equal(HOME_PRESS.length, 9);
   assert.ok(HOME_PRESS.every(({ date, href }) => /^\d{4}-\d{2}-\d{2}$/.test(date) && /^https:\/\//.test(href)));
   assert.deepEqual(HOME_PRESS.map(item => item.date), [...HOME_PRESS.map(item => item.date)].sort().reverse());
+  assert.match(HOME_PRESS.find(item => item.date === "2026-09-10")?.href ?? "", /\/donnees-ia\//);
+  assert.ok(HOME_PRESS.every(item => item.medium.en));
 });
 
 test("only still-authorized client evidence reaches the two home displays", () => {

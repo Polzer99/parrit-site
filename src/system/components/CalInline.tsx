@@ -4,6 +4,7 @@ import Cal, { getCalApi } from "@calcom/embed-react";
 import { useEffect, useRef, useState } from "react";
 
 import { CAL_LINK_COMMISSION, CAL_LINK_COMMISSION_EN, isPlaceholder } from "../../../site.config";
+import { isAppointmentSource } from "@/lib/registry/cta";
 import type { Locale } from "@/system/locale";
 import type { BookingParameters } from "@/system/booking";
 
@@ -69,6 +70,24 @@ export function ParritCalInline({
   const stageRef = useRef<HTMLDivElement>(null);
   const [mount, setMount] = useState(false);
   const [ready, setReady] = useState(false);
+  const [pendingBookingParams, setPendingBookingParams] = useState(bookingParams);
+
+  useEffect(() => {
+    if (mount) return;
+    const updateSource = (event: Event) => {
+      const source = (event as CustomEvent<unknown>).detail;
+      if (typeof source !== "string" || !isAppointmentSource(source)) return;
+      setPendingBookingParams(current => ({
+        ...current,
+        "metadata[source]": source,
+        utm_source: current?.utm_source ?? "parrit.ai",
+        utm_medium: current?.utm_medium ?? "website",
+        utm_content: source,
+      }));
+    };
+    window.addEventListener("parrit:appointment-source", updateSource);
+    return () => window.removeEventListener("parrit:appointment-source", updateSource);
+  }, [mount]);
 
   useEffect(() => {
     if (preview || placeholder) return;
@@ -111,6 +130,25 @@ export function ParritCalInline({
     void configureCalendar();
   }, [placeholder, preview, mount, theme]);
 
+  useEffect(() => {
+    if (!mount) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    const alignCalendarToTop = () => {
+      const container = stage.querySelector<HTMLElement>(".cal-inline-container");
+      if (!container) return;
+      container.scrollTop = 0;
+      const inline = container.querySelector<HTMLElement>("cal-inline");
+      if (inline && inline.style.alignContent !== "flex-start") inline.style.alignContent = "flex-start";
+      const frame = container.querySelector<HTMLIFrameElement>("iframe");
+      if (frame && frame.style.alignSelf !== "flex-start") frame.style.alignSelf = "flex-start";
+    };
+    alignCalendarToTop();
+    const observer = new MutationObserver(alignCalendarToTop);
+    observer.observe(stage, { attributes: true, attributeFilter: ["style"], childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [mount]);
+
   if (placeholder) {
     return (
       <div className="launch-placeholder" role="status">
@@ -137,7 +175,7 @@ export function ParritCalInline({
                 namespace="commission"
                 calLink={resolvedCalLink}
                 className="cal-embed"
-                config={{ ...bookingParams, layout: "month_view", theme }}
+                config={{ ...pendingBookingParams, layout: "month_view", theme }}
               />
             ) : null}
           </div>

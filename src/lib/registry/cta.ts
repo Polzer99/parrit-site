@@ -11,6 +11,13 @@
 
 import type { EventName } from "@/lib/analytics";
 
+export const APPOINTMENT_SOURCES = ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"] as const;
+export type AppointmentSource = (typeof APPOINTMENT_SOURCES)[number];
+
+export function isAppointmentSource(value: string | null | undefined): value is AppointmentSource {
+  return APPOINTMENT_SOURCES.some(source => source === value);
+}
+
 export type CtaAction =
   | "ouvrir_formulaire"
   | "aller_page"

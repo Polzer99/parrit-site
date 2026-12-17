@@ -24,7 +24,7 @@ export const HOME_ISLAND_TEXTS = {
       "Sur leurs écrans, vos équipes retrouvent les réponses et les relances que les agents leur proposent."
     ],
     "CIBLE": [
-      "Nous adaptons *vos logiciels* au travail de vos équipes dans les PME de 10 à 90 millions d’euros de chiffre d’affaires."
+      "Nous travaillons avec des PME qui réalisent entre 10 et 90 millions d’euros de chiffre d’affaires. Nous adaptons *leurs logiciels* à la façon dont leurs équipes travaillent."
     ],
     "TERRAIN": [
       "Nous travaillons dans *vos locaux*, avec vos équipes, sur les outils et les documents qu’elles utilisent chaque jour."
@@ -46,7 +46,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "USAGE4": [
       "saisir les commandes reçues",
-      "Les commandes reçues par courriel sont prêtes à saisir."
+      "L’outil reprend les articles et les quantités du courriel. Vous confirmez la commande."
     ],
     "USAGE5": [
       "préparer un compte rendu",
@@ -62,7 +62,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "USAGE8": [
       "rapprocher les factures",
-      "Vous retrouvez ensemble les factures à comparer."
+      "Vous voyez les écarts entre les factures et les achats correspondants."
     ],
     "USAGE9": [
       "surveiller le stock",
@@ -70,7 +70,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "USAGE10": [
       "préparer les livraisons",
-      "Vous disposez de toutes les informations utiles pour chaque livraison."
+      "Vous voyez quelles commandes sont prêtes et lesquelles restent à vérifier avant le départ."
     ],
     "CLIENTS": [
       "Les outils et programmes réalisés pour nos clients"
@@ -104,7 +104,7 @@ export const HOME_ISLAND_TEXTS = {
       "Audit",
       "Dans vos locaux",
       "Nous examinons données, logiciels, règles et tâches",
-      "Nous estimons le gain possible par idée",
+      "Nous estimons ce que chaque changement peut vous faire gagner",
       "Nous indiquons quelles idées abandonner"
     ],
     "ETAPE3": [
@@ -263,7 +263,7 @@ export const HOME_ISLAND_TEXTS = {
     "FAQ3": [
       "Et si l’IA se trompe ?",
       "Elle peut se tromper et présenter une réponse fausse avec assurance. Nous la faisons travailler à partir de vos documents, nous écrivons clairement ce qu’elle peut faire et nous gardons une validation humaine pour chaque action qui engage l’entreprise. Pour un courriel adressé à un client, l’agent prépare le brouillon et une personne décide de l’envoyer.",
-      "Chaque action garde une trace. L’agent reçoit seulement les accès nécessaires, commence par lire et peut perdre son accès à tout moment."
+      "Le logiciel enregistre chaque action. Au départ, l’agent peut seulement consulter les données nécessaires. Vous pouvez lui retirer ses accès à tout moment."
     ],
     "FAQ4": [
       "Comment savoir si mes équipes vont vraiment s’en servir ?",
@@ -407,7 +407,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "USAGE4": [
       "enter incoming orders",
-      "Orders received by email are ready to enter into your system."
+      "The software extracts the items and quantities from the email. You confirm the order."
     ],
     "USAGE5": [
       "write up meeting notes",
@@ -423,7 +423,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "USAGE8": [
       "match invoices",
-      "You’ll find the invoices you need to compare side by side."
+      "You can see where invoices differ from the corresponding purchases."
     ],
     "USAGE9": [
       "monitor stock levels",
@@ -431,7 +431,7 @@ export const HOME_ISLAND_TEXTS = {
     ],
     "USAGE10": [
       "prepare deliveries",
-      "You have all the information you need for each delivery."
+      "You can see which orders are ready and which still need checking before dispatch."
     ],
     "CLIENTS": [
       "Tools and programmes we’ve developed for our clients"
@@ -723,5 +723,3 @@ export const HOME_ISLAND_TEXTS = {
     ]
   }
 } as const;
-export type HomeIslandTextLocale = keyof typeof HOME_ISLAND_TEXTS;
-export type HomeIslandTextKey = keyof (typeof HOME_ISLAND_TEXTS)[HomeIslandTextLocale];

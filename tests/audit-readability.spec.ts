@@ -47,7 +47,7 @@ for (const width of [375, 390, 1440]) {
       if (width < 760 && home) {
         const mobileAction = page.locator(".island-home .nav .rev-button");
         await expect(mobileAction).toBeVisible();
-        await expect(mobileAction).toHaveCSS("font-size", "15px");
+        await expect(mobileAction).toHaveCSS("font-size", "16px");
         expect((await mobileAction.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       }
       if (width >= 760 && !home) {
@@ -64,7 +64,7 @@ for (const width of [375, 390, 1440]) {
         const h3 = [...document.querySelectorAll("main h3")].filter(visible);
         const prose = [...document.querySelectorAll("main p, main li, main dd, .goal-results [data-result]:not([hidden])")].filter(el => visible(el) && !el.closest(".sr-only"));
         return {
-          actions: actions.map(el => ({ navigation: el.matches(".island-home .nav .btn"), homeExpectedSize: el.matches(".island-home .nav .btn") ? 15 : el.matches(".island-home .hero .btn") ? 19 : el.matches(".island-home .fin .btn") ? 22 : el.matches(".island-home .btn") ? 17 : null, prominent: el.matches(".single-page :is(.hero,.final-call,.founder) .btn.exec, .journal-theme-hero .rev-button.exec"), text: el.textContent, height: el.getBoundingClientRect().height, size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight })),
+          actions: actions.map(el => ({ navigation: el.matches(".island-home .nav .btn"), homeExpectedSize: el.matches(".island-home .nav .btn") ? 16 : el.matches(".island-home .hero .btn") ? 19 : el.matches(".island-home .fin .btn") ? 22 : el.matches(".island-home .btn") ? 17 : null, prominent: el.matches(".single-page :is(.hero,.final-call,.founder) .btn.exec, .journal-theme-hero .rev-button.exec"), text: el.textContent, height: el.getBoundingClientRect().height, size: parseFloat(getComputedStyle(el).fontSize), weight: getComputedStyle(el).fontWeight })),
           targets: targets.map(el => ({ text: el.textContent, height: el.getBoundingClientRect().height })),
           h1: parseFloat(getComputedStyle(document.querySelector("h1")!).fontSize),
           h3: [...new Set(h3.map(el => getComputedStyle(el).fontSize))],

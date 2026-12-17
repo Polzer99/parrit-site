@@ -12,10 +12,9 @@ const CHAT_COLORS = new Set([
 ]);
 const isChatColor = (file, line) => file === "src/system/components/ProductScene.css" && CHAT_COLORS.has(line.trim());
 const VENDOR = "src/system/brand-os.tokens.css";
-// Accueil 16/12/2026, section 10 : ce module est une copie générée et vérifiée
-// de ile.svg. Ses couleurs embarquées font partie de l'illustration, pas de la
-// palette CSS du site. Le test accueil-ile vérifie sa reproduction exacte.
 const GENERATED_ISLAND_SVG = "src/system/home-island-svg.generated.ts";
+const ISLAND_SVG_COLORS = new Set(["#06262e", "#b8cdd1", "#f08e85", "#ffffff"]);
+const isIslandSvgColor = (file, value) => file === GENERATED_ISLAND_SVG && ISLAND_SVG_COLORS.has(value.toLowerCase());
 const RETIRED_HEX = new Set((
   "0A0B0C 131518 1A1D21 F1F2F3 FAFAFB 1268D9 0F56B3 84B5F5 68A4F3 2F82EE 4C93F0 E3EEFD D0E3FB 19293E DDE0E3 24282D 606366 8C8F92 55595E 9CA1A6 26282B C7CBCF 3A3F47 " +
   "6F757B 8C6A3F C44536 D1132F E10600 F6F2EB FEFDF9 FFFDFA"
@@ -222,9 +221,9 @@ for (const root of ROOTS) {
 
     lines.forEach((line, index) => {
       const lineNumber = index + 1;
-      if (file !== VENDOR && file !== GENERATED_ISLAND_SVG && !HEX_OUTSIDE_TOKENS_EXCEPTIONS.some((pattern) => pattern.test(file))) {
+      if (file !== VENDOR && !HEX_OUTSIDE_TOKENS_EXCEPTIONS.some((pattern) => pattern.test(file))) {
         const hex = line.match(/#[\da-f]{3,8}\b/i);
-        if (hex) report(file, lineNumber, "hex outside brand-os.tokens.css", hex[0]);
+        if (hex && !isIslandSvgColor(file, hex[0])) report(file, lineNumber, "hex outside brand-os.tokens.css", hex[0]);
       }
 
       const radius = line.match(/border-radius\s*:\s*([^;]+)/i);
@@ -267,7 +266,7 @@ for (const root of NO_RED_ROOTS) {
           const hex = match[0].slice(1).toLowerCase();
           const expanded = hex.length <= 4 ? [...hex.slice(0, 3)].map((digit) => digit + digit).join("") : hex.slice(0, 6);
           if (RETIRED_HEX.has(expanded)) report(file, index + 1, "retired palette", match[0]);
-          if (file !== VENDOR && file !== GENERATED_ISLAND_SVG) report(file, index + 1, "hex outside brand-os.tokens.css", match[0]);
+          if (file !== VENDOR && !isIslandSvgColor(file, match[0])) report(file, index + 1, "hex outside brand-os.tokens.css", match[0]);
         }
         // No alternative literal spelling may bypass the single palette source.
         if (file !== VENDOR && file !== GENERATED_ISLAND_SVG && !isChatColor(file, line)) {
@@ -282,7 +281,7 @@ for (const root of NO_RED_ROOTS) {
           }
         }
       }
-      if (file !== VENDOR && file !== GENERATED_ISLAND_SVG) reportReddishColors(file, line, index + 1, false);
+      if (file !== VENDOR) reportReddishColors(file, line, index + 1, false);
     });
   }
 }

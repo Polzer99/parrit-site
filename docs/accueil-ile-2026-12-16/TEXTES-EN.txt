@@ -10,13 +10,13 @@ NOTE: These fictional examples describe a trading and manufacturing business wit
 USAGE1: find information | Each answer points you to the document where you can check it.
 USAGE2: follow up on unanswered quotes | A follow-up email is ready for every quote that has had no response.
 USAGE3: sort my emails | You’ll find each email in the right folder.
-USAGE4: enter incoming orders | Orders received by email are ready to enter into your system.
+USAGE4: enter incoming orders | The software extracts the items and quantities from the email. You confirm the order.
 USAGE5: write up meeting notes | You can see what everyone agreed at the meeting and what happens next.
 USAGE6: reply to customers | Each enquiry comes with a draft reply for you to review before sending.
 USAGE7: qualify a sales lead | You can see which category the lead falls into under your rules.
-USAGE8: match invoices | You’ll find the invoices you need to compare side by side.
+USAGE8: match invoices | You can see where invoices differ from the corresponding purchases.
 USAGE9: monitor stock levels | You can see which items need a stock check.
-USAGE10: prepare deliveries | You have all the information you need for each delivery.
+USAGE10: prepare deliveries | You can see which orders are ready and which still need checking before dispatch.
 CLIENTS: Tools and programmes we’ve developed for our clients
 LAPARRA: We built a management tool with integrated AI agents for Laparra, a fruit and vegetable wholesaler.
 CLEVERY: We developed an AI agent for the law firm Clevery Avocats.

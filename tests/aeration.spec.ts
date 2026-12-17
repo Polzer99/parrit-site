@@ -6,6 +6,49 @@ import type { Page } from "@playwright/test";
 const BASE_URL = process.env.QA_BASE_URL ?? "http://127.0.0.1:3210";
 type AccentRegister = "dark" | "light";
 const PATHS = PUBLIC_ROUTES;
+const ISLAND_AERATION_EXEMPTIONS = [
+  { selector: ".island-home .wm > i", reason: "point coloré constitutif du logotype" },
+  { selector: ".island-home .geant", reason: "logo géant décoratif du pied contre ses voisins" },
+  { selector: ".island-home .island-islets-fallback", reason: "texte hors flux réservé aux lecteurs d’écran lorsque les scripts sont actifs" },
+  { selector: ".island-home .nav", reason: "en-tête fixe au-dessus du contenu qui défile" },
+  { selector: ".island-home .ring article, .island-home #clients .pan > *, .island-home #etages li", reason: "éléments superposés d’une scène dont un seul est visible" },
+  { selector: ".island-home [aria-hidden='true']", reason: "copies de scène explicitement cachées aux technologies d’assistance" },
+] as const;
+
+const ISLAND_TYPE_SCALE = [
+  { selector: ".island-home .nav .wm", phone: [22], desktop: [22] },
+  { selector: ".island-home .nav .btn", phone: [16], desktop: [16] },
+  { selector: ".island-home .nav", phone: [16], desktop: [16] },
+  { selector: ".island-home .hero h1", phone: [37.44], desktop: [56.88] },
+  { selector: ".island-home .hero .mot > p", phone: [21.6], desktop: [21.6] },
+  { selector: ".island-home .hero .btn", phone: [19], desktop: [19] },
+  { selector: ".island-home .leg b", phone: [25], desktop: [28.8] },
+  { selector: ".island-home .leg span", phone: [18], desktop: [18.432] },
+  { selector: ".island-home #ile .nom text", phone: [16], desktop: [16] },
+  { selector: ".island-home .ring h3", phone: [21], desktop: [28] },
+  { selector: ".island-home .ring article > div > p", phone: [16], desktop: [16] },
+  { selector: ".island-home .ui", phone: [14], desktop: [14] },
+  { selector: ".island-home .fl button", phone: [20], desktop: [20] },
+  { selector: ".island-home .man > p", phone: [17], desktop: [17] },
+  { selector: ".island-home .noms li", phone: [24], desktop: [24] },
+  { selector: ".island-home .txt p", phone: [16], desktop: [16] },
+  { selector: ".island-home .cib p", phone: [28], desktop: [50.4] },
+  { selector: ".island-home .dit p", phone: [34], desktop: [72] },
+  { selector: ".island-home .ch h3", phone: [25], desktop: [32] },
+  { selector: ".island-home .ch", phone: [17], desktop: [17] },
+  { selector: ".island-home .eq p", phone: [18], desktop: [20.16] },
+  { selector: ".island-home .pr strong", phone: [19], desktop: [23.04] },
+  { selector: ".island-home .pr .s", phone: [16], desktop: [16] },
+  { selector: ".island-home .rdv h2", phone: [40], desktop: [77.76] },
+  { selector: ".island-home .qa summary", phone: [19], desktop: [23.04] },
+  { selector: ".island-home .fin h2", phone: [42], desktop: [100.8] },
+  { selector: ".island-home .fin .btn", phone: [22], desktop: [22] },
+  { selector: ".island-home .fin footer", phone: [16], desktop: [16] },
+  { selector: ".island-home .btn", phone: [17], desktop: [17] },
+  { selector: ".island-home h2", phone: [38], desktop: [72] },
+  { selector: ".island-home h3", phone: [21], desktop: [28] },
+  { selector: ".island-home", phone: [17], desktop: [17] },
+] as const;
 
 // Measured 2026-09-14 on `cf0ff26`; values measured on `cf0ff26`, never enter by hand.
 // Re-measured 2026-09-21 on the funnel-continuity branch for /|input#quick-email,
@@ -149,15 +192,15 @@ for (const width of [1440, 390]) {
         expect(homeAudit.shortPhoneTargets, `${path} at ${width}px: phone targets keep the 44px floor`).toEqual([]);
         accentTextRegisters.dark += accents.length;
         accentTextRestRegisters.dark += accents.length;
-        continue;
       }
 
-      const result = await page.evaluate((menuToggleSelector) => {
+      const result = await page.evaluate(({ menuToggleSelector, islandExemptions, islandTypeScale }) => {
         type Box = { left: number; right: number; top: number; bottom: number };
         type TextBox = { element: Element; label: string; box: Box };
         const describe = (element: Element, text: string) =>
           `${element.tagName.toLowerCase()}.${[...element.classList].join(".")} "${text.trim().replace(/\s+/g, " ")}"`;
         const visible = (element: Element) => {
+          if (element.closest("[aria-hidden='true']")) return false;
           if (!element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
           // Screen-reader-only text has a layout box, but is clipped out of the painting.
           for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
@@ -166,10 +209,29 @@ for (const width of [1440, 390]) {
           }
           return true;
         };
+        const visibleTextBox = (element: Element, rect: DOMRect): Box | null => {
+          const box: Box = { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+          const clips = (value: string) => ["auto", "clip", "hidden", "scroll"].includes(value);
+          for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+            const style = getComputedStyle(ancestor);
+            const bounds = ancestor.getBoundingClientRect();
+            if (clips(style.overflowX)) {
+              box.left = Math.max(box.left, bounds.left);
+              box.right = Math.min(box.right, bounds.right);
+            }
+            if (clips(style.overflowY)) {
+              box.top = Math.max(box.top, bounds.top);
+              box.bottom = Math.min(box.bottom, bounds.bottom);
+            }
+            if (box.right <= box.left || box.bottom <= box.top) return null;
+          }
+          return box;
+        };
         const texts: TextBox[] = [];
-        const typography = new Map<Element, { label: string; size: number; heroSize: number | undefined }>();
+        const typography = new Map<Element, { element: Element; label: string; size: number; heroSize: number | undefined }>();
         const measureType = (element: Element, text: string) => {
           typography.set(element, {
+            element,
             label: describe(element, text.trim().replace(/\s+/g, " ").slice(0, 40)),
             size: Number.parseFloat(getComputedStyle(element).fontSize),
             // Hero scale, with the large CTA approved on 08/11 (correctif 2).
@@ -197,11 +259,10 @@ for (const width of [1440, 390]) {
           range.setStart(node, value.length - value.trimStart().length);
           range.setEnd(node, value.trimEnd().length);
           for (const rect of range.getClientRects()) {
-            if (rect.width > 0 && rect.height > 0) {
+            const box = visibleTextBox(element, rect);
+            if (box) {
               measureType(element, value);
-              texts.push({ element, label: describe(element, value), box: {
-                left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
-              } });
+              texts.push({ element, label: describe(element, value), box });
             }
           }
           range.detach();
@@ -233,6 +294,19 @@ for (const width of [1440, 390]) {
         const scaleFailures: string[] = [];
         for (const entry of [...typography.values(), ...placeholderType]) {
           const { label, size } = entry;
+          if ("element" in entry && entry.element instanceof Element && entry.element.closest(".island-home")) {
+            const element = entry.element;
+            const rule = islandTypeScale.find(item => element.closest(item.selector));
+            if (!rule) {
+              scaleFailures.push(`${size}px: ${label}; aucun élément de l’échelle fermée de l’accueil`);
+              continue;
+            }
+            const expected = innerWidth <= 760 ? rule.phone : rule.desktop;
+            if (!expected.some(value => Math.abs(size - value) <= .5)) {
+              scaleFailures.push(`${size}px: ${label}; ${rule.selector} attend ${expected.join("/")}px`);
+            }
+            continue;
+          }
           if ("heroSize" in entry && entry.heroSize !== undefined) {
             if (size !== entry.heroSize) scaleFailures.push(`${size}px: ${label}`);
             continue;
@@ -465,11 +539,24 @@ for (const width of [1440, 390]) {
           }
         }
         const actionFailures: string[] = [];
+        const exemptPair = (first: Element, second: Element) => {
+          const contains = (element: Element, selector: string) => element.matches(selector) || Boolean(element.closest(selector));
+          const ariaHiddenSelector = islandExemptions.find(item => item.selector.includes("aria-hidden"))?.selector;
+          if (ariaHiddenSelector && (contains(first, ariaHiddenSelector) || contains(second, ariaHiddenSelector))) return true;
+          if (contains(first, ".island-home .geant") || contains(second, ".island-home .geant")) return true;
+          if (contains(first, ".island-home .island-islets-fallback") || contains(second, ".island-home .island-islets-fallback")) return true;
+          const firstNav = contains(first, ".island-home .nav"), secondNav = contains(second, ".island-home .nav");
+          if (firstNav !== secondNav) return true;
+          const firstDot = contains(first, ".island-home .wm > i"), secondDot = contains(second, ".island-home .wm > i");
+          if ((firstDot || secondDot) && first.closest(".wm") === second.closest(".wm")) return true;
+          return false;
+        };
         for (const action of actions) {
           // Only the action's painted box uses element geometry. Text always uses Range.
           const box = action.getBoundingClientRect();
           for (const text of texts) {
             if (action.contains(text.element)) continue;
+            if (exemptPair(action, text.element)) continue;
             const interactiveSelector = 'a, button, input, select, [role="button"]';
             const textControl = text.element.closest(interactiveSelector);
             if (
@@ -504,6 +591,7 @@ for (const width of [1440, 390]) {
             const b = blockTexts[j];
             if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
             if (a.container !== null && a.container === b.container) continue;
+            if (exemptPair(a.element, b.element)) continue;
             const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
             const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
             if (x > 0 && y > 0) textFailures.push(`${a.label} / ${b.label} : overlap ${x.toFixed(2)} × ${y.toFixed(2)}px`);
@@ -529,7 +617,7 @@ for (const width of [1440, 390]) {
           floorFailures,
           scaleFailures,
         };
-      }, MOBILE_MENU_TOGGLE_SELECTOR);
+      }, { menuToggleSelector: MOBILE_MENU_TOGGLE_SELECTOR, islandExemptions: ISLAND_AERATION_EXEMPTIONS, islandTypeScale: ISLAND_TYPE_SCALE });
 
       const errorResult = await measureInvalidFormStates(page, path, width);
 

@@ -1,7 +1,7 @@
 import { writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HOME_LAYERS, HOME_SECTION_ORDER, homeSectionHeadings } from "../src/system/home-layers.ts";
+import { HOME_ISLAND_TEXTS } from "../src/system/home-island-texts.generated.ts";
 import { getAllJournalEntrySummaries } from "../src/system/journal-data.ts";
 import { getJournalThemes } from "../src/system/journal-themes.ts";
 import { localizedPath } from "../src/system/locale.ts";
@@ -16,11 +16,24 @@ const themes = [
   ["conseil-transformation", "Choisir quoi automatiser.", "Choose what to automate."],
 ];
 export function renderLlms(entries = getAllJournalEntrySummaries(), frenchEntries = getAllJournalEntrySummaries("fr")) {
+  const plain = value => value.replaceAll("*", "");
+  const home = locale => HOME_ISLAND_TEXTS[locale];
   const order = locale => {
-    const headings = homeSectionHeadings(locale);
-    return HOME_SECTION_ORDER.map(id => headings[id].join(" ")).join(" ; ");
+    const copy = home(locale);
+    return [copy.H1.join(" "), copy.JEVEUX[0], copy.CLIENTS[0], copy.ETAGES[0], copy.CIBLE[0], copy.TERRAIN[0], copy.CHEMIN[0], copy.EQUIPES[0], copy.PRESSE[0], copy.RDV[0], copy.QUESTIONS[0], copy.MARQUE.join(" ")].map(plain).join(" ; ");
   };
-  const faq = locale => HOME_LAYERS[locale].faq.map(([question, answer]) => `- ${question}\n  ${answer}`).join("\n");
+  const positioning = locale => {
+    const copy = home(locale);
+    return [copy.LIGNE[0], copy.CIBLE[0], copy.TERRAIN[0]].map(plain);
+  };
+  const faqPairs = locale => {
+    const copy = home(locale);
+    return Array.from({ length: 8 }, (_, index) => {
+      const entry = copy[`FAQ${index + 1}`];
+      return [entry[0], entry.slice(1).join("\n\n  ")];
+    });
+  };
+  const faq = locale => faqPairs(locale).map(([question, answer]) => `- ${question}\n  ${answer}`).join("\n");
   const published = entries.filter(entry => !entry.noindex).sort((left, right) =>
     right.date.localeCompare(left.date) || left.title.localeCompare(right.title, "en"));
   const frenchBySlug = new Map(frenchEntries.map(entry => [entry.slug, entry]));
@@ -39,9 +52,7 @@ export function renderLlms(entries = getAllJournalEntrySummaries(), frenchEntrie
 ### La page d'accueil
 - https://parrit.ai/fr
 - Dans l'ordre : ${order("fr")}
-- Réponses aux clients, relances, devis, comptes rendus : l'IA prépare, vos équipes relisent et décident.
-- Nous travaillons avec des ingénieurs, des studios, des consultants, des intervenants, des cabinets de conseil et des chercheurs. Pour chaque projet, nous réunissons ceux dont le métier correspond à votre besoin.
-- Vous décrivez une tâche qui prend du temps à vos équipes, ou un outil qui vous manque. Nous vous disons ce qui est réalisable. Le travail se fait ensuite avec les ingénieurs, les intervenants et les consultants dont votre projet a besoin.
+- ${positioning("fr").join("\n- ")}
 
 ### FAQ
 ${faq("fr")}
@@ -68,9 +79,7 @@ ${articles("fr")}
 ### The home page
 - https://parrit.ai/
 - In order: ${order("en")}
-- Client replies, follow-ups, quotes, meeting notes: AI prepares them, your teams review and decide.
-- We work with engineers, studios, consultants, trainers, consulting firms and researchers. For each project, we bring together those whose expertise matches your need.
-- You describe a task that takes up your teams’ time, or a tool you are missing. We tell you what is feasible. The work then continues with the engineers, trainers and consultants your project needs.
+- ${positioning("en").join("\n- ")}
 
 ### FAQ
 ${faq("en")}
