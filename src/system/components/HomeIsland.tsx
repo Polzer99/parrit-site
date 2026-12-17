@@ -49,9 +49,11 @@ function HeroTitle({ locale, copy }: { locale: Locale; copy: Copy }) {
       });
     });
     let offset = 0;
-    return <Fragment key={phrase}>{phraseIndex > 0 ? " " : null}<span className="hero-title-phrase"><span className="hero-title-lines">{lineLengths[phraseIndex].map((length, lineIndex) => {
-      const line = words.slice(offset, offset + length);
-      offset += length;
+    const phraseLineLengths = lineLengths[phraseIndex];
+    return <Fragment key={phrase}>{phraseIndex > 0 ? " " : null}<span className="hero-title-phrase"><span className="hero-title-lines">{phraseLineLengths.map((length, lineIndex) => {
+      const lastLine = lineIndex === phraseLineLengths.length - 1;
+      const line = words.slice(offset, lastLine ? undefined : offset + length);
+      offset += line.length;
       return <span className="hero-title-line" key={line.map(word => word.value).join(" ")}>{lineIndex > 0 ? " " : null}{line.map((word, wordIndex) => <span className="hero-title-word" key={`${word.value}-${wordIndex}`}>{wordIndex > 0 ? " " : null}{word.fragments.map((fragment, fragmentIndex) => fragment.marked ? <em key={fragmentIndex}>{fragment.value}</em> : <Fragment key={fragmentIndex}>{fragment.value}</Fragment>)}</span>)}</span>;
     })}</span></span></Fragment>;
   })}</>;
@@ -166,10 +168,11 @@ function PressSection({ locale, copy }: { locale: Locale; copy: Copy }) {
 function BookingSection({ locale, copy, query }: { locale: Locale; copy: Copy; query: string }) {
   const params: Record<string, string> = {}; new URLSearchParams(query).forEach((value, key) => { params[key] = value; });
   const arrivalParameters = bookingParameters(params);
+  const explicitUtmContent = bookingParameters({ utm_content: params.utm_content }).utm_content;
   const calendarParameters = arrivalParameters["metadata[source]"]
     ? arrivalParameters
     : bookingParameters({ ...params, source: "accueil-hero" });
-  return <section id="contact" className="rdv" data-r="can" tabIndex={-1}><AliasAnchors ids={["reservation"]}/><h2 aria-label={copy.RDV[0].replaceAll("*", "")}><Marked value={copy.RDV[0]}/></h2><div><div className="cal"><ParritCalInline locale={locale} bookingParams={calendarParameters} theme="light"/></div></div></section>;
+  return <section id="contact" className="rdv" data-r="can" tabIndex={-1}><AliasAnchors ids={["reservation"]}/><h2 aria-label={copy.RDV[0].replaceAll("*", "")}><Marked value={copy.RDV[0]}/></h2><div><div className="cal"><ParritCalInline locale={locale} bookingParams={calendarParameters} theme="light" utmContentFollowsSource={!explicitUtmContent}/></div></div></section>;
 }
 function FaqSection({ locale, copy }: { locale: Locale; copy: Copy }) {
   const faq = Array.from({ length: 8 }, (_, index) => copy[`FAQ${index + 1}` as keyof Copy]);

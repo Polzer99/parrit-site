@@ -15,6 +15,7 @@ type ParritCalInlineProps = {
   locale?: Locale;
   bookingParams?: BookingParameters;
   theme?: CalendarTheme;
+  utmContentFollowsSource?: boolean;
 };
 
 /** Options d'affichage passées à Cal.com. Fonction pure, pour qu'un test les lise sans navigateur. */
@@ -61,6 +62,7 @@ export function ParritCalInline({
   locale = "en",
   bookingParams,
   theme = "dark",
+  utmContentFollowsSource = false,
 }: ParritCalInlineProps) {
   const resolvedCalLink = calLink ?? (locale === "fr" ? CAL_LINK_COMMISSION : CAL_LINK_COMMISSION_EN);
   const copy = locale === "fr" ? { loading: "Chargement des créneaux…" } : { loading: "Loading available times…" };
@@ -157,7 +159,7 @@ export function ParritCalInline({
     "metadata[source]": clickedSource,
     utm_source: bookingParams?.utm_source ?? "parrit.ai",
     utm_medium: bookingParams?.utm_medium ?? "website",
-    utm_content: bookingParams?.utm_content ?? clickedSource,
+    utm_content: utmContentFollowsSource ? clickedSource : bookingParams?.utm_content ?? clickedSource,
   } : bookingParams;
 
   return (

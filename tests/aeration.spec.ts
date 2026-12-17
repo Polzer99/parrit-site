@@ -598,13 +598,23 @@ for (const width of [1440, 390]) {
         const blockTexts = texts.filter((text) => isBlock(text.element)).map((text) => ({
           ...text, container: immediateBlockContainer(text.element),
         }));
+        const titleHasSafeLineSpacing = (title: Element) => {
+          const fontSize = Number.parseFloat(getComputedStyle(title).fontSize);
+          const lineTops = texts
+            .filter(text => text.title === title)
+            .map(text => text.box.top)
+            .sort((first, second) => first - second)
+            .filter((top, index, tops) => index === 0 || top - tops[index - 1] > 1);
+          return lineTops.length <= 1 || lineTops.slice(1).every((top, index) => top - lineTops[index] >= fontSize * .95);
+        };
         for (let i = 0; i < blockTexts.length; i += 1) {
           const a = blockTexts[i];
           for (let j = i + 1; j < blockTexts.length; j += 1) {
             const b = blockTexts[j];
-            if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
-            if (a.title !== null && a.title === b.title) continue;
-            if (a.container !== null && a.container === b.container) continue;
+            if (a.element !== b.element && (a.element.contains(b.element) || b.element.contains(a.element))) continue;
+            const sameTitle = a.title !== null && a.title === b.title;
+            if (sameTitle && titleHasSafeLineSpacing(a.title!)) continue;
+            if (!sameTitle && a.container !== null && a.container === b.container) continue;
             if (exemptPair(a.element, b.element)) continue;
             const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
             const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);

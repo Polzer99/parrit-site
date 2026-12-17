@@ -456,3 +456,18 @@ Constat sur la page réelle : 15 échecs sur 458. Les sauts ont disparu, mais le
 `les étapes de l'île restent les cibles tactiles visibles` échoue à 320 px : les boutons sont sous le bas de l'écran (écran de 900 px, premier écran plus haut) et
 `elementFromPoint` rend `null` hors de la fenêtre. Sur la page, défilement fait, les sept boutons répondent à 320, 390 et 800 px. Dans ce seul test, faire défiler `#pas` au
 centre de la fenêtre, sans animation, avant la mesure. Aucune autre modification, ni page ni seuil.
+
+## 27. Origine du clic et derniers contrôles
+
+1. **`utm_content` déduit.** Arrivée sans `source` ni `utm_content`, clic sur `rdv-nav` : l'iframe reçoit `metadata[source]=rdv-nav` mais `utm_content=accueil-hero`, car la valeur
+   déduite de la source par défaut est prise pour une valeur de campagne. Règle : un `utm_content` présent dans l'adresse est toujours gardé ; sinon il vaut la source retenue,
+   celle du clic après un clic, y compris pour une arrivée `source=linkedin` sans `utm_content`. Les pages de rendez-vous et de fin d'article gardent leur comportement.
+   Contrôle sur l'adresse de l'iframe : arrivée nue puis clic ; `source=linkedin` puis clic ; `source=linkedin` sans clic ; `utm_content` explicite puis clic.
+2. **Titre.** Un mot ajouté au H1 disparaîtrait de l'affichage : la dernière ligne de chaque phrase prend tous les mots restants, et un test vérifie que les lignes rendues
+   redonnent la phrase complète dans les deux langues.
+3. **Police au premier affichage.** Le test fixe les graisses réellement attendues du titre actuel, comme le faisait `origin/main`.
+4. **Lignes d'un même titre.** L'exemption de recouvrement ne vaut que si l'écart entre deux lignes successives atteint au moins 95 % de la taille de police.
+5. **Calendrier.** Commenter l'origine de 620 px et vérifier que le bas de l'iframe est atteignable dans `.cal-embed-stage` (contenu ou défilable).
+6. **`quality-measurements.test.mjs`.** Ajouter les cas vrais : écart égal au seuil accepté, boîtes contiguës sans recouvrement ; un ensemble vide est refusé.
+
+Si une protection locale bloque une commande, ne pas chercher un autre chemin pour l'exécuter : l'écrire dans le compte rendu et continuer.

@@ -65,6 +65,7 @@ for (const locale of ["fr", "en"] as const) for (const viewport of VIEWPORTS) {
     const samples = await page.evaluate(() => window.islandFirstHeadingFonts);
     await testInfo.attach("polices-premier-affichage.json", { body: JSON.stringify(samples, null, 2), contentType: "application/json" });
     expect(samples.length).toBeGreaterThan(0);
+    expect(samples.map(sample => sample.weight).sort()).toEqual(["500"]);
     expect(samples.every(sample => sample.family === "General Sans")).toBe(true);
     expect(allFontsLoaded(samples), "chaque graisse réellement utilisée par le titre est chargée au FCP").toBe(true);
   });
@@ -164,6 +165,8 @@ for (const locale of ["fr", "en"] as const) for (const viewport of VIEWPORTS) {
       expect(url.hostname).toBe("app.cal.com");
       expect(url.pathname).toBe(`/${link}/embed`);
       calendarRequests += 1;
+      // 620 px est la hauteur du fixture de redimensionnement différé introduit par 35cabf8 :
+      // elle exerce le message Cal après 1 500 ms, sans prétendre mesurer le calendrier réel.
       return route.fulfill({
         contentType: "text/html",
         body: `<!doctype html><html><head><style>html,body{margin:0}main{height:620px}</style></head><body><main>Calendrier local</main><script>

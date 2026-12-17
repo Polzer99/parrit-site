@@ -51,9 +51,14 @@ for (const locale of ["fr", "en"]) test(`the complete island mockup is server-re
   assert.match(html, /data-booking-mock/);
   assert.equal(calendars.length, 1, "the real calendar mounts once");
   assert.equal(calendars[0].theme, "light");
+  assert.equal(calendars[0].utmContentFollowsSource, true);
   assert.equal(calendars[0].bookingParams.utm_campaign, "field");
   assert.equal(calendars[0].bookingParams["metadata[source]"], "old");
   assert.equal(calendars[0].bookingParams.utm_content, "old");
+  renderToStaticMarkup(React.createElement(RenderedSinglePage, { locale, contactQuery: "source=old&utm_content=campaign-card" }));
+  assert.equal(calendars.length, 2);
+  assert.equal(calendars[1].utmContentFollowsSource, false);
+  assert.equal(calendars[1].bookingParams.utm_content, "campaign-card");
   assert.doesNotMatch(html, /Maquette :|9 h 30|11 h 00|QuickCapture|photos\/session|Tourcoing and Paris|Tourcoing et Paris/);
   for (const id of requiredAnchors) assert.equal((html.match(new RegExp(`id="${id}"`, "g")) ?? []).length, 1, id);
   for (const source of ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"]) {

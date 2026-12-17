@@ -6,7 +6,8 @@ export function allFontsLoaded(samples: readonly { loaded: boolean }[]) {
 }
 
 export function rangesStayWithin(ranges: Readonly<Record<string, MeasuredRange>>, maximumDelta: number) {
-  return Object.values(ranges).every(range => range.max - range.min <= maximumDelta);
+  const measuredRanges = Object.values(ranges);
+  return measuredRanges.length > 0 && measuredRanges.every(range => range.max - range.min <= maximumDelta);
 }
 
 export function overlappingPairs(items: readonly { label: string; box: MeasuredBox }[]) {

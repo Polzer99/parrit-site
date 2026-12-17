@@ -107,6 +107,13 @@ for (const locale of ["fr", "en"] as const) {
         return {
           lineCount: new Set(lines.flatMap(line => [...topsFor(line)])).size,
           lines: lines.map(line => line.textContent?.trim()),
+          phrases: [...element.querySelectorAll<HTMLElement>(".hero-title-phrase")].map(phrase =>
+            [...phrase.querySelectorAll<HTMLElement>(".hero-title-line")]
+              .map(line => line.textContent?.trim())
+              .filter(Boolean)
+              .join(" ")
+              .replace(/\s+/g, " "),
+          ),
           wrappedSegments: lines.filter(line => topsFor(line).size !== 1).map(line => line.textContent?.trim()),
           overflowingSegments: lines.filter(line => line.scrollWidth > line.clientWidth + 1).map(line => line.textContent?.trim()),
           accentColors: [...element.querySelectorAll("em")].map(mark => getComputedStyle(mark).color),
@@ -117,6 +124,8 @@ for (const locale of ["fr", "en"] as const) {
       const general = await measure('"General Sans", sans-serif');
       expect(fallback.lines, `fallback at ${width}px`).toEqual(expectedLines);
       expect(general.lines, `General Sans at ${width}px`).toEqual(expectedLines);
+      expect(fallback.phrases, `fallback phrases at ${width}px`).toEqual(copy.H1.map(phrase => phrase.replaceAll("*", "")));
+      expect(general.phrases, `General Sans phrases at ${width}px`).toEqual(copy.H1.map(phrase => phrase.replaceAll("*", "")));
       expect(fallback.lineCount, `fallback at ${width}px`).toBe(expectedLines.length);
       expect(general.lineCount, `General Sans at ${width}px`).toBe(expectedLines.length);
       expect(fallback.wrappedSegments, `fallback at ${width}px`).toEqual([]);
@@ -229,6 +238,24 @@ for (const locale of ["fr", "en"] as const) {
     expect(arrivalUrl.searchParams.get("metadata[source]")).toBe("linkedin");
     expect(arrivalUrl.searchParams.get("utm_campaign")).toBe("qa");
     expect(arrivalUrl.searchParams.get("utm_content")).toBe("arrival-card");
+
+    await page.goto(local(home));
+    await page.locator('a[href*="source=rdv-nav"]:visible').first().click();
+    const nakedClickUrl = new URL(await page.locator("#contact iframe").getAttribute("src") ?? "", BASE);
+    expect(nakedClickUrl.searchParams.get("metadata[source]")).toBe("rdv-nav");
+    expect(nakedClickUrl.searchParams.get("utm_content")).toBe("rdv-nav");
+
+    await page.goto(local(`${home}?source=linkedin`));
+    await page.locator('a[href*="source=rdv-nav"]:visible').first().click();
+    const attributedClickUrl = new URL(await page.locator("#contact iframe").getAttribute("src") ?? "", BASE);
+    expect(attributedClickUrl.searchParams.get("metadata[source]")).toBe("rdv-nav");
+    expect(attributedClickUrl.searchParams.get("utm_content")).toBe("rdv-nav");
+
+    await page.goto(local(`${home}?source=linkedin`));
+    await page.locator("#contact").scrollIntoViewIfNeeded();
+    const attributedArrivalUrl = new URL(await page.locator("#contact iframe").getAttribute("src") ?? "", BASE);
+    expect(attributedArrivalUrl.searchParams.get("metadata[source]")).toBe("linkedin");
+    expect(attributedArrivalUrl.searchParams.get("utm_content")).toBe("linkedin");
   });
 
   for (const width of [390, 800, 1440]) test(`la classe JavaScript ne change aucune hauteur de scène à ${width}px (${locale})`, async ({ page }) => {
@@ -337,10 +364,9 @@ for (const locale of ["fr", "en"] as const) {
     expect(frameUrl.pathname).toBe(`/${locale === "fr" ? CAL_LINK_COMMISSION : CAL_LINK_COMMISSION_EN}/embed`);
     expect(frameUrl.searchParams.get("theme")).toBe("light");
     await expect(calendarStage).toHaveCSS("background-color", "rgb(255, 255, 255)");
-    const calendar = page.locator("#contact .cal-inline-container");
-    await expect(calendar).toHaveCount(1);
-    await expect(calendar).toHaveCSS("overflow-y", "auto");
-    const calendarBefore = (await calendar.boundingBox())!;
+    await expect(page.locator("#contact .cal-inline-container")).toHaveCount(1);
+    await expect(calendarStage).toHaveCSS("overflow-y", "auto");
+    const calendarBefore = (await calendarStage.boundingBox())!;
     const frameBefore = (await frame.boundingBox())!;
     expect(calendarBefore.height).toBeLessThanOrEqual(720);
     expect(frameBefore.y).toBeCloseTo(calendarBefore.y, 0);
@@ -348,16 +374,31 @@ for (const locale of ["fr", "en"] as const) {
     expect(embeddedFrame).toBeDefined();
     await embeddedFrame!.evaluate(() => parent.postMessage({ fullType: "CAL:commission:__dimensionChanged", data: { iframeHeight: 1200 } }, "*"));
     await expect.poll(async () => (await frame.boundingBox())!.height).toBeGreaterThan(frameBefore.height);
-    const calendarAfter = (await calendar.boundingBox())!;
+    const calendarAfter = (await calendarStage.boundingBox())!;
     const frameAfter = (await frame.boundingBox())!;
     expect(calendarAfter.height).toBeCloseTo(calendarBefore.height, 0);
     expect(frameAfter.y).toBeCloseTo(calendarAfter.y, 0);
-    expect(await calendar.evaluate(node => node.scrollTop)).toBe(0);
-    expect(await calendar.evaluate(node => node.scrollHeight > node.clientHeight)).toBe(true);
-    expect(await calendar.evaluate(node => {
-      node.scrollTop = node.scrollHeight;
-      return node.scrollTop + node.clientHeight >= node.scrollHeight - 1;
-    })).toBe(true);
+    expect(await calendarStage.evaluate(node => node.scrollTop)).toBe(0);
+    const bottomReachability = await calendarStage.evaluate(node => {
+      const frame = node.querySelector<HTMLIFrameElement>("iframe");
+      if (!frame) return { fits: false, reached: false };
+      const stageBox = node.getBoundingClientRect();
+      const frameBox = frame.getBoundingClientRect();
+      if (frameBox.bottom <= stageBox.bottom + 1) return { fits: true, reached: true };
+      const scrollers = [node, ...node.querySelectorAll<HTMLElement>("*")].filter(candidate => {
+        const overflowY = getComputedStyle(candidate).overflowY;
+        return candidate.contains(frame) && candidate.scrollHeight > candidate.clientHeight && (overflowY === "auto" || overflowY === "scroll");
+      });
+      for (const scroller of scrollers) {
+        scroller.scrollTop = scroller.scrollHeight;
+        if (frame.getBoundingClientRect().bottom <= scroller.getBoundingClientRect().bottom + 1 &&
+          scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1) {
+          return { fits: false, reached: true };
+        }
+      }
+      return { fits: false, reached: false };
+    });
+    expect(bottomReachability.reached, "le bas de l’iframe tient dans la scène ou devient atteignable en la faisant défiler").toBe(true);
   });
 
   for (const width of [360, 390, 800, 1440]) test(`chaque étiquette active reste lisible et cadrée à ${width}px (${locale})`, async ({ page }) => {
