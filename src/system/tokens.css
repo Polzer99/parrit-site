@@ -41,7 +41,8 @@
 
   /* PC-03 · type tokens */
   --ui: "General Sans", "General Sans Fallback", "Helvetica Neue", Arial, sans-serif;
-  --mono: "IBM Plex Mono", Menlo, monospace;
+  --mono: var(--ui);
+  --journal-mono: var(--brand-font-mono);
   --ed: var(--ui);
 
   /* PC-03b · échelle typographique */

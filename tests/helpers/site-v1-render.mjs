@@ -20,6 +20,10 @@ export function loader(locale, overrides = {}) {
       if (["node:fs", "node:path", "gray-matter"].includes(id)) return native(id);
       if (id === "server-only") return {};
       if (id === "next/link") return function TestLink({ children, ...props }) { return React.createElement("a", props, children); };
+      if (id === "next/navigation" && file.endsWith("LanguageLink.tsx")) return {
+        usePathname: () => locale === "fr" ? "/fr" : "/",
+        useSearchParams: () => new URLSearchParams(),
+      };
       if (id === "@/lib/server/locale") return { getLocale: async () => locale };
       if (id.endsWith(".css")) return {};
       if (id.endsWith("/CalInline") || id === "./CalInline") return { ParritCalInline: () => React.createElement("div", { "data-booking-mock": true }) };

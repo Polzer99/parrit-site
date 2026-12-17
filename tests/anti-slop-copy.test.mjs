@@ -6,13 +6,14 @@ import { test } from "node:test";
 const read = (path) => readFileSync(path, "utf8");
 test("generated llms copy has no forbidden dashes or defensive labels and respects the approved Standard claims", () => {
   execFileSync(process.execPath, ["scripts/generate-llms.mjs"]);
-  // The 08/11 llms spec requires the exact existing FAQ, including its approved
-  // opening at 15 minutes. Only that fixture is exempt from the duration ban.
   let text = read("public/llms.txt");
-  for (const answer of Object.values(JSON.parse(read("tests/fixtures/home-faq-opening.json")))) {
-    assert.equal(text.split(answer).length - 1, 1);
-    text = text.replace(answer, "");
-  }
+  const islandCopy = JSON.parse(read("docs/accueil-ile-2026-12-16/textes.json"));
+  const approvedEnglishTurnover = islandCopy.en.CIBLE[0].replaceAll("*", "");
+  assert.equal(text.split(approvedEnglishTurnover).length - 1, 2, "the canonical English positioning appears in order and positioning");
+  text = text.replaceAll(approvedEnglishTurnover, "");
+  const approvedGroundedAnswer = islandCopy.fr.FAQ3[1];
+  assert.equal(text.split(approvedGroundedAnswer).length - 1, 1, "the canonical FAQ uses « à partir de » in its non-pricing sense");
+  text = text.replace(approvedGroundedAnswer, "");
   assert.doesNotMatch(text, /[—–€]/);
   // 21/11 (spec alignement §3.5): the name now appears only in the home portrait caption, never in llms.txt.
   assert.doesNotMatch(text, /Paul Larmaraud/);

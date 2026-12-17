@@ -1,12 +1,12 @@
 "use client";
-import { Suspense, useEffect, useRef } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { barePathname, localizedPath, type Locale } from "@/system/locale";
 import { LanguageLink } from "./LanguageLink";
 import { AppointmentLink } from "./AppointmentLink";
 import "@/system/header-navigation.css";
 
-function QueryAppointment({ locale }: { locale: Locale }) {
+function QueryAppointment({ locale, primary }: { locale: Locale; primary: boolean }) {
   const params = useSearchParams();
   const path = barePathname(usePathname() ?? "/");
   const staticPage = path === "/legal" || path === "/journal" || path.startsWith("/journal/");
@@ -18,12 +18,13 @@ function QueryAppointment({ locale }: { locale: Locale }) {
   });
   const query = staticPage ? campaign.toString() : params.toString();
   // The placement owns source; visit UTM values never replace rdv-nav.
-  return <AppointmentLink locale={locale} placement="nav" query={query} primary={false}/>;
+  return <AppointmentLink locale={locale} placement="nav" query={query} primary={primary}/>;
 }
 
 export function RevHeader({ locale }: { locale: Locale }) {
   const pathname = usePathname();
   const header = useRef<HTMLElement>(null);
+  const [navigationPrimary, setNavigationPrimary] = useState(false);
   useEffect(() => {
     const close = () => header.current?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(menu => { menu.open = false; });
     close();
@@ -35,6 +36,33 @@ export function RevHeader({ locale }: { locale: Locale }) {
     document.addEventListener("keydown", escape); document.addEventListener("pointerdown", outside);
     return () => { document.removeEventListener("keydown", escape); document.removeEventListener("pointerdown", outside); };
   }, [pathname]);
+  useEffect(() => {
+    if (barePathname(pathname ?? "/") === "/rendez-vous") return;
+    const contentActions = [...document.querySelectorAll<HTMLElement>("main .rev-button.exec")];
+    if (contentActions.length === 0) {
+      const frame = requestAnimationFrame(() => setNavigationPrimary(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const visible = new Set<Element>();
+    const sync = () => setNavigationPrimary(visible.size === 0);
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      });
+      sync();
+    }, { threshold: 0 });
+    contentActions.forEach(action => {
+      const bounds = action.getBoundingClientRect();
+      if (bounds.bottom > 0 && bounds.top < innerHeight && bounds.right > 0 && bounds.left < innerWidth) visible.add(action);
+      observer.observe(action);
+    });
+    const frame = requestAnimationFrame(sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [pathname]);
   const fr = locale === "fr";
   const nav = fr ? [["offres", "Offres"], ["partenaires", "Partenaires"], ["parcours", "Le parcours"], ["questions", "Questions"]] : [["offers", "Offers"], ["team", "Partners"], ["path", "The path"], ["questions", "Questions"]];
   const journal = localizedPath("/journal", locale);
@@ -44,7 +72,7 @@ export function RevHeader({ locale }: { locale: Locale }) {
   ]);
   // A fragment-only link preserves the current query even before hydration.
   const bookingPage = barePathname(pathname ?? "/") === "/rendez-vous";
-  const action = bookingPage ? <a className="btn rev-button ghost" href="#reservation">{fr ? "Prendre rendez-vous" : "Book a call"}</a> : <Suspense fallback={<AppointmentLink locale={locale} placement="nav" primary={false}/>}><QueryAppointment locale={locale}/></Suspense>;
+  const action = bookingPage ? <a className="btn rev-button ghost" href="#reservation">{fr ? "Prendre rendez-vous" : "Book a call"}</a> : <Suspense fallback={<AppointmentLink locale={locale} placement="nav" primary={false}/>}><QueryAppointment locale={locale} primary={navigationPrimary}/></Suspense>;
   return <header ref={header} className="cmdbar single-header" onClick={event => { if ((event.target as HTMLElement).closest("a")) header.current?.querySelectorAll<HTMLDetailsElement>("details[open]").forEach(menu => { menu.open = false; }); }}>
     <div className="wrap">
       <a className="mark" href={localizedPath("/", locale)}>PARRIT.AI</a>

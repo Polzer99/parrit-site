@@ -1,0 +1,52 @@
+#ile .mer-vague{fill:none;stroke:#FFFFFF;stroke-opacity:.22;stroke-width:1.4;stroke-linecap:round}
+#ile .lagon{fill:#D5EAEF;fill-opacity:.13}
+#ile .falaise{fill:#68A29B}
+#ile .terre{fill:#DBE9E1}
+#ile .ilot .terre{fill:#D5EAEF}
+#ile .maison-off{opacity:.45}
+#ile .ilot.apart .terre{stroke:#FFFFFF;stroke-width:1.6;stroke-dasharray:5 4}
+#ile .palme .stipe{fill:none;stroke:#4F8088;stroke-width:2.2;stroke-linecap:round}
+#ile .palme .fronde{fill:#68A29B}
+#ile .palme .fronde2{fill:#5C948D}
+#ile .route.methode{stroke-width:16;opacity:.95}
+#ile .mer-route{fill:none;stroke:#FFFFFF;stroke-width:1.4;stroke-dasharray:2 6;opacity:.45}
+#ile .route{fill:none;stroke:#FFFFFF;stroke-linecap:round;stroke-width:11;opacity:.85}
+#ile .route.fine{stroke-width:7;opacity:.7}
+#ile .pont{fill:none;stroke:#FFFFFF;stroke-width:2;stroke-linecap:round}
+#ile .pl-cote{fill:#95BEB9}
+#ile .pl{fill:#F7F9F8;stroke:#B8CDD1;stroke-width:1.2}
+#ile .pl.coeur{stroke:#006F8A;stroke-width:2}
+#ile .pl.chaud{fill:#FADDDA}
+#ile .pl-cote.canard{fill:#006F8A}
+#ile .pl-cote.rose{fill:#F08E85}
+#ile .pl-cote.aqua{fill:#68A29B}
+#ile .b-blanc .t{fill:#FFFFFF}
+#ile .b-blanc .g{fill:#D5EAEF}
+#ile .b-blanc .d{fill:#B8CDD1}
+#ile .b-ciel .t{fill:#D5EAEF}
+#ile .b-ciel .g{fill:#B8CDD1}
+#ile .b-ciel .d{fill:#9DB8B8}
+#ile .b-aqua .t{fill:#95BEB9}
+#ile .b-aqua .g{fill:#68A29B}
+#ile .b-aqua .d{fill:#5C948D}
+#ile .b-encre .t{fill:#4F8088}
+#ile .b-encre .g{fill:#0A2A32}
+#ile .b-encre .d{fill:#041C22}
+#ile .b-canard .t{fill:#68A29B}
+#ile .b-canard .g{fill:#006F8A}
+#ile .b-canard .d{fill:#4F8088}
+#ile .b-chaud .t{fill:#FADDDA}
+#ile .b-chaud .g{fill:#F08E85}
+#ile .b-chaud .d{fill:#FADDDA}
+#ile .fenetre{fill:#006F8A;opacity:.55}
+#ile .arbre .feuille{fill:#95BEB9}
+#ile .arbre .feuille2{fill:#68A29B}
+#ile .arbre .tronc{fill:#4F8088}
+#ile .phare-lumiere{fill:#F08E85}
+#ile .halo-phare{fill:#F08E85;opacity:.25}
+#ile .pers .corps,#ile .pers .tete{fill:#06262E}
+#ile .pers.petit .corps,#ile .pers.petit .tete{fill:#4F8088}
+#ile .coque{fill:#FFFFFF}
+#ile .voile{fill:none;stroke:#FFFFFF;stroke-width:1.4;stroke-dasharray:3 2}
+#ile .lab{font:600 17px GS, "Helvetica Neue", Arial, sans-serif;fill:#06262E;paint-order:stroke;stroke:#F7F9F8;stroke-width:5px;stroke-linejoin:round}
+#ile .labm{font:600 17px GS, "Helvetica Neue", Arial, sans-serif;fill:#FFFFFF}

@@ -50,7 +50,7 @@ Une règle par sujet, sur toutes les pages. Mesures et raisons : [audit](docs/AU
 | --- | --- |
 | Espacements | Série `--brand-s1`, `--brand-s2`, `--brand-s3`, `--brand-s4`, `--brand-s6`, `--brand-s8` : 8, 16, 24, 32, 48, 64 px. Rythme : règle 4 du système visuel unique. [brand-os.tokens.css](src/system/brand-os.tokens.css), [tokens.css](src/system/tokens.css). |
 | Enveloppe accueil | `.wrap` plafonnée à 1160 px, padding horizontal 40 px, puis 20 px à 760 px ; barre de navigation dans le flux, menu natif à 900 px. Menu : Offres, Partenaires, Le parcours, Questions, Journal ; état actif sur les pages du Journal. Contact accessible par le bouton commun (21/11/2026, soir). [single-page.css](src/system/single-page.css), [RevHeader](src/system/components/RevHeader.tsx). |
-| Références | Bande de 1060 px maximum, alignée à gauche. Grille à deux colonnes à 760 px. [PublicEvidence](src/system/components/PublicEvidence.tsx), [single-page.css](src/system/single-page.css). |
+| Références | Le bandeau et les réalisations de l’accueil île sont rendus par [HomeIsland](src/system/components/HomeIsland.tsx) et réglés dans [single-page.css](src/system/single-page.css). |
 | Filets | Règle 6 du système visuel unique : 1 px, un seul gris par fond. [single-page.css](src/system/single-page.css). |
 | Formes | Aucun dégradé ni ombre ; surfaces carrées. Les rayons des téléphones et de leurs bulles constituent l'exception du site. [single-page.css](src/system/single-page.css), contrats dans [AGENTS.md](AGENTS.md). |
 | Géométrie | Les exigences « un bloc = un écran », hero entier et stabilité relèvent des décisions datées d'[AGENTS.md](AGENTS.md). Mesures dans [single-page.spec.ts](tests/single-page.spec.ts) et [stabilite.spec.ts](tests/stabilite.spec.ts), sans abaisser leurs seuils. |
@@ -61,7 +61,7 @@ Une règle par sujet, sur toutes les pages. Mesures et raisons : [audit](docs/AU
 | --- | --- |
 | Bouton `exec` | Règle 7 du système visuel unique. Connecteur vectoriel canonique dans chaque bouton principal. Survol, focus et appui : fond `--brand-accessible-warm`, bord encre, connecteur déplacé de 4 px, appui de 1 px ; tout est nul en mouvement réduit. [AppointmentLink](src/system/components/AppointmentLink.tsx), [BrandConnector](src/system/components/BrandConnector.tsx), [rev01.css](src/app/(rev01)/rev01.css). |
 | Bouton `ghost` et états communs | Fond transparent, bord et texte dans la couleur du contexte, jamais de flèche. Focus-visible : contour de 2 px avec décalage, via `--focus-color` ou la couleur du contexte. Disabled : opacité 1, fond transparent, gris contextuels, curseur interdit. Le bouton du formulaire porte l'attribut natif disabled durant l'envoi et reste collé à droite de son champ. [QuickCapture](src/system/components/QuickCapture.tsx), [rev01.css](src/app/(rev01)/rev01.css). |
-| Bandeau | Technologies : deux listes pour une piste continue, doublon masqué aux lecteurs d'écran ; une liste repliée en mode réduit. Contour gris de 1 px (région atteignable au clavier), contour de focus canard. [TechnologyBand](src/system/components/TechnologyBand.tsx), [single-page.css](src/system/single-page.css). |
+| Bandeau | La piste de logos de l’accueil île est rendue côté serveur, puis ses copies et son mouvement sont gérés par [HomeIslandClient](src/system/components/HomeIslandClient.tsx). [single-page.css](src/system/single-page.css). |
 | Partenaires | Sept cartes (pictogramme, titre, phrase) sur trois colonnes, la dernière sur toute la largeur ; carrousel natif sur téléphone. Les 23 offres et leur défilement sont supprimés (décision 2 du 21/11/2026, soir). [ServiceGrid](src/system/components/ServiceGrid.tsx), [single-page.css](src/system/single-page.css). |
 | Téléphones | Trois conversations rendues dès le serveur, boîtiers et hauteurs partagés, bulles dans le flux ; carrousel natif aux petites largeurs. [SinglePage](src/system/components/SinglePage.tsx), [ConversationMotion](src/system/components/ConversationMotion.tsx), [single-page.css](src/system/single-page.css). |
 | FAQ et menu | Éléments natifs details/summary, focus visible et appui souligné ; ouvertures initiales selon la décision datée, réponses inchangées. [SinglePage](src/system/components/SinglePage.tsx), [RevHeader](src/system/components/RevHeader.tsx), [single-page.css](src/system/single-page.css). |
@@ -73,9 +73,9 @@ Une règle par sujet, sur toutes les pages. Mesures et raisons : [audit](docs/AU
 | --- | --- |
 | Durées communes | `--micro`, `--move`, `--seq`, `--hold`, `--ease` sont les jetons généraux. Les transitions nomment leurs propriétés ; aucune transition sur all. [tokens.css](src/system/tokens.css), [system.css](src/system/system.css), [rev01.css](src/app/(rev01)/rev01.css). |
 | Interactions | Boutons principaux : 150 ms sur fond, bord et transformation ; liens et autres boutons suivent les déclarations contextuelles de 150 ms. Aucune nouvelle animation d'appui. [rev01.css](src/app/(rev01)/rev01.css). |
-| Hero | Bouton sans respiration (épure du 13/11/2026). Seul mouvement : le tracé du chemin au choix d'objectif, nul en mouvement réduit. [HomeGoals](src/system/components/HomeGoals.tsx), [single-page.css](src/system/single-page.css). |
-| Références et technologies | Éclairage des logos et défilement des technologies conservés ; pause au survol/focus ; logos opaques et technologies repliées statiques en mode réduit. [PublicEvidence](src/system/components/PublicEvidence.tsx), [single-page.css](src/system/single-page.css). |
-| Apparition des sections | Une seule apparition, 400 ms et 16 px au maximum, activée par JS ; contenu visible sans JS et en mode réduit. Décision du 08/11, inchangée. [SectionEntrance](src/system/components/SectionEntrance.tsx), [single-page.css](src/system/single-page.css). |
+| Hero | Le film de l’île, les interactions des lieux et l’arrêt hors écran sont gérés par [HomeIslandClient](src/system/components/HomeIslandClient.tsx), avec un repli statique sans script et sans mouvement. [single-page.css](src/system/single-page.css). |
+| Références et technologies | Le bandeau de logos et les scènes de réalisations suivent le contrat de l’accueil île ; le mouvement réduit affiche le contenu dans le flux. [HomeIslandClient](src/system/components/HomeIslandClient.tsx), [single-page.css](src/system/single-page.css). |
+| Apparition des sections | Les révélations et scènes au défilement de l’accueil île sont regroupées dans [HomeIslandClient](src/system/components/HomeIslandClient.tsx) ; tout le contenu reste visible sans JavaScript et en mouvement réduit. |
 | Mouvement réduit | Transitions globales annulées ; les composants animés de l'accueil désactivent explicitement leurs animations. Le fallback global d'animation à 1 ms demeure pour les autres éléments. [system.css](src/system/system.css), [single-page.css](src/system/single-page.css). |
 
 ## À faire / À éviter
@@ -97,9 +97,9 @@ Une règle par sujet, sur toutes les pages. Mesures et raisons : [audit](docs/AU
 
 La [spec du 13/11/2026](docs/CODEX-SPEC-2026-11-13-accueil-epure.md)
 prime sur les descriptions historiques ci-dessus pour le haut de l'accueil.
-Les composants concernés sont [HomeGoals](src/system/components/HomeGoals.tsx),
-[HomeEvidence](src/system/components/HomeEvidence.tsx) et leurs règles finales
- dans [single-page.css](src/system/single-page.css).
+Ces composants historiques ont été retirés par l’accueil île. Le rendu actuel vit dans
+[HomeIsland](src/system/components/HomeIsland.tsx), [HomeIslandClient](src/system/components/HomeIslandClient.tsx)
+et leurs règles dans [single-page.css](src/system/single-page.css).
 
 1. Une idée une fois : objectifs et résultats remplacent introduction, carte
    d'approbation et réassurance du hero.

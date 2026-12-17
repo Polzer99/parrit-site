@@ -74,7 +74,7 @@ test("calendar config is unchanged without attribution and adds only passed para
   for (const bookingParams of [undefined, { "metadata[source]": "journal-test", utm_source: "x", utm_custom: ["one", "two"] }]) {
     let config;
     const load = loader("en", {
-      react: { ...React, useState: () => [true, () => {}] },
+      react: { ...React, useState: initial => [typeof initial === "boolean" ? true : initial, () => {}] },
       "@calcom/embed-react": {
         __esModule: true,
         default: props => { config = props.config; return null; },
@@ -84,6 +84,23 @@ test("calendar config is unchanged without attribution and adds only passed para
     const { ParritCalInline } = load("src/system/components/CalInline.tsx");
     renderToStaticMarkup(React.createElement(ParritCalInline, { bookingParams }));
     assert.deepEqual(config, { ...bookingParams, layout: "month_view", theme: "dark" });
+  }
+});
+
+test("calendar theme defaults to dark and can be light without changing attribution", () => {
+  for (const [theme, expected] of [[undefined, "dark"], ["light", "light"]]) {
+    let config;
+    const load = loader("en", {
+      react: { ...React, useState: initial => [typeof initial === "boolean" ? true : initial, () => {}] },
+      "@calcom/embed-react": {
+        __esModule: true,
+        default: props => { config = props.config; return null; },
+        getCalApi: () => { throw new Error("No Cal network in tests"); },
+      },
+    });
+    const { ParritCalInline } = load("src/system/components/CalInline.tsx");
+    renderToStaticMarkup(React.createElement(ParritCalInline, { theme, bookingParams: { utm_source: "test" } }));
+    assert.deepEqual(config, { utm_source: "test", layout: "month_view", theme: expected });
   }
 });
 

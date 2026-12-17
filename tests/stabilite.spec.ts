@@ -1,258 +1,117 @@
 import { readFile } from "node:fs/promises";
 import { CAL_LINK_COMMISSION, CAL_LINK_COMMISSION_EN } from "../site.config";
+import { allFontsLoaded, rangesStayWithin, type MeasuredRange } from "./helpers/quality-measurements";
 import { test, expect } from "./network-deny.setup";
 
 const BASE = process.env.QA_BASE_URL ?? "http://127.0.0.1:3210";
-const viewports = [
-  { width: 1440, height: 800 }, { width: 1280, height: 720 },
-  { width: 800, height: 1100 }, { width: 390, height: 844 },
-];
-type Range = { min: number; max: number };
-type Stability = {
-  heights: Record<string, Range>;
-  document: Range;
+const VIEWPORTS = [
+  { width: 1440, height: 800 },
+  { width: 1280, height: 720 },
+  { width: 800, height: 1100 },
+  { width: 390, height: 844 },
+] as const;
+const FONT_FILES = ["GeneralSans-Regular.woff2", "GeneralSans-Medium.woff2", "GeneralSans-Semibold.woff2"] as const;
+const local = (locale: "fr" | "en") => new URL(locale === "fr" ? "/fr" : "/", BASE).href;
+
+type FontSample = { family: string; weight: string; size: string; text: string; loaded: boolean };
+type PageStability = {
+  heights: Record<string, MeasuredRange>;
+  document: MeasuredRange;
   shifts: number;
   samples: number;
-  targetsStable: boolean;
   nodesStable: boolean;
-  captions: string[];
-  cases: string[];
-  goals: string[];
   stop: () => void;
 };
+
 declare global {
   interface Window {
-    pageStability: Stability;
-    fontStability: { top: Range; height: Range; shifts: number; stop: () => void };
-    firstHeadingFonts: Promise<{ family: string; weight: string; loaded: boolean }[]>;
+    islandFirstHeadingFonts: Promise<FontSample[]>;
+    islandFontStability: { top: MeasuredRange; height: MeasuredRange; shifts: number; stop: () => void };
+    islandPageStability: PageStability;
   }
 }
 
 test.use({ serviceWorkers: "block" });
 
-for (const locale of ["fr", "en"] as const) for (const viewport of viewports) {
-  test(`titre en General Sans au premier affichage ${locale} ${viewport.width}`, async ({ page }, testInfo) => {
+for (const locale of ["fr", "en"] as const) for (const viewport of VIEWPORTS) {
+  test(`General Sans couvre chaque graisse du titre au FCP ${locale} ${viewport.width}`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
-    await page.route("**/embed/embed.js", async route => {
-      expect(new URL(route.request().url()).hostname).toBe("app.cal.com");
-      await route.fulfill({ contentType: "application/javascript", body: "/* Calendrier hors écran. */" });
-    });
-    // Contexte neuf, fontes locales servies normalement : capture au premier
-    // contenu peint, sans attendre fonts.ready ni retenter la mesure après coup.
+    await page.route("**/embed/embed.js", route => route.fulfill({ contentType: "application/javascript", body: "/* Calendrier hors écran. */" }));
     await page.addInitScript(() => {
-      window.firstHeadingFonts = new Promise(resolve => {
+      window.islandFirstHeadingFonts = new Promise(resolve => {
         const observer = new PerformanceObserver(list => {
           if (!list.getEntries().some(entry => entry.name === "first-contentful-paint")) return;
           observer.disconnect();
-          resolve(Array.from(document.querySelectorAll(".hero h1, .hero h1 b"), node => {
+          const byWeight = new Map<string, FontSample>();
+          for (const node of document.querySelectorAll<HTMLElement>(".island-home .hero h1, .island-home .hero h1 *")) {
+            if (!node.textContent?.trim()) continue;
             const style = getComputedStyle(node);
-            return {
-              family: style.fontFamily.split(",")[0].trim().replace(/["']/g, ""),
+            if (byWeight.has(style.fontWeight)) continue;
+            const family = style.fontFamily.split(",")[0].replace(/[\"']/g, "").trim();
+            byWeight.set(style.fontWeight, {
+              family,
               weight: style.fontWeight,
-              loaded: document.fonts.check(`${style.fontWeight} ${style.fontSize} "General Sans"`, node.textContent ?? ""),
-            };
-          }));
+              size: style.fontSize,
+              text: node.textContent,
+              loaded: document.fonts.check(`${style.fontWeight} ${style.fontSize} "${family}"`, node.textContent),
+            });
+          }
+          resolve([...byWeight.values()]);
         });
         observer.observe({ type: "paint", buffered: true });
       });
     });
-    const url = new URL(locale === "fr" ? "/fr" : "/", BASE);
-    expect(["localhost", "127.0.0.1"]).toContain(url.hostname);
-    await page.goto(url.href, { waitUntil: "domcontentloaded" });
-    const result = await page.evaluate(() => window.firstHeadingFonts);
-    await testInfo.attach("polices-premier-affichage.json", {
-      body: JSON.stringify(result), contentType: "application/json",
-    });
-    expect(result.map(font => font.weight)).toEqual(["500", "600"]);
-    for (const font of result) {
-      expect(font.family, `famille du titre, graisse ${font.weight}`).toBe("General Sans");
-      expect(font.loaded, `General Sans ${font.weight} chargée au premier affichage`).toBe(true);
-    }
+    await page.goto(local(locale), { waitUntil: "domcontentloaded" });
+    const samples = await page.evaluate(() => window.islandFirstHeadingFonts);
+    await testInfo.attach("polices-premier-affichage.json", { body: JSON.stringify(samples, null, 2), contentType: "application/json" });
+    expect(samples.length).toBeGreaterThan(0);
+    expect(samples.map(sample => sample.weight).sort()).toEqual(["500"]);
+    expect(samples.every(sample => sample.family === "General Sans")).toBe(true);
+    expect(allFontsLoaded(samples), "chaque graisse réellement utilisée par le titre est chargée au FCP").toBe(true);
   });
-}
 
-for (const locale of ["fr", "en"] as const) for (const viewport of viewports) {
-  test(`page stable ${locale} ${viewport.width}×${viewport.height}`, async ({ page }, testInfo) => {
-    test.setTimeout(180_000);
-    // Le fixture commun pose le deny-all avant toute navigation. Seules ces
-    // deux réponses Cal attendues sont locales ; aucun route.fetch ni proxy.
-    const link = locale === "fr" ? CAL_LINK_COMMISSION : CAL_LINK_COMMISSION_EN;
-    // Mesures du 21/11/2026 (nuit) sur le vrai calendrier Cal.com, panneau de l'hôte masqué
-    // (hideEventTypeDetails), deux créneaux affichés : 570 px sur ordinateur, 859 px à 800 px de large
-    // (cadre de 718 px, disposition empilée), 546 px à 390 px. Elles remplacent 570 / 910 / 910, mesurées
-    // avec le panneau. Fixture indépendante, jamais lue depuis le CSS.
-    const calendarHeight = viewport.width <= 390 ? 546 : viewport.width <= 800 ? 859 : 570;
-    const loader = await readFile("node_modules/@calcom/embed-core/dist/embed/embed.js", "utf8");
-    await page.route("**/embed/embed.js", async route => {
-      expect(new URL(route.request().url()).hostname).toBe("app.cal.com");
-      await route.fulfill({ contentType: "application/javascript", body: loader });
-    });
-    let calendarRequests = 0;
-    await page.route("**/embed?**", async route => {
-      const url = new URL(route.request().url());
-      expect(url.hostname).toBe("app.cal.com");
-      expect(url.pathname).toBe(`/${link}/embed`);
-      calendarRequests++;
-      await route.fulfill({ contentType: "text/html", body: `<!doctype html>
-        <html><head><style>html,body{margin:0}main{height:${calendarHeight}px}</style></head>
-        <body><main aria-label="Calendrier local">Calendrier de test</main><script>
-          const send = (type, data = {}) => parent.postMessage({fullType: 'CAL:commission:' + type, data}, '*');
-          send('__iframeReady');
-          setTimeout(() => {
-            send('__dimensionChanged', {iframeHeight: ${calendarHeight}});
-            send('linkReady');
-          }, 1500);
-        </script></body></html>` });
-    });
-    await page.route("**/api/interet", route => route.fulfill({ json: { ok: true } }));
+  test(`titre stable pendant les trois requêtes de fontes ${locale} ${viewport.width}`, async ({ page }, testInfo) => {
     await page.setViewportSize(viewport);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    const url = new URL(locale === "fr" ? "/fr" : "/", BASE);
-    expect(["localhost", "127.0.0.1"]).toContain(url.hostname);
-    await page.goto(url.href);
-    await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => {
-      const range = (value: number): Range => ({ min: value, max: value });
-      const update = (target: Range, value: number) => {
-        target.min = Math.min(target.min, value);
-        target.max = Math.max(target.max, value);
-      };
-      // 21/11/2026 (soir) : le calculateur est supprimé ; le bloc presse remplace moteurs et mesures.
-      const targetSelector = "main > section, .goal-results, .goal-schema, .home-press, .partner, .cal-embed-stage";
-      const targets = Array.from(document.querySelectorAll<HTMLElement>(targetSelector));
-      const keys = targets.map((node, i) => `${i}:${node.id || node.classList.item(0)}`);
-      const state: Stability = window.pageStability = {
-        heights: Object.fromEntries(targets.map((node, i) => [keys[i], range(node.getBoundingClientRect().height)])),
-        document: range(document.documentElement.scrollHeight), shifts: 0, samples: 0, targetsStable: true, nodesStable: true,
-        captions: [], cases: [], goals: [], stop: () => {},
-      };
-      const observer = new PerformanceObserver(list => {
-        for (const entry of list.getEntries()) {
-          const shift = entry as PerformanceEntry & { hadRecentInput: boolean; value: number };
-          if (!shift.hadRecentInput) state.shifts += shift.value;
-        }
-      });
-      observer.observe({ type: "layout-shift" });
-      const remember = (list: string[], value: string | null | undefined) => {
-        if (value && !list.includes(value)) list.push(value);
-      };
-      let frame = 0;
-      const sample = () => {
-        // Classes d’animation variables ; identité réelle comparée aux nœuds initiaux.
-        const current = Array.from(document.querySelectorAll<HTMLElement>(targetSelector));
-        if (current.length !== targets.length || current.some((node, i) => node !== targets[i])) state.nodesStable = false;
-        if (current.length !== keys.length || current.some((node, i) => `${i}:${node.id || node.classList.item(0)}` !== keys[i])) {
-          state.targetsStable = false;
-        } else {
-          current.forEach((node, i) => update(state.heights[keys[i]], node.getBoundingClientRect().height));
-        }
-        update(state.document, document.documentElement.scrollHeight);
-        remember(state.captions, document.querySelector(".goal-results [data-result]:not([hidden])")?.textContent);
-        remember(state.cases, document.querySelector(".goal-path")?.getAttribute("data-path"));
-        remember(state.goals, (document.querySelector("#objectif") as HTMLSelectElement | null)?.value);
-        state.samples++;
-        frame = requestAnimationFrame(sample);
-      };
-      sample();
-      state.stop = () => { cancelAnimationFrame(frame); observer.disconnect(); };
-    });
-
-    // Choix interactifs: même seuil de hauteur et CLS, puis observation réelle intacte.
-    const goalIds = await page.locator("#objectif option").evaluateAll(nodes => nodes.map(node => (node as HTMLOptionElement).value));
-    expect(goalIds).toHaveLength(17);
-    for (const id of goalIds) {
-      await page.locator("#objectif").selectOption(id);
-      await page.waitForTimeout(100);
-    }
-    // Temps réel : ni horloge accélérée, ni mouvement réduit, ni arrêt des animations.
-    await page.waitForTimeout(25_000);
-    expect(calendarRequests, "le calendrier doit encore être différé").toBe(0);
-    const sections = page.locator("main > section");
-    await expect(sections).toHaveCount(10);
-    const animatedSectionIds = new Set([
-      locale === "fr" ? "mesures" : "measurements",
-    ]);
-    for (let i = 1; i < 10; i++) {
-      const destination = await sections.nth(i).evaluate(node => node.getBoundingClientRect().top + scrollY);
-      // Défilement progressif : laisse passer les entrées et sorties d'IntersectionObserver.
-      await page.evaluate(async destination => {
-        while (scrollY < Math.min(destination, document.documentElement.scrollHeight - innerHeight) - 1) {
-          scrollTo({ top: Math.min(destination, scrollY + innerHeight / 4), behavior: "instant" });
-          await new Promise(resolve => setTimeout(resolve, 120));
-        }
-      }, destination);
-      const sectionId = await sections.nth(i).getAttribute("id");
-      if (sectionId && animatedSectionIds.has(sectionId)) await page.waitForTimeout(25_000);
-    }
-    await page.evaluate(async () => {
-      while (scrollY < document.documentElement.scrollHeight - innerHeight - 1) {
-        scrollBy({ top: innerHeight / 4, behavior: "instant" });
-        await new Promise(resolve => setTimeout(resolve, 120));
-      }
-    });
-    await expect(page.locator('.cal-embed-stage[data-ready="true"]')).toBeVisible();
-    expect(calendarRequests).toBe(1);
-    await page.waitForTimeout(2_000);
-    const calendar = page.locator(".cal-embed-stage iframe");
-    await expect(calendar).toBeVisible();
-    expect((await calendar.boundingBox())!.height).toBeCloseTo(calendarHeight, 0);
-    const stage = (await page.locator(".cal-embed-stage").boundingBox())!;
-    const frame = (await calendar.boundingBox())!;
-    expect(frame.y + frame.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
-    const result = await page.evaluate(() => {
-      const { stop, ...result } = window.pageStability;
-      stop();
-      return result;
-    });
-    await testInfo.attach("stabilite.json", { body: JSON.stringify(result, null, 2), contentType: "application/json" });
-    expect(result.samples).toBeGreaterThan(100);
-    expect(result.nodesStable, "mêmes nœuds DOM pendant toute la mesure").toBe(true);
-    expect(result.targetsStable, "mêmes blocs présents pendant toute la mesure").toBe(true);
-    expect(result.captions.length).toBeGreaterThan(1);
-    expect(result.cases.length).toBeGreaterThan(1);
-    // 21/11/2026 (soir, décision 2) : plus d'offres défilantes chez les partenaires, donc plus rien à observer ici.
-    expect(result.goals.length).toBe(17);
-    for (const [key, range] of Object.entries(result.heights)) {
-      expect(range.max - range.min, key).toBeLessThanOrEqual(1);
-    }
-    expect(result.document.max - result.document.min, "scrollHeight").toBeLessThanOrEqual(1);
-    expect(result.shifts, "somme des layout-shift hors interaction").toBeLessThanOrEqual(.01);
-  });
-}
-
-// Source 2 : contrairement au scénario long qui démarre après fonts.ready,
-// celui-ci mesure l'échange de la fonte de repli avec les trois fichiers locaux.
-for (const locale of ["fr", "en"] as const) for (const viewport of viewports) {
-  test(`titre stable pendant le chargement des polices ${locale} ${viewport.width}`, async ({ page }, testInfo) => {
-    await page.setViewportSize(viewport);
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.route("**/embed/embed.js", async route => {
-      expect(new URL(route.request().url()).hostname).toBe("app.cal.com");
-      await route.fulfill({ contentType: "application/javascript", body: "/* Calendrier hors écran. */" });
-    });
-    let release = () => {};
-    const fontGate = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/embed/embed.js", route => route.fulfill({ contentType: "application/javascript", body: "/* Calendrier hors écran. */" }));
+    let releaseFonts = () => {};
+    const fontGate = new Promise<void>(resolve => { releaseFonts = resolve; });
+    const fontRequests: string[] = [];
     await page.route("**/fonts/rev02/GeneralSans-*.woff2", async route => {
       const url = new URL(route.request().url());
       expect(["localhost", "127.0.0.1"]).toContain(url.hostname);
       expect(url.pathname).toMatch(/^\/fonts\/rev02\/GeneralSans-(Regular|Medium|Semibold)\.woff2$/);
+      fontRequests.push(url.pathname.split("/").at(-1) ?? "");
       const body = await readFile(`public${url.pathname}`);
       await fontGate;
       await route.fulfill({ contentType: "font/woff2", body });
     });
     try {
-      const url = new URL(locale === "fr" ? "/fr" : "/", BASE);
-      expect(["localhost", "127.0.0.1"]).toContain(url.hostname);
-      await page.goto(url.href, { waitUntil: "domcontentloaded" });
-      await expect(page.locator(".hero h1")).toBeVisible();
-      await page.waitForTimeout(500);
-      expect(await page.evaluate(() => document.fonts.check('500 75px "General Sans"'))).toBe(false);
+      await page.goto(local(locale), { waitUntil: "domcontentloaded" });
+      const title = page.locator(".island-home .hero h1");
+      await expect(title).toBeVisible();
+      await expect.poll(() => [...new Set(fontRequests)].sort()).toEqual([...FONT_FILES].sort());
+      const titleFonts = await title.evaluate(node => {
+        const byWeight = new Map<string, { weight: string; size: string; text: string }>();
+        for (const element of [node, ...node.querySelectorAll<HTMLElement>("*")]) {
+          if (!element.textContent?.trim()) continue;
+          const style = getComputedStyle(element);
+          if (!byWeight.has(style.fontWeight)) byWeight.set(style.fontWeight, { weight: style.fontWeight, size: style.fontSize, text: element.textContent });
+        }
+        return [...byWeight.values()];
+      });
+      expect(titleFonts.length).toBeGreaterThan(0);
+      for (const font of titleFonts) {
+        expect(await page.evaluate(item => document.fonts.check(`${item.weight} ${item.size} "General Sans"`, item.text), font), `${font.weight} doit être absente avant libération`).toBe(false);
+      }
       await page.evaluate(() => {
-        const heading = document.querySelector(".hero h1")!;
+        const heading = document.querySelector<HTMLElement>(".island-home .hero h1");
+        if (!heading) throw new Error("Titre de l’accueil absent");
         const box = heading.getBoundingClientRect();
-        const state = window.fontStability = {
-          top: { min: box.top, max: box.top }, height: { min: box.height, max: box.height },
-          shifts: 0, stop: () => {},
+        const state = window.islandFontStability = {
+          top: { min: box.top, max: box.top },
+          height: { min: box.height, max: box.height },
+          shifts: 0,
+          stop: () => {},
         };
         const observer = new PerformanceObserver(list => {
           for (const entry of list.getEntries()) {
@@ -260,36 +119,133 @@ for (const locale of ["fr", "en"] as const) for (const viewport of viewports) {
             if (!shift.hadRecentInput) state.shifts += shift.value;
           }
         });
-        observer.observe({ type: "layout-shift" });
+        observer.observe({ type: "layout-shift", buffered: true });
         let frame = 0;
         const sample = () => {
-          const box = heading.getBoundingClientRect();
-          for (const key of ["top", "height"] as const) {
-            state[key].min = Math.min(state[key].min, box[key]);
-            state[key].max = Math.max(state[key].max, box[key]);
-          }
+          const current = heading.getBoundingClientRect();
+          state.top.min = Math.min(state.top.min, current.top);
+          state.top.max = Math.max(state.top.max, current.top);
+          state.height.min = Math.min(state.height.min, current.height);
+          state.height.max = Math.max(state.height.max, current.height);
           frame = requestAnimationFrame(sample);
         };
         sample();
         state.stop = () => { cancelAnimationFrame(frame); observer.disconnect(); };
       });
-      release();
+      releaseFonts();
       await page.evaluate(() => document.fonts.ready);
-      await page.waitForTimeout(250);
-      for (const weight of [400, 500, 600]) {
-        expect(await page.evaluate(weight => document.fonts.check(`${weight} 75px "General Sans"`), weight)).toBe(true);
+      await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      for (const font of titleFonts) {
+        expect(await page.evaluate(item => document.fonts.check(`${item.weight} ${item.size} "General Sans"`, item.text), font), `${font.weight} doit être chargée après libération`).toBe(true);
       }
       const result = await page.evaluate(() => {
-        const { stop, ...result } = window.fontStability;
+        const { stop, ...result } = window.islandFontStability;
         stop();
         return result;
       });
-      await testInfo.attach("polices.json", { body: JSON.stringify(result), contentType: "application/json" });
-      expect(result.top.max - result.top.min, "position du titre").toBeLessThanOrEqual(1);
-      expect(result.height.max - result.height.min, "hauteur du titre").toBeLessThanOrEqual(1);
-      expect(result.shifts, "échange des fontes sans saut").toBeLessThanOrEqual(.01);
+      await testInfo.attach("polices-lentes.json", { body: JSON.stringify({ fontRequests, ...result }, null, 2), contentType: "application/json" });
+      expect(rangesStayWithin({ top: result.top, height: result.height }, 1), "position et hauteur du titre restent dans 1 px").toBe(true);
+      expect(result.shifts).toBeLessThanOrEqual(.01);
     } finally {
-      release();
+      releaseFonts();
     }
+  });
+
+  test(`sections et document stables image par image ${locale} ${viewport.width}×${viewport.height}`, async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    const link = locale === "fr" ? CAL_LINK_COMMISSION : CAL_LINK_COMMISSION_EN;
+    const sdk = await readFile("node_modules/@calcom/embed-core/dist/embed/embed.js", "utf8");
+    await page.route("**/embed/embed.js", route => {
+      expect(new URL(route.request().url()).hostname).toBe("app.cal.com");
+      return route.fulfill({ contentType: "application/javascript", body: sdk });
+    });
+    let calendarRequests = 0;
+    await page.route("**/embed?**", route => {
+      const url = new URL(route.request().url());
+      expect(url.hostname).toBe("app.cal.com");
+      expect(url.pathname).toBe(`/${link}/embed`);
+      calendarRequests += 1;
+      // 620 px est la hauteur du fixture de redimensionnement différé introduit par 35cabf8 :
+      // elle exerce le message Cal après 1 500 ms, sans prétendre mesurer le calendrier réel.
+      return route.fulfill({
+        contentType: "text/html",
+        body: `<!doctype html><html><head><style>html,body{margin:0}main{height:620px}</style></head><body><main>Calendrier local</main><script>
+          const send=(type,data={})=>parent.postMessage({fullType:"CAL:commission:"+type,data},"*");
+          send("__iframeReady");setTimeout(()=>{send("__dimensionChanged",{iframeHeight:620});send("linkReady")},1500);
+        </script></body></html>`,
+      });
+    });
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(local(locale));
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => {
+      const sections = [...document.querySelectorAll<HTMLElement>("main.island-home > section")];
+      const keys = sections.map((section, index) => `${index}:${section.id || section.classList.item(0)}`);
+      const range = (value: number): MeasuredRange => ({ min: value, max: value });
+      const state: PageStability = window.islandPageStability = {
+        heights: Object.fromEntries(sections.map((section, index) => [keys[index], range(section.getBoundingClientRect().height)])),
+        document: range(document.documentElement.scrollHeight),
+        shifts: 0,
+        samples: 0,
+        nodesStable: true,
+        stop: () => {},
+      };
+      const update = (target: MeasuredRange, value: number) => {
+        target.min = Math.min(target.min, value);
+        target.max = Math.max(target.max, value);
+      };
+      const observer = new PerformanceObserver(list => {
+        for (const entry of list.getEntries()) {
+          const shift = entry as PerformanceEntry & { hadRecentInput: boolean; value: number };
+          if (!shift.hadRecentInput) state.shifts += shift.value;
+        }
+      });
+      observer.observe({ type: "layout-shift", buffered: true });
+      let frame = 0;
+      const sample = () => {
+        const current = [...document.querySelectorAll<HTMLElement>("main.island-home > section")];
+        if (current.length !== sections.length || current.some((section, index) => section !== sections[index])) state.nodesStable = false;
+        current.forEach((section, index) => {
+          const target = state.heights[keys[index]];
+          if (target) update(target, section.getBoundingClientRect().height);
+        });
+        update(state.document, document.documentElement.scrollHeight);
+        state.samples += 1;
+        frame = requestAnimationFrame(sample);
+      };
+      sample();
+      state.stop = () => { cancelAnimationFrame(frame); observer.disconnect(); };
+    });
+
+    await page.waitForTimeout(25_000);
+    expect(calendarRequests, "aucune requête calendrier avant le défilement").toBe(0);
+    const sections = page.locator("main.island-home > section");
+    await expect(sections).toHaveCount(12);
+    for (let index = 1; index < await sections.count(); index += 1) {
+      const destination = await sections.nth(index).evaluate(node => node.getBoundingClientRect().top + scrollY);
+      await page.evaluate(async target => {
+        while (scrollY < Math.min(target, document.documentElement.scrollHeight - innerHeight) - 1) {
+          scrollTo({ top: Math.min(target, scrollY + innerHeight / 4), behavior: "instant" });
+          await new Promise(resolve => setTimeout(resolve, 120));
+        }
+      }, destination);
+    }
+    await expect(page.locator("#contact iframe")).toBeVisible();
+    expect(calendarRequests, "une seule requête calendrier après le défilement").toBe(1);
+    await page.waitForTimeout(1_700);
+    expect((await page.locator("#contact iframe").boundingBox())!.height).toBeCloseTo(620, 0);
+    const result = await page.evaluate(() => {
+      const { stop, ...result } = window.islandPageStability;
+      stop();
+      return result;
+    });
+    await testInfo.attach("stabilite-image-par-image.json", { body: JSON.stringify(result, null, 2), contentType: "application/json" });
+    expect(result.samples).toBeGreaterThan(100);
+    expect(result.nodesStable, "les mêmes nœuds de section restent montés").toBe(true);
+    expect(rangesStayWithin(result.heights, 1), "la hauteur de chaque section reste dans 1 px").toBe(true);
+    expect(rangesStayWithin({ document: result.document }, 1), "la hauteur du document reste dans 1 px").toBe(true);
+    expect(result.shifts).toBeLessThanOrEqual(.01);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
   });
 }

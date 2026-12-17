@@ -1,4 +1,17 @@
 import type { Locale } from "./locale";
+import { HOME_ISLAND_BOOKING_LABELS } from "./home-island-booking.generated";
+
+/** Le libellé public vient de la clé BOUTON de l'accueil, sans seconde copie éditoriale. */
+export const PROJECT_ACTION_COPY = {
+  fr: HOME_ISLAND_BOOKING_LABELS.fr.button,
+  en: HOME_ISLAND_BOOKING_LABELS.en.button,
+} as const satisfies Record<Locale, string>;
+
+/** La barre peut employer la forme courte fournie par la maquette sur petit écran. */
+export const PROJECT_ACTION_SHORT_COPY = {
+  fr: HOME_ISLAND_BOOKING_LABELS.fr.shortButton,
+  en: HOME_ISLAND_BOOKING_LABELS.en.shortButton,
+} as const satisfies Record<Locale, string>;
 
 export const BOOKING_COPY = {
   fr: {

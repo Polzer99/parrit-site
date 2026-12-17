@@ -2,10 +2,58 @@ import { PUBLIC_ROUTES } from "./public-routes";
 import { MOBILE_MENU_TOGGLE_SELECTOR } from "./interactive-controls";
 import { expect, test } from "./network-deny.setup";
 import type { Page } from "@playwright/test";
+import { overlappingPairs } from "./helpers/quality-measurements";
 
 const BASE_URL = process.env.QA_BASE_URL ?? "http://127.0.0.1:3210";
 type AccentRegister = "dark" | "light";
 const PATHS = PUBLIC_ROUTES;
+const ISLAND_AERATION_EXEMPTIONS = [
+  { id: "logo-dot", selector: ".island-home .wm > i", reason: "point coloré constitutif du logotype", pairing: "same-container", containerSelector: ".island-home .wm" },
+  { id: "giant-footer", selector: ".island-home .geant", reason: "logo géant décoratif du pied contre ses voisins", pairing: "counterpart", counterpartSelector: ".island-home .fin footer" },
+  { id: "screen-reader-only", selector: ".island-home .island-islets-fallback", reason: "texte hors flux réservé aux lecteurs d’écran lorsque les scripts sont actifs", pairing: "either" },
+  { id: "fixed-header", selector: ".island-home .nav", reason: "en-tête fixe au-dessus du contenu qui défile", pairing: "cross-boundary" },
+  { id: "scene-states", selector: ".island-home .ring article, .island-home #clients .pan > *, .island-home #etages li", reason: "éléments superposés d’une scène dont un seul est visible", pairing: "either" },
+  { id: "aria-hidden", selector: ".island-home [aria-hidden='true']", reason: "copies de scène explicitement cachées aux technologies d’assistance", pairing: "either" },
+] as const;
+
+const ISLAND_TYPE_SCALE = [
+  { selector: ".island-home .nav .wm", phone: [22], desktop: [22] },
+  { selector: ".island-home .nav .btn", phone: [16], desktop: [16] },
+  { selector: ".island-home .nav", phone: [16], desktop: [16] },
+  { selector: ".island-home .hero h1", phone: [37.44], desktop: [56.88] },
+  { selector: ".island-home .hero .mot > p", phone: [21.6], desktop: [21.6] },
+  { selector: ".island-home .hero .btn", phone: [18], desktop: [18] },
+  { selector: ".island-home .leg b", phone: [25], desktop: [28.8] },
+  { selector: ".island-home .leg span", phone: [18], desktop: [18.432] },
+  { selector: ".island-home #ile .nom text", phone: [16], desktop: [16] },
+  { selector: ".island-home .ring h3", phone: [21], desktop: [28] },
+  { selector: ".island-home .ring article > div > p", phone: [16], desktop: [16] },
+  { selector: ".island-home .ui", phone: [14], desktop: [14] },
+  { selector: ".island-home .fl button", phone: [20], desktop: [20] },
+  { selector: ".island-home .man > p", phone: [17], desktop: [17] },
+  { selector: ".island-home .noms li", phone: [24], desktop: [24] },
+  { selector: ".island-home .txt p", phone: [16], desktop: [16] },
+  { selector: ".island-home .client-static p", phone: [17], desktop: [17] },
+  { selector: ".island-home #etages .s", phone: [17], desktop: [17] },
+  { selector: ".island-home .cib p", phone: [28], desktop: [50.4] },
+  { selector: ".island-home .dit p", phone: [34], desktop: [72] },
+  { selector: ".island-home .ch h3", phone: [25], desktop: [32] },
+  { selector: ".island-home .ch", phone: [17], desktop: [17] },
+  { selector: ".island-home .eq p", phone: [18], desktop: [20.16] },
+  { selector: ".island-home .pr strong", phone: [19], desktop: [23.04] },
+  { selector: ".island-home .pr .s", phone: [16], desktop: [16] },
+  { selector: ".island-home .pr .lien", phone: [17], desktop: [17] },
+  { selector: ".island-home .rdv h2", phone: [40], desktop: [77.76] },
+  { selector: ".island-home .cal-loading", phone: [17], desktop: [17] },
+  { selector: ".island-home .qa summary", phone: [19], desktop: [23.04] },
+  { selector: ".island-home .qa .s", phone: [17], desktop: [17] },
+  { selector: ".island-home .fin h2", phone: [42], desktop: [100.8] },
+  { selector: ".island-home .fin .btn", phone: [18], desktop: [18] },
+  { selector: ".island-home .fin footer", phone: [16], desktop: [16] },
+  { selector: ".island-home .btn", phone: [18], desktop: [18] },
+  { selector: ".island-home h2", phone: [38], desktop: [72] },
+  { selector: ".island-home h3", phone: [21], desktop: [28] },
+] as const;
 
 // Measured 2026-09-14 on `cf0ff26`; values measured on `cf0ff26`, never enter by hand.
 // Re-measured 2026-09-21 on the funnel-continuity branch for /|input#quick-email,
@@ -27,32 +75,10 @@ const PATHS = PUBLIC_ROUTES;
 // duplicate); both measure identically (1.270) on both locales and widths.
 // Text contrast inside the card is audited separately and is unaffected.
 const NEUTRAL_CONTROL_DEBT: Map<string, number> = new Map([
-  ["/|1440|input#quick-email", 1.234],
-  ["/|1440|input#quick-idee", 1.234],
-  ["/|1440|input#agent-operation", 1.234],
-  ["/fr|1440|input#quick-email", 1.234],
-  ["/fr|1440|input#quick-idee", 1.234],
-  ["/fr|1440|input#agent-operation", 1.234],
   ["/commission|1440|input#quick-email", 1.234],
   ["/fr/commission|1440|input#quick-email", 1.234],
-  ["/|390|input#quick-email", 1.234],
-  ["/|390|input#quick-idee", 1.234],
-  ["/|390|input#agent-operation", 1.234],
-  ["/fr|390|input#quick-email", 1.234],
-  ["/fr|390|input#quick-idee", 1.234],
-  ["/fr|390|input#agent-operation", 1.234],
   ["/commission|390|input#quick-email", 1.234],
   ["/fr/commission|390|input#quick-email", 1.234],
-  ["/|1440|a.home-s-proof-item.home-s-proof-item--systems", 1.270],
-  ["/|1440|a.home-s-proof-item.home-s-proof-item--dossiers", 1.270],
-  ["/fr|1440|a.home-s-proof-item.home-s-proof-item--systems", 1.270],
-  ["/fr|1440|a.home-s-proof-item.home-s-proof-item--dossiers", 1.270],
-  ["/|390|a.home-s-proof-item.home-s-proof-item--systems", 1.270],
-  ["/|390|a.home-s-proof-item.home-s-proof-item--dossiers", 1.270],
-  ["/fr|390|a.home-s-proof-item.home-s-proof-item--systems", 1.270],
-  ["/fr|390|a.home-s-proof-item.home-s-proof-item--dossiers", 1.270],
-  ["/|390|button.cmd-menu-toggle", 1.138],
-  ["/fr|390|button.cmd-menu-toggle", 1.138],
   ["/standard|390|button.cmd-menu-toggle", 1.138],
   ["/fr/standard|390|button.cmd-menu-toggle", 1.138],
   ["/manufacture|390|button.cmd-menu-toggle", 1.138],
@@ -76,14 +102,9 @@ type ErrorProbe = {
   error: string;
 };
 
-const ERROR_PROBES_BY_PATH: Record<string, ErrorProbe[]> = {
-  "/": [
-    { name: "contact fallback capture", form: ".quick-capture form", field: "input#quick-email", error: ".ri-error[role='alert']" },
-  ],
-  "/fr": [
-    { name: "contact fallback capture", form: ".quick-capture form", field: "input#quick-email", error: ".ri-error[role='alert']" },
-  ],
-};
+// QuickCapture no longer has a public runtime consumer. Its validation remains
+// covered by the component unit test, not by an obsolete browser journey.
+const ERROR_PROBES_BY_PATH: Record<string, ErrorProbe[]> = {};
 
 test.use({ serviceWorkers: "block" });
 
@@ -118,15 +139,73 @@ for (const width of [1440, 390]) {
       await page.evaluate(() => document.fonts.ready);
       await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
 
+      if (path === "/" || path === "/fr") {
+        const section = page.locator(".island-home .dit[data-r=ink]");
+        await section.evaluate(element => element.scrollIntoView({ block: "center" }));
+        await expect(page.locator("main.island-home")).toHaveAttribute("data-r", "ink");
+        const accents = await section.locator(".island-accent-word").evaluateAll(elements => {
+          type Color = [number, number, number, number];
+          const parser = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+          if (!parser) throw new Error("The contrast audit requires a 2D color parser");
+          const color = (value: string): Color => {
+            parser.clearRect(0, 0, 1, 1);
+            parser.fillStyle = value;
+            parser.fillRect(0, 0, 1, 1);
+            const [r, g, b, a] = parser.getImageData(0, 0, 1, 1).data;
+            return [r / 255, g / 255, b / 255, a / 255];
+          };
+          const over = (front: Color, back: Color): Color => {
+            const alpha = front[3] + back[3] * (1 - front[3]);
+            if (!alpha) return [0, 0, 0, 0];
+            const channel = (index: number) => (front[index] * front[3] + back[index] * back[3] * (1 - front[3])) / alpha;
+            return [channel(0), channel(1), channel(2), alpha];
+          };
+          const painted = (element: Element, foreground: Color): Color => {
+            let result = foreground;
+            for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
+              const style = getComputedStyle(ancestor);
+              result = over(result, color(style.backgroundColor));
+              result[3] *= Number(style.opacity);
+            }
+            return over(result, [1, 1, 1, 1]);
+          };
+          const luminance = (value: Color) => {
+            const linear = value.slice(0, 3).map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+            return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
+          };
+          return elements.map(element => {
+            const foreground = painted(element, color(getComputedStyle(element).color));
+            const background = painted(element, [0, 0, 0, 0]);
+            const values = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+            return { text: element.textContent, ratio: (values[0] + .05) / (values[1] + .05) };
+          });
+        });
+        expect(accents.length, `${path} at ${width}px: dark-register accent text must be measured`).toBeGreaterThan(0);
+        expect(accents.filter(accent => accent.ratio < 4.5)).toEqual([]);
+        const homeAudit = await page.evaluate(() => {
+          const visible = (element: Element) => element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0;
+          const prose = [...document.querySelectorAll("main p, main li, main dd")].filter(element => visible(element) && !element.closest(".sr-only"));
+          const controls = [...document.querySelectorAll("main a[href], main button")].filter(element => visible(element) && !element.closest(".pas"));
+          return {
+            overflow: document.documentElement.scrollWidth > innerWidth,
+            smallProse: prose.filter(element => Number.parseFloat(getComputedStyle(element).fontSize) < 16).map(element => element.textContent),
+            shortPhoneTargets: innerWidth > 760 ? [] : controls.filter(element => element.getBoundingClientRect().height < 44).map(element => element.textContent),
+          };
+        });
+        expect(homeAudit.overflow, `${path} at ${width}px: no horizontal overflow`).toBe(false);
+        expect(homeAudit.smallProse, `${path} at ${width}px: prose keeps the 16px floor`).toEqual([]);
+        expect(homeAudit.shortPhoneTargets, `${path} at ${width}px: phone targets keep the 44px floor`).toEqual([]);
+        accentTextRegisters.dark += accents.length;
+        accentTextRestRegisters.dark += accents.length;
+      }
 
-
-      if (path === "/" || path === "/fr") await expect(page.locator(".contact-fallback input[type=email]")).toBeVisible();
-      const result = await page.evaluate((menuToggleSelector) => {
+      const result = await page.evaluate(({ menuToggleSelector, islandExemptions, islandTypeScale }) => {
         type Box = { left: number; right: number; top: number; bottom: number };
-        type TextBox = { element: Element; label: string; box: Box };
+        type TextBox = { element: Element; label: string; box: Box; title: Element | null };
         const describe = (element: Element, text: string) =>
           `${element.tagName.toLowerCase()}.${[...element.classList].join(".")} "${text.trim().replace(/\s+/g, " ")}"`;
         const visible = (element: Element) => {
+          if (element.closest("[aria-hidden='true']")) return false;
           if (!element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
           // Screen-reader-only text has a layout box, but is clipped out of the painting.
           for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
@@ -135,10 +214,29 @@ for (const width of [1440, 390]) {
           }
           return true;
         };
+        const visibleTextBox = (element: Element, rect: DOMRect): Box | null => {
+          const box: Box = { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+          const clips = (value: string) => ["auto", "clip", "hidden", "scroll"].includes(value);
+          for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+            const style = getComputedStyle(ancestor);
+            const bounds = ancestor.getBoundingClientRect();
+            if (clips(style.overflowX)) {
+              box.left = Math.max(box.left, bounds.left);
+              box.right = Math.min(box.right, bounds.right);
+            }
+            if (clips(style.overflowY)) {
+              box.top = Math.max(box.top, bounds.top);
+              box.bottom = Math.min(box.bottom, bounds.bottom);
+            }
+            if (box.right <= box.left || box.bottom <= box.top) return null;
+          }
+          return box;
+        };
         const texts: TextBox[] = [];
-        const typography = new Map<Element, { label: string; size: number; heroSize: number | undefined }>();
+        const typography = new Map<Element, { element: Element; label: string; size: number; heroSize: number | undefined }>();
         const measureType = (element: Element, text: string) => {
           typography.set(element, {
+            element,
             label: describe(element, text.trim().replace(/\s+/g, " ").slice(0, 40)),
             size: Number.parseFloat(getComputedStyle(element).fontSize),
             // Hero scale, with the large CTA approved on 08/11 (correctif 2).
@@ -166,11 +264,10 @@ for (const width of [1440, 390]) {
           range.setStart(node, value.length - value.trimStart().length);
           range.setEnd(node, value.trimEnd().length);
           for (const rect of range.getClientRects()) {
-            if (rect.width > 0 && rect.height > 0) {
+            const box = visibleTextBox(element, rect);
+            if (box) {
               measureType(element, value);
-              texts.push({ element, label: describe(element, value), box: {
-                left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
-              } });
+              texts.push({ element, label: describe(element, value), box, title: element.closest("h1, h2, h3") });
             }
           }
           range.detach();
@@ -202,6 +299,19 @@ for (const width of [1440, 390]) {
         const scaleFailures: string[] = [];
         for (const entry of [...typography.values(), ...placeholderType]) {
           const { label, size } = entry;
+          if ("element" in entry && entry.element instanceof Element && entry.element.closest(".island-home")) {
+            const element = entry.element;
+            const rule = islandTypeScale.find(item => element.closest(item.selector));
+            if (!rule) {
+              scaleFailures.push(`${size}px: ${label}; aucun élément de l’échelle fermée de l’accueil`);
+              continue;
+            }
+            const expected = innerWidth <= 760 ? rule.phone : rule.desktop;
+            if (!expected.some(value => Math.abs(size - value) <= .5)) {
+              scaleFailures.push(`${size}px: ${label}; ${rule.selector} attend ${expected.join("/")}px`);
+            }
+            continue;
+          }
           if ("heroSize" in entry && entry.heroSize !== undefined) {
             if (size !== entry.heroSize) scaleFailures.push(`${size}px: ${label}`);
             continue;
@@ -434,11 +544,32 @@ for (const width of [1440, 390]) {
           }
         }
         const actionFailures: string[] = [];
+        const exemptPair = (first: Element, second: Element) => {
+          const contains = (element: Element, selector: string) => element.matches(selector) || Boolean(element.closest(selector));
+          for (const exemption of islandExemptions) {
+            const firstMatches = contains(first, exemption.selector);
+            const secondMatches = contains(second, exemption.selector);
+            if (exemption.pairing === "either" && (firstMatches || secondMatches)) return true;
+            if (exemption.pairing === "cross-boundary" && firstMatches !== secondMatches) return true;
+            if (exemption.pairing === "same-container" && (firstMatches || secondMatches)) {
+              const firstContainer = first.closest(exemption.containerSelector);
+              const secondContainer = second.closest(exemption.containerSelector);
+              if (firstContainer !== null && firstContainer === secondContainer) return true;
+            }
+            if (exemption.pairing === "counterpart") {
+              const firstCounterpart = contains(first, exemption.counterpartSelector);
+              const secondCounterpart = contains(second, exemption.counterpartSelector);
+              if ((firstMatches && secondCounterpart) || (secondMatches && firstCounterpart)) return true;
+            }
+          }
+          return false;
+        };
         for (const action of actions) {
           // Only the action's painted box uses element geometry. Text always uses Range.
           const box = action.getBoundingClientRect();
           for (const text of texts) {
             if (action.contains(text.element)) continue;
+            if (exemptPair(action, text.element)) continue;
             const interactiveSelector = 'a, button, input, select, [role="button"]';
             const textControl = text.element.closest(interactiveSelector);
             if (
@@ -467,18 +598,35 @@ for (const width of [1440, 390]) {
         const blockTexts = texts.filter((text) => isBlock(text.element)).map((text) => ({
           ...text, container: immediateBlockContainer(text.element),
         }));
+        const titleHasSafeLineSpacing = (title: Element) => {
+          const fontSize = Number.parseFloat(getComputedStyle(title).fontSize);
+          const lineTops = texts
+            .filter(text => text.title === title)
+            .map(text => text.box.top)
+            .sort((first, second) => first - second)
+            .filter((top, index, tops) => index === 0 || top - tops[index - 1] > 1);
+          return lineTops.length <= 1 || lineTops.slice(1).every((top, index) => top - lineTops[index] >= fontSize * .95);
+        };
         for (let i = 0; i < blockTexts.length; i += 1) {
           const a = blockTexts[i];
           for (let j = i + 1; j < blockTexts.length; j += 1) {
             const b = blockTexts[j];
-            if (a.element.contains(b.element) || b.element.contains(a.element)) continue;
-            if (a.container !== null && a.container === b.container) continue;
+            if (a.element !== b.element && (a.element.contains(b.element) || b.element.contains(a.element))) continue;
+            const sameTitle = a.title !== null && a.title === b.title;
+            if (sameTitle && titleHasSafeLineSpacing(a.title!)) continue;
+            if (!sameTitle && a.container !== null && a.container === b.container) continue;
+            if (exemptPair(a.element, b.element)) continue;
             const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
             const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
             if (x > 0 && y > 0) textFailures.push(`${a.label} / ${b.label} : overlap ${x.toFixed(2)} × ${y.toFixed(2)}px`);
           }
         }
         return {
+          namedExemptions: islandExemptions.map(item => ({ id: item.id, selector: item.selector, reason: item.reason })),
+          headerTextBoxes: texts.filter(text => {
+            const header = islandExemptions.find(item => item.id === "fixed-header");
+            return header ? Boolean(text.element.closest(header.selector)) : false;
+          }).map(text => ({ label: text.label, box: text.box })),
           controlCount,
           accentControlCount,
           accentControlFailures,
@@ -498,7 +646,7 @@ for (const width of [1440, 390]) {
           floorFailures,
           scaleFailures,
         };
-      }, MOBILE_MENU_TOGGLE_SELECTOR);
+      }, { menuToggleSelector: MOBILE_MENU_TOGGLE_SELECTOR, islandExemptions: ISLAND_AERATION_EXEMPTIONS, islandTypeScale: ISLAND_TYPE_SCALE });
 
       const errorResult = await measureInvalidFormStates(page, path, width);
 
@@ -546,6 +694,8 @@ for (const width of [1440, 390]) {
       expect.soft(regressedNeutralDebt, `${path} at ${width}px: frozen neutral control ratios must not decrease`).toEqual([]);
       expect.soft(duplicateNeutralDebt, `${path} at ${width}px: debt entries with the same selector must not absorb each other`).toEqual([]);
       expect(result.textCount, "the geometry audit must measure rendered text").toBeGreaterThan(0);
+      expect(result.namedExemptions).toEqual(ISLAND_AERATION_EXEMPTIONS.map(({ id, selector, reason }) => ({ id, selector, reason })));
+      expect.soft(overlappingPairs(result.headerTextBoxes), `${path} at ${width}px: two header texts must never overlap`).toEqual([]);
       expect(result.actionCount, "the geometry audit must measure visible filled, outlined or native menu actions").toBeGreaterThan(0);
       expect.soft(result.actionFailures, `${path} at ${width}px: minimum text/action gap is 12px`).toEqual([]);
       expect.soft(result.textFailures, `${path} at ${width}px: text rectangles must not overlap`).toEqual([]);
@@ -577,7 +727,6 @@ for (const width of [1440, 390]) {
         description: `at ${width}px: real routes expose 0 light-register g4 text nodes; light-register g4 is guarded by the injected nested-surface test`,
       });
     }
-    expect(errorMeasurements.length, `at ${width}px: reachable form error states must be measured`).toBeGreaterThan(0);
     for (const measurement of errorMeasurements) {
       test.info().annotations.push({ type: "form-error-contrast", description: measurement });
     }
@@ -597,9 +746,6 @@ async function measureInvalidFormStates(page: Page, path: string, width: number)
     await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important;animation:none!important}" });
     await page.evaluate(() => window.scrollTo(0, 0));
 
-
-
-    await expect(page.locator(".contact-fallback input[type=email]")).toBeVisible();
     const form = page.locator(probe.form).first();
     const field = form.locator(probe.field);
     const button = form.locator("button[type='submit']");

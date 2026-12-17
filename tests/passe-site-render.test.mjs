@@ -65,10 +65,15 @@ test("compiled booking anchors and French homepage attribution survive without J
       assert.match(booking.headers["cache-control"], /private|no-store/);
       const home = await render(`${prefix || "/"}?${query}`);
       assert.equal(home.status, 200);
-      for (const source of ["accueil-rendez-vous", "rdv-parcours"]) {
-        assert.ok(home.html.includes(`source=${source}&amp;utm_source=x&amp;utm_custom=one&amp;utm_custom=two#contact`));
+      const attributed = [...home.html.matchAll(/href="([^"]*source=(?:rdv-|accueil-)[^"]+)"/g)]
+        .map(([, href]) => new URL(href.replaceAll("&amp;", "&"), "https://example.invalid"));
+      assert.deepEqual([...new Set(attributed.map(url => url.searchParams.get("source")))], ["rdv-nav", "accueil-hero", "rdv-parcours", "rdv-fin"]);
+      for (const url of attributed) {
+        assert.deepEqual(url.searchParams.getAll("utm_custom"), ["one", "two"]);
+        assert.equal(url.searchParams.get("utm_source"), "x");
+        assert.equal(url.hash, "#contact");
       }
-      const section = home.html.match(/<section[^>]*id="(?:mesures|measurements)"[\s\S]*?<\/section>/)?.[0];
+      const section = home.html.match(/<section[^>]*id="presse"[\s\S]*?<\/section>/)?.[0];
       if (prefix) for (const [, slug] of (section ?? "").matchAll(/href="\/fr\/journal\/([^"]+)"/g)) assert.ok(FRENCH_JOURNAL_SLUGS.includes(slug));
     }
   });

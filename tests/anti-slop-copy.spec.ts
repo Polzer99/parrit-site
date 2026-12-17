@@ -1,5 +1,4 @@
-import homeFaqOpening from "./fixtures/home-faq-opening.json";
-import contactExpectation from "./fixtures/contact-expectation.json";
+import { HOME_ISLAND_TEXTS } from "../src/system/home-island-texts.generated";
 import { JOURNAL_THEMES } from "./public-routes";
 import { readdirSync } from "node:fs";
 import { expect, test } from "./network-deny.setup";
@@ -15,6 +14,7 @@ const approvedStatuses = new Set([
   "Drawn from our projects. The data shown is fictitious.",
 ]);
 const withoutStatuses = (copy: string) => copy.split("\n").filter(line => !approvedStatuses.has(line.trim())).join("\n");
+const withoutExactValues = (copy: string, values: readonly string[]) => values.reduce((result, value) => result.split(value).join(""), copy);
 const forbidden = [
   /[—–]/,
   /\b(fictifs?|fictives?|fictional|illustrati(?:fs?|ves?)|illustrées?|non interactive|pas une analyse|not an analysis)\b/i,
@@ -22,7 +22,7 @@ const forbidden = [
   /(?:^|[.!?]\s+)(?:Pas|Not)\s+[^.!?]{1,40}\.\s+[A-ZÀ-Ý][^.!?]{1,60}\./,
 ];
 test.use({ serviceWorkers: "block" });
-for (const locale of ["en", "fr"]) {
+for (const locale of ["en", "fr"] as const) {
   const articles = readdirSync("content/journal").filter((file) => file.endsWith(".mdx")).map((file) => `/journal/${file.slice(0, -4)}`);
   for (const route of [...routes, ...(locale === "en" ? articles : [])]) {
     test(`public copy ${locale} ${route || "/"}`, async ({ page }) => {
@@ -39,28 +39,37 @@ for (const locale of ["en", "fr"]) {
       const audit = async () => {
         const text = await page.locator("body").innerText();
         const attributes = await page.locator("[aria-label], [alt]").evaluateAll((elements) => elements.flatMap((el) => [el.getAttribute("aria-label"), el.getAttribute("alt")]).filter(Boolean).join("\n"));
-        for (const pattern of patterns) expect(withoutStatuses(`${text}\n${attributes}`)).not.toMatch(pattern);
-        const metadata = await page.locator('title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]').evaluateAll((elements) => elements.map((el) => el.getAttribute("content") ?? el.textContent ?? "").join("\n"));
-        // Only the approved contact paragraph is exempt; all other copy keeps noOffer.
-        let offerText = text;
+        const island = HOME_ISLAND_TEXTS[locale];
+        let auditedText = text;
         if (!route) {
-          const note = page.locator("#single-contact .contact-expectation");
+          const note = page.locator(".island-home .man > p.s");
           await expect(note).toHaveCount(1);
-          const approved = locale === "fr" ? contactExpectation.fr : contactExpectation.en;
-          await expect(note).toHaveText(approved);
-          offerText = text.replace(approved, "");
+          await expect(note).toHaveText(island.NOTE[0]);
+          auditedText = auditedText.replace(island.NOTE[0], "");
+        }
+        for (const pattern of patterns) expect(withoutStatuses(`${auditedText}\n${attributes}`)).not.toMatch(pattern);
+        const metadata = await page.locator('title, meta[name="description"], meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]').evaluateAll((elements) => elements.map((el) => el.getAttribute("content") ?? el.textContent ?? "").join("\n"));
+        let offerText = auditedText;
+        let offerAttributes = attributes;
+        let offerMetadata = metadata;
+        if (!route) {
+          offerText = offerText.replace(island.ETAPE1[1], "");
+          const exactHomeExceptions = [
+            island.CIBLE[0].replaceAll("*", ""),
+            island.ECRAN8.at(-1) ?? "",
+            ...Array.from({ length: 8 }, (_, index) => island[`FAQ${index + 1}` as keyof typeof island])
+              .flatMap(entry => entry.slice(1))
+              .filter(value => /à partir de vos documents|from your documents/i.test(value)),
+          ];
+          offerText = withoutExactValues(offerText, exactHomeExceptions);
+          offerAttributes = withoutExactValues(offerAttributes, exactHomeExceptions);
+          offerMetadata = withoutExactValues(offerMetadata, exactHomeExceptions);
         }
         // Only the approved call block's text is excluded from the old name/duration ban.
         // Its full content and forbidden claims are checked by booking.spec.ts.
         const call = page.locator(".booking-call");
         if (await call.count()) offerText = offerText.replace(await call.innerText(), "");
-        let publicCopy = `${offerText}\n${attributes}\n${metadata}`.replace(/(?:synchronisation (?:qui tourne )?toutes les|sync job (?:that runs|running) every) 15 minutes/g, "");
-        // Decision 08/11/2026: only the exact first FAQ answer, in text and JSON-LD.
-        if (!route) {
-          const approved = locale === "fr" ? homeFaqOpening.fr : homeFaqOpening.en;
-          await expect(page.locator("#questions details p").first()).toHaveText(approved);
-          publicCopy = publicCopy.replaceAll(approved, "");
-        }
+        const publicCopy = `${offerText}\n${offerAttributes}\n${offerMetadata}`.replace(/(?:synchronisation (?:qui tourne )?toutes les|sync job (?:that runs|running) every) 15 minutes/g, "");
         // Preserve HEAD's editorial noOffer scope: article bodies discuss third-party
         // tools (e.g. free libraries); themes are public pages, never articles.
         if (!article) expect(publicCopy).not.toMatch(noOffer);
@@ -88,10 +97,6 @@ for (const locale of ["en", "fr"]) {
         }
       };
       await audit();
-      if (!route) {
-        await expect(page.locator(".contact-fallback input[type=email]")).toBeVisible();
-        await audit();
-      }
     });
   }
 }

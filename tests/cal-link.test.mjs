@@ -70,7 +70,21 @@ test("booking embed hides the host and event details panel", async () => {
   assert.equal(options.hideEventTypeDetails, true);
   assert.equal(options.layout, "month_view");
   assert.equal(options.styles.branding.brandColor, "valeur de var(--accent-on-dark)");
-  // Et c'est bien cette fonction, sans surcharge, que le composant envoie à cal("ui").
-  assert.match(source, /cal\("ui", calUiOptions\(tokenValue\)\);/);
+  const light = load("src/system/components/CalInline.tsx").calUiOptions(variable => `valeur de ${variable}`, "light");
+  assert.equal(light.theme, "light");
+  assert.equal(light.styles.branding.brandColor, "valeur de var(--accent-strong)");
+  assert.deepEqual(light.cssVarsPerTheme.light, {
+    "cal-brand": "valeur de var(--accent-strong)",
+    "cal-bg": "valeur de var(--paper)",
+    "cal-bg-emphasis": "valeur de var(--paper2)",
+    "cal-bg-subtle": "valeur de var(--accent-surface)",
+    "cal-bg-muted": "valeur de var(--accent-soft)",
+    "cal-text": "valeur de var(--ink)",
+    "cal-text-emphasis": "valeur de var(--ink)",
+    "cal-text-subtle": "valeur de var(--g2)",
+    "cal-text-muted": "valeur de var(--g3)",
+    "cal-border": "valeur de var(--rule-l)",
+  });
+  assert.match(source, /cal\("ui", calUiOptions\(tokenValue, theme\)\);/);
   assert.equal(source.split("hideEventTypeDetails").length - 1, 1);
 });

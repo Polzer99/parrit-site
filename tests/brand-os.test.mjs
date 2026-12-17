@@ -106,6 +106,21 @@ test("brand gate rejects retired and hardcoded colors anywhere in src, including
       assert.equal(run().status, 1, value);
     }
     rmSync(path.join(fixture, "src/lib/colors.ts"));
+    const generatedIsland = path.join(fixture, "src/system/home-island-svg.generated.ts");
+    writeFileSync(generatedIsland, 'export const HOME_ISLAND_SVG = "<svg fill=\\"#06262e\\" stroke=\\"#b8cdd1\\"><path fill=\\"#f08e85\\"/><path fill=\\"#ffffff\\"/></svg>";');
+    assert.equal(run().status, 0, "the generated island accepts exactly its four source colors");
+    for (const [label, literal] of [
+      ["outside hex", "#123456"],
+      ["retired hex", "#131518"],
+      ["rgb", "rgb(6 38 46)"],
+      ["hsl", "hsl(193 77% 10%)"],
+      ["oklch", "oklch(30% .05 210)"],
+      ["named", "navy"],
+    ]) {
+      writeFileSync(generatedIsland, `export const HOME_ISLAND_SVG = '<svg fill="${literal}"/>';`);
+      assert.equal(run().status, 1, `generated island must reject ${label}`);
+    }
+    rmSync(generatedIsland);
     writeFileSync(path.join(fixture, "src/system/brand-os.tokens.css"), ":root{--bad:#131518;}");
     assert.equal(run().status, 1, "even vendor must reject the retired palette");
   } finally { rmSync(fixture, { recursive: true, force: true }); }

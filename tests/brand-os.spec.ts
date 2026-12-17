@@ -54,7 +54,28 @@ for (const width of [1440, 390]) {
       const image = await page.locator('meta[property="og:image"]').getAttribute("content");
       await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", image!);
 
-      const measurements = await page.evaluate(measureContrast);
+      let measurements: ReturnType<typeof measureContrast> = [];
+      if (route === "/" || route === "/fr") {
+        const sections = page.locator("main.island-home > section");
+        for (let index = 0; index < await sections.count(); index += 1) {
+          const section = sections.nth(index);
+          const register = await section.getAttribute("data-r");
+          if (!register) throw new Error(`Missing register on home section ${index}`);
+          await section.evaluate((element) => element.scrollIntoView({ block: "center" }));
+          await expect(page.locator("main.island-home")).toHaveAttribute("data-r", register);
+          await expect.poll(() => page.locator("main.island-home").evaluate((root, token) => {
+            const probe = document.createElement("span");
+            probe.style.backgroundColor = `var(--home-${token})`;
+            root.append(probe);
+            const expected = getComputedStyle(probe).backgroundColor;
+            probe.remove();
+            return getComputedStyle(root).backgroundColor === expected;
+          }, register)).toBe(true);
+          measurements.push(...await page.evaluate(measureContrast, { viewportOnly: true }));
+        }
+      } else {
+        measurements = await page.evaluate(measureContrast, {});
+      }
       await testInfo.attach(`contrast-${name}`, { body: JSON.stringify(measurements, null, 2), contentType: "application/json" });
       expect(measurements.length).toBeGreaterThan(0);
       expect(measurements.filter((item) => item.ratio < item.minimum)).toEqual([]);
@@ -154,7 +175,7 @@ test("all four approved founder photo URLs serve the original bytes", async ({ p
 });
 
 // Shared with the negative fixtures: they exercise the exact production-page audit.
-function measureContrast() {
+function measureContrast(options: { viewportOnly?: boolean } = {}) {
   type Color = [number, number, number, number];
   const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
   if (!ctx) throw new Error("Missing canvas parser");
@@ -188,6 +209,9 @@ function measureContrast() {
   const measure = (element: Element, pseudo?: string) => {
     // FIX2 explicitly requires readable disabled controls too.
     if (!element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || element.closest(".sr-only")) return;
+    const bounds = element.getBoundingClientRect();
+    if (options.viewportOnly && (bounds.bottom <= 0 || bounds.top >= innerHeight || bounds.right <= 0 || bounds.left >= innerWidth)) return;
+    if (element.matches(".island-home .wm > i")) return;
     const style = getComputedStyle(element, pseudo);
     const pseudoBackground: Color = pseudo ? parse(style.backgroundColor) : [0, 0, 0, 0];
     const pseudoForeground = over(parse(style.color), pseudoBackground);
@@ -199,7 +223,9 @@ function measureContrast() {
     const fg = paint(element, pseudoForeground);
     const bg = paint(element, pseudoBackground);
     const [hi, lo] = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
-    const minimum = parseFloat(style.fontSize) >= 24 ? 3 : 4.5;
+    const size = parseFloat(style.fontSize);
+    const weight = Number.parseFloat(style.fontWeight);
+    const minimum = size >= 24 || (size >= 18.66 && weight >= 600) ? 3 : 4.5;
     const label = `${element.tagName.toLowerCase()}.${[...element.classList].join(".")}${pseudo ?? ""}`;
     const key = `${label}:${fg}:${bg}:${minimum}`;
     if (seen.has(key)) return;
@@ -235,7 +261,7 @@ function measureContrast() {
     if (!node.textContent?.trim() || !node.parentElement) continue;
     const range = document.createRange();
     range.selectNodeContents(node);
-    if ([...range.getClientRects()].some((rect) => rect.width > 0 && rect.height > 0)) measure(node.parentElement);
+    if ([...range.getClientRects()].some((rect) => rect.width > 0 && rect.height > 0 && (!options.viewportOnly || (rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth)))) measure(node.parentElement);
   }
   for (const input of document.querySelectorAll("input, textarea, select")) {
     measure(input);
@@ -262,7 +288,7 @@ for (const [name, border, passes] of [
     await page.setContent(`<body style="background: rgb(0, 111, 138)">
       <button class="rev-button" style="background: rgb(240, 142, 133); color: black; ${border}">Action</button>
     </body>`);
-    const measurements = await page.evaluate(measureContrast);
+    const measurements = await page.evaluate(measureContrast, {});
     const silhouette = measurements.find(item => item.element.endsWith(" border"));
     expect(silhouette).toBeDefined();
     expect(silhouette?.minimum).toBe(3);

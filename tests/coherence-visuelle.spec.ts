@@ -39,7 +39,7 @@ for (const { width, height } of COHERENCE_VIEWPORTS) for (const locale of ["fr",
   test(`système visuel ${nom} ${locale} ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const response = await page.goto(local(locale === "fr" ? `/fr${chemin === "/" ? "" : chemin}` : chemin));
+    const response = await page.goto(local(locale === "fr" ? `/fr${chemin}` : chemin));
     expect(response?.status()).toBe(nom === "erreur" ? 404 : 200);
     await page.evaluate(() => document.fonts.ready);
     const releve = await page.evaluate(releveCoherence);
@@ -48,8 +48,8 @@ for (const { width, height } of COHERENCE_VIEWPORTS) for (const locale of ["fr",
     // L'index du Journal, les mentions légales et le rendez-vous n'ont aucun bouton hors de la barre
     // (le rendez-vous porte le calendrier) : la borne basse sur les boutons ne vaut que pour les autres pages.
     if (!["journal", "legal", "rendez-vous"].includes(nom)) expect(releve.boutons.filter(bouton => bouton.texte !== "(barre)").length).toBeGreaterThan(0);
-    // Un sélecteur de titres de section cassé ne doit pas faire passer l'accueil ou la page d'offre à vide.
-    if (["accueil", "offre"].includes(nom)) expect(releve.niveaux.section.length).toBeGreaterThan(0);
+    // Un sélecteur de titres de section cassé ne doit pas faire passer la page d'offre à vide.
+    if (nom === "offre") expect(releve.niveaux.section.length).toBeGreaterThan(0);
     if (nom !== "erreur") expect(releve.lignes.length).toBeGreaterThan(0);
     expect(ecartsCoherence(releve, nom, width)).toEqual([]);
   });

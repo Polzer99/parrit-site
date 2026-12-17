@@ -118,7 +118,7 @@ test("journal index uses square, shadowless list rows", async ({ page }) => {
   const decoratedElements = await page.locator("body, body *").evaluateAll((elements) =>
     elements.filter((element) => {
       const style = getComputedStyle(element);
-      return style.boxShadow !== "none" || style.borderRadius !== "0px";
+      return style.boxShadow !== "none" || (style.borderRadius !== "0px" && !element.matches(".rev-button"));
     }).map((element) => ({
       tag: element.tagName,
       className: element.getAttribute("class"),

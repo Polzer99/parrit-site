@@ -12,6 +12,9 @@ const CHAT_COLORS = new Set([
 ]);
 const isChatColor = (file, line) => file === "src/system/components/ProductScene.css" && CHAT_COLORS.has(line.trim());
 const VENDOR = "src/system/brand-os.tokens.css";
+const GENERATED_ISLAND_SVG = "src/system/home-island-svg.generated.ts";
+const ISLAND_SVG_COLORS = new Set(["#06262e", "#b8cdd1", "#f08e85", "#ffffff"]);
+const isIslandSvgColor = (file, value) => file === GENERATED_ISLAND_SVG && ISLAND_SVG_COLORS.has(value.toLowerCase());
 const RETIRED_HEX = new Set((
   "0A0B0C 131518 1A1D21 F1F2F3 FAFAFB 1268D9 0F56B3 84B5F5 68A4F3 2F82EE 4C93F0 E3EEFD D0E3FB 19293E DDE0E3 24282D 606366 8C8F92 55595E 9CA1A6 26282B C7CBCF 3A3F47 " +
   "6F757B 8C6A3F C44536 D1132F E10600 F6F2EB FEFDF9 FFFDFA"
@@ -53,6 +56,12 @@ async function filesUnder(directory) {
 
 function report(file, line, rule, value) {
   violations.push(`${relative(process.cwd(), file)}:${line} [${rule}] ${value.trim()}`);
+}
+
+function isIslandMockupRadius(file, line, value) {
+  const radius = value.trim();
+  return (file === "src/app/(rev01)/rev01.css" && radius === "99px" && line.includes("Spec accueil île 30.1"))
+    || (file === "src/system/single-page.css" && radius === "20px" && line.includes(".island-home .cal{"));
 }
 
 function isReddish([red, green, blue]) {
@@ -213,12 +222,12 @@ for (const root of ROOTS) {
       const lineNumber = index + 1;
       if (file !== VENDOR && !HEX_OUTSIDE_TOKENS_EXCEPTIONS.some((pattern) => pattern.test(file))) {
         const hex = line.match(/#[\da-f]{3,8}\b/i);
-        if (hex) report(file, lineNumber, "hex outside brand-os.tokens.css", hex[0]);
+        if (hex && !isIslandSvgColor(file, hex[0])) report(file, lineNumber, "hex outside brand-os.tokens.css", hex[0]);
       }
 
       const radius = line.match(/border-radius\s*:\s*([^;]+)/i);
       // Canon: radius 0 everywhere EXCEPT phone mockups — such lines carry "mockup" inline.
-      if (radius && !/mockup/i.test(line) && !/^0(?:px|rem|em|%)?$/i.test(radius[1].trim())) {
+      if (radius && !/mockup/i.test(line) && !isIslandMockupRadius(file, line, radius[1]) && !/^0(?:px|rem|em|%)?$/i.test(radius[1].trim())) {
         report(file, lineNumber, "border-radius", radius[1]);
       }
 
@@ -256,7 +265,7 @@ for (const root of NO_RED_ROOTS) {
           const hex = match[0].slice(1).toLowerCase();
           const expanded = hex.length <= 4 ? [...hex.slice(0, 3)].map((digit) => digit + digit).join("") : hex.slice(0, 6);
           if (RETIRED_HEX.has(expanded)) report(file, index + 1, "retired palette", match[0]);
-          if (file !== VENDOR) report(file, index + 1, "hex outside brand-os.tokens.css", match[0]);
+          if (file !== VENDOR && !isIslandSvgColor(file, match[0])) report(file, index + 1, "hex outside brand-os.tokens.css", match[0]);
         }
         // No alternative literal spelling may bypass the single palette source.
         if (file !== VENDOR && !isChatColor(file, line)) {
